@@ -271,8 +271,10 @@ where
         to_compile_modules.extend((copied.to_compile.into_iter()).map(CompileUnit::Native));
 
         // If there are any Elixir files then we need to locate Elixir
-        // installed on this system for use in compilation.
-        if copied.any_elixir {
+        // installed on this system for use in compilation. Elixir files are
+        // only compiled for the Erlang target, so a JavaScript build doesn't
+        // need Elixir installed.
+        if copied.any_elixir && matches!(self.target, TargetCodegenConfiguration::Erlang { .. }) {
             ElixirLibraries::make_available(
                 &self.io,
                 &self.lib.to_path_buf(),
