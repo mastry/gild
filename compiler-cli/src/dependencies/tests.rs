@@ -2513,7 +2513,7 @@ fn verified_releases_skips_provided_packages() {
 }
 
 fn bundled_stdlib_version() -> Version {
-    crate::bundled::get("gleam_stdlib")
+    bundled::get("gleam_stdlib")
         .expect("gleam_stdlib is bundled")
         .config()
         .unwrap()
@@ -2721,7 +2721,7 @@ fn bundled_packages_are_written_to_the_build_directory() {
     };
     let package_dir = paths.build_packages_package("gleam_stdlib");
 
-    crate::bundled::write_packages(&paths, &manifest).unwrap();
+    bundled::write_packages(&paths, &manifest).unwrap();
     assert!(package_dir.join("gleam.toml").is_file());
     assert!(package_dir.join("src/gleam/list.gleam").is_file());
 
@@ -2729,12 +2729,12 @@ fn bundled_packages_are_written_to_the_build_directory() {
     // because the stamp shows the copy on disc is current...
     let extra = package_dir.join("extra.txt");
     std::fs::write(&extra, "").unwrap();
-    crate::bundled::write_packages(&paths, &manifest).unwrap();
+    bundled::write_packages(&paths, &manifest).unwrap();
     assert!(extra.is_file());
 
     // ...and is removed once the stamp doesn't match.
     std::fs::write(package_dir.join(".bundled"), "stale").unwrap();
-    crate::bundled::write_packages(&paths, &manifest).unwrap();
+    bundled::write_packages(&paths, &manifest).unwrap();
     assert!(!extra.exists());
     assert!(package_dir.join("src/gleam/list.gleam").is_file());
 }
