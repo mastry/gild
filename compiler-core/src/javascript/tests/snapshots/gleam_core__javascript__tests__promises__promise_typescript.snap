@@ -12,6 +12,6 @@ pub fn nested() -> Promise(Promise(Int))
 
 
 ----- TYPESCRIPT DEFINITIONS
-export function resolve<K>(value: K): Promise<K>;
+export function resolve<K>(value: K): globalThis.Promise<K>;
 
-export function nested(): Promise<Promise<number>>;
+export function nested(): globalThis.Promise<globalThis.Promise<number>>;

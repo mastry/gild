@@ -1165,10 +1165,11 @@ impl<'a, 'doc> TypeScriptGenerator<'a> {
             }
             // Both are JavaScript promises at runtime. Nested promises are
             // boxed by the prelude's `PromiseLayer`, so `Promise<Promise<T>>`
-            // is not flattened.
+            // is not flattened. `globalThis.` keeps a type or alias named
+            // `Promise` in the module from shadowing the global one.
             "Promise" | "JsPromise" => docvec![
                 arena,
-                "Promise",
+                "globalThis.Promise",
                 wrap_generic_arguments(
                     arena,
                     arguments

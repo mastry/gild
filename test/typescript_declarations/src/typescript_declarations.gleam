@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gleam contributors
 
+import gleam
 import gleam/option.{type Option}
 
 /// Alias to Int
@@ -53,4 +54,17 @@ pub const either_int: Either(Int, Int) = Left(2)
 
 pub fn function_option() -> Option(Int) {
   option.Some(0)
+}
+
+/// An alias named like the built-in `Promise`, as `gleam/javascript/promise`
+/// defines. The declarations must still refer to the global `Promise`.
+pub type Promise(a) =
+  gleam.Promise(a)
+
+pub async fn async_int() -> Int {
+  1
+}
+
+pub fn aliased_promise() -> Promise(Int) {
+  async_int()
 }

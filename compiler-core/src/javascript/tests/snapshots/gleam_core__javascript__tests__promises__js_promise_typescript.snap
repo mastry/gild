@@ -9,4 +9,4 @@ pub fn fetch(url: String) -> JsPromise(String)
 
 
 ----- TYPESCRIPT DEFINITIONS
-export function fetch(url: string): Promise<string>;
+export function fetch(url: string): globalThis.Promise<string>;

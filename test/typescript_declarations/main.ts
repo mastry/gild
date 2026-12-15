@@ -22,3 +22,5 @@ gleam.function_generic_fn_generic_which_returns_generic_returns_generic satisfie
 
 gleam.function_int_int_returns_int satisfies (a: number, b: number) => number
 gleam.function_option satisfies () => Option$<number>
+gleam.async_int satisfies () => Promise<number>
+gleam.aliased_promise satisfies () => Promise<number>
