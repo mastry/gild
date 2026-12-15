@@ -1,7 +1,7 @@
+//// Working with promises that come from JavaScript.
+
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The rscript contributors
-
-//// Working with promises that come from JavaScript.
 
 import gleam/dynamic.{type Dynamic}
 

@@ -9,6 +9,11 @@ target = "javascript"
 
 [dependencies]
 gleam_stdlib = ">= 0.60.0 and < 2.0.0"
+gleam_http = ">= 4.0.0 and < 5.0.0"
 
 [dev_dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"
+
+[javascript.deno]
+allow_read = ["./"]
+allow_net = ["127.0.0.1"]

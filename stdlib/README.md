@@ -15,6 +15,9 @@ Packages bundled with the compiler.
 | `splitter`         | https://github.com/lpil/splitter           | 1.3.0   | `2d9aa93` |
 | `rscript_stdlib`   | (this repository)                          | 0.1.0   |           |
 
+`rscript_stdlib` has `rscript/promise` (`from_js`, for promises from JavaScript)
+and `rscript/fetch` (HTTP requests with `fetch`, using `gleam_http`'s types).
+
 The upstream packages are Apache-2.0 licensed; their licence files are kept.
 `gleam_javascript` and `splitter` have no licence file upstream, so a copy of
 the Apache-2.0 text was added. `splitter` is a dependency of `gleam_http`.
