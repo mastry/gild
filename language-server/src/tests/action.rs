@@ -16948,3 +16948,307 @@ pub type Book {
             .select_until(find_position_of("copyright_year: Int,").under_char(','))
     );
 }
+
+// Async functions
+
+const MAKE_FUNCTION_ASYNC: &str = "Make function async";
+
+#[test]
+fn make_function_async() {
+    assert_code_action!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+fn main() {
+  await one()
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn make_public_function_async() {
+    assert_code_action!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+pub fn main() -> Int {
+  let x = await one()
+  x + 1
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn make_anonymous_function_async() {
+    assert_code_action!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let f = fn() { await one() }
+  f
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn make_function_async_from_inside_nested_expression() {
+    assert_code_action!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  case True {
+    True -> [await one() + 1]
+    False -> []
+  }
+}
+",
+        find_position_of("one()").nth_occurrence(2).to_selection()
+    );
+}
+
+#[test]
+fn make_function_async_for_await_read_as_a_name() {
+    assert_code_action!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  await(one())
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn no_make_function_async_in_use_callback() {
+    assert_no_code_actions!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+fn with(f: fn(Int) -> a) -> a { f(1) }
+
+pub async fn main() {
+  use x <- with
+  await one() + x
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn no_make_function_async_away_from_await() {
+    assert_no_code_actions!(
+        MAKE_FUNCTION_ASYNC,
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  let x = 1
+  await one() + x
+}
+",
+        find_position_of("let").to_selection()
+    );
+}
+
+#[test]
+fn annotate_async_function() {
+    assert_code_action!(
+        ADD_ANNOTATIONS,
+        r#"
+pub async fn add_one(thing) {
+  thing + 1
+}
+"#,
+        find_position_of("fn").select_until(find_position_of("("))
+    );
+}
+
+#[test]
+fn annotate_async_anonymous_function() {
+    assert_code_action!(
+        ADD_ANNOTATIONS,
+        r#"
+pub fn main() {
+  async fn(thing) { thing + 1 }
+}
+"#,
+        find_position_of("fn").nth_occurrence(2).to_selection()
+    );
+}
+
+#[test]
+fn annotate_top_level_async_function() {
+    assert_code_action!(
+        ANNOTATE_TOP_LEVEL_DEFINITIONS,
+        r#"
+pub async fn add_one(thing) {
+  thing + 1
+}
+
+pub fn main() {
+  add_one(1)
+}
+"#,
+        find_position_of("main").to_selection()
+    );
+}
+
+#[test]
+fn extract_function_containing_await() {
+    assert_code_action!(
+        EXTRACT_FUNCTION,
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let result = {
+    let a = await one()
+    a + 1
+  }
+  result + 3
+}
+",
+        find_position_of("{")
+            .nth_occurrence(3)
+            .select_until(find_position_of("}").nth_occurrence(2))
+    );
+}
+
+#[test]
+fn extract_function_statements_containing_await() {
+    assert_code_action!(
+        EXTRACT_FUNCTION,
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let a = await one()
+  let b = a + 1
+  b * 2
+}
+",
+        find_position_of("let a").select_until(find_position_of("let b").under_last_char())
+    );
+}
+
+#[test]
+fn extract_function_expression_containing_await() {
+    assert_code_action!(
+        EXTRACT_FUNCTION,
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let a = await one() + 1
+  a * 2
+}
+",
+        find_position_of("await").select_until(find_position_of("+ 1").under_last_char())
+    );
+}
+
+#[test]
+fn extract_function_await_in_nested_function_is_not_async() {
+    assert_code_action!(
+        EXTRACT_FUNCTION,
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let f = {
+    let g = async fn() { await one() }
+    g
+  }
+  f
+}
+",
+        find_position_of("{")
+            .nth_occurrence(3)
+            .select_until(find_position_of("}").nth_occurrence(3))
+    );
+}
+
+#[test]
+fn extract_async_anonymous_function() {
+    assert_code_action!(
+        EXTRACT_FUNCTION,
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  let f = async fn() { await one() + 1 }
+  f
+}
+",
+        find_position_of("async fn()").select_until(find_position_of("+ 1 }").under_last_char())
+    );
+}
+
+#[test]
+fn no_extract_function_containing_try() {
+    assert_no_code_actions!(
+        EXTRACT_FUNCTION,
+        "
+pub fn main() -> Result(Int, Nil) {
+  let a = {
+    let b = Ok(1)?
+    b + 1
+  }
+  Ok(a)
+}
+",
+        find_position_of("{")
+            .nth_occurrence(2)
+            .select_until(find_position_of("}").nth_occurrence(1))
+    );
+}
+
+#[test]
+fn no_extract_function_for_pipeline_containing_await() {
+    assert_no_code_actions!(
+        EXTRACT_FUNCTION,
+        "
+async fn one(x) { x }
+
+fn add(x, y) { x + y }
+
+pub async fn main() {
+  1
+  |> add(await one(2))
+  |> add(3)
+}
+",
+        find_position_of("|> add(await")
+            .select_until(find_position_of("|> add(3)").under_last_char())
+    );
+}
+
+#[test]
+fn generate_function_for_awaited_call() {
+    assert_code_action!(
+        GENERATE_FUNCTION,
+        "
+pub async fn main() {
+  await missing(1) + 1
+}
+",
+        find_position_of("missing").to_selection()
+    );
+}

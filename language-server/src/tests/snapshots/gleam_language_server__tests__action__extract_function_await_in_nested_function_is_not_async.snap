@@ -1,0 +1,34 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let f = {\n    let g = async fn() { await one() }\n    g\n  }\n  f\n}\n"
+---
+----- BEFORE ACTION
+
+async fn one() { 1 }
+
+pub async fn main() {
+  let f = {
+          ▔
+    let g = async fn() { await one() }
+▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+    g
+▔▔▔▔▔
+  }
+▔▔↑
+  f
+}
+
+
+----- AFTER ACTION
+
+async fn one() { 1 }
+
+pub async fn main() {
+  let f = function()
+  f
+}
+
+fn function() -> fn() -> Promise(Int) {
+  let g = async fn() { await one() }
+    g
+}

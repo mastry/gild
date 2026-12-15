@@ -1,0 +1,19 @@
+---
+source: language-server/src/tests/hover.rs
+expression: "\nasync fn one() {\n  1\n}\n\npub fn main() {\n  one\n}\n"
+---
+
+async fn one() {
+  1
+}
+
+pub fn main() {
+  one
+  ↑▔▔
+}
+
+
+----- Hover content (markdown) -----
+```gleam
+fn() -> Promise(Int)
+```

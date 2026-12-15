@@ -234,3 +234,58 @@ pub async fn run() -> Int
 "#
     );
 }
+
+#[test]
+fn await_in_a_function_that_is_not_async() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  await one()
+}
+"
+    );
+}
+
+#[test]
+fn await_in_nested_expression_in_a_function_that_is_not_async() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  [await one() + 1]
+}
+"
+    );
+}
+
+#[test]
+fn await_name_called_in_a_function_that_is_not_async() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub fn main() {
+  await(one())
+}
+"
+    );
+}
+
+#[test]
+fn await_as_an_ordinary_name_outside_async_functions() {
+    assert_js_module_infer!(
+        "
+fn await(x) { x }
+
+pub fn main() {
+  let x = await(1)
+  let y = await
+  #(x, y(2))
+}
+",
+        vec![("main", "fn() -> #(Int, Int)")],
+    );
+}

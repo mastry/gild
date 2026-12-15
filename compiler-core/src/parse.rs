@@ -602,9 +602,11 @@ where
             }
 
             // `await` is only a keyword at the start of an expression inside
-            // an async function body.
+            // an async function body. Elsewhere, an `await` followed on the
+            // same line by an expression is still read as one, so that the
+            // type checker can report it as outside an async function.
             Some((start, Token::Name { name }, end))
-                if name == "await" && self.in_async_function =>
+                if name == "await" && (self.in_async_function || self.misplaced_await(end)) =>
             {
                 self.advance();
                 self.await_operand = true;
@@ -4842,6 +4844,39 @@ functions are declared separately from types.";
     // Moves the token stream forward
     fn advance(&mut self) {
         let _ = self.next_token();
+    }
+
+    /// Whether the name `await`, ending at `end` and outside an async
+    /// function, is followed on the same line by the start of an expression.
+    /// A name followed by an expression can't otherwise be part of one
+    /// expression, so this is an `await` written in the wrong place. A `(` or
+    /// `.` after it is excluded, as `await(a, b)` and `await.x` are ordinary
+    /// uses of a name.
+    fn misplaced_await(&self, end: u32) -> bool {
+        let starts_expression = matches!(
+            self.token1,
+            Some((
+                _,
+                Token::Name { .. }
+                    | Token::UpName { .. }
+                    | Token::Int { .. }
+                    | Token::Float { .. }
+                    | Token::String { .. }
+                    | Token::LeftSquare
+                    | Token::LeftBrace
+                    | Token::Hash
+                    | Token::Fn
+                    | Token::Case,
+                _
+            ))
+        );
+        // Newlines before the next token have already been recorded.
+        let newline_between = self
+            .extra
+            .new_lines
+            .last()
+            .is_some_and(|newline| *newline >= end);
+        starts_expression && !newline_between
     }
 
     // Moving the token stream forward

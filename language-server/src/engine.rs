@@ -55,11 +55,11 @@ use crate::{
 use super::{
     DownloadDependencies, MakeLocker,
     code_action::{
-        AddAnnotations, AddMissingTypeParameter, AddOmittedLabels, AnnotateTopLevelDefinitions,
-        CodeActionBuilder, CollapseNestedCase, ConvertBetweenDocAndRegularComment, ConvertFromUse,
-        ConvertToFunctionCall, ConvertToPipe, ConvertToUse, CreateUnknownModule,
-        ExpandFunctionCapture, ExtractConstant, ExtractFunction, ExtractVariable,
-        FillInMissingLabelledArgs, FillUnusedFields, FixBinaryOperation,
+        AddAnnotations, AddAsync, AddMissingTypeParameter, AddOmittedLabels,
+        AnnotateTopLevelDefinitions, CodeActionBuilder, CollapseNestedCase,
+        ConvertBetweenDocAndRegularComment, ConvertFromUse, ConvertToFunctionCall, ConvertToPipe,
+        ConvertToUse, CreateUnknownModule, ExpandFunctionCapture, ExtractConstant, ExtractFunction,
+        ExtractVariable, FillInMissingLabelledArgs, FillUnusedFields, FixBinaryOperation,
         FixTruncatedBitArraySegment, GenerateDynamicDecoder, GenerateFunction, GenerateJsonEncoder,
         GenerateVariant, InlineVariable, InterpolateString, LetAssertToCase, MergeCaseBranches,
         PatternMatchOnValue, RedundantTupleInCaseSubject, RemoveBlock, RemoveEchos,
@@ -543,6 +543,7 @@ where
             actions.extend(WrapInBlock::new(module, &lines, &params).code_actions());
             actions.extend(RemoveBlock::new(module, &lines, &params).code_actions());
             actions.extend(ExtractFunction::new(module, &lines, &params).code_actions());
+            actions.extend(AddAsync::new(module, &lines, &params, &this.error).code_actions());
             GenerateDynamicDecoder::new(module, &lines, &params, &mut actions, &this.compiler)
                 .code_actions();
             actions.extend(WrapInAnonymousFunction::new(module, &lines, &params).code_actions());
@@ -1945,9 +1946,10 @@ fn hover_for_function_head(
         .unwrap_or(&empty_str);
     let function_type = get_function_type(fun);
     let formatted_type = Printer::new(&module.ast.names).print_type(&function_type);
+    let async_ = async_prefix(fun.is_async);
     let contents = format!(
         "```gleam
-{formatted_type}
+{async_}{formatted_type}
 ```
 {documentation}"
     );
@@ -1955,6 +1957,12 @@ fn hover_for_function_head(
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(fun.location, &line_numbers)),
     }
+}
+
+/// Hovers over an async function's definition show `async` before its type.
+/// The type alone shows only that it returns a `Promise`.
+fn async_prefix(is_async: bool) -> &'static str {
+    if is_async { "async " } else { "" }
 }
 
 fn hover_for_function_argument(
@@ -2092,6 +2100,8 @@ fn hover_for_expression<'a>(
     // Show the type of the hovered node to the user
     let mut printer = Printer::new(&module.ast.names);
     let type_ = printer.print_type(expression.type_().as_ref());
+    let is_async_fn = matches!(expression, TypedExpr::Fn { is_async: true, .. });
+    let async_ = async_prefix(is_async_fn);
 
     // If the expression is a record update and there's record fields that are
     // begin implicitly updated, then we want to list them in the hover.
@@ -2117,7 +2127,7 @@ fn hover_for_expression<'a>(
 
     let contents = format!(
         "```gleam
-{type_}
+{async_}{type_}
 ```
 {description}"
     );

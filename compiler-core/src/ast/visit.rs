@@ -174,6 +174,7 @@ pub trait Visit<'ast> {
         visit_typed_expr_var(self, location, constructor, name);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn visit_typed_expr_fn(
         &mut self,
         location: &'ast SrcSpan,
@@ -182,6 +183,7 @@ pub trait Visit<'ast> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<TypeAst>,
+        is_async: &'ast bool,
     ) {
         visit_typed_expr_fn(
             self,
@@ -191,6 +193,7 @@ pub trait Visit<'ast> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
     }
 
@@ -1357,8 +1360,16 @@ where
             body,
             return_annotation,
             purity: _,
-            is_async: _,
-        } => v.visit_typed_expr_fn(location, type_, kind, arguments, body, return_annotation),
+            is_async,
+        } => v.visit_typed_expr_fn(
+            location,
+            type_,
+            kind,
+            arguments,
+            body,
+            return_annotation,
+            is_async,
+        ),
         TypedExpr::List {
             location,
             type_,
@@ -1577,6 +1588,7 @@ pub fn visit_typed_expr_var<'a, V>(
     /* TODO */
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn visit_typed_expr_fn<'a, V>(
     v: &mut V,
     _location: &'a SrcSpan,
@@ -1585,6 +1597,7 @@ pub fn visit_typed_expr_fn<'a, V>(
     arguments: &'a [TypedArg],
     body: &'a Vec1<TypedStatement>,
     return_annotation: &'a Option<TypeAst>,
+    _is_async: &'a bool,
 ) where
     V: Visit<'a> + ?Sized,
 {

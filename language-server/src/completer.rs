@@ -1685,6 +1685,7 @@ impl<'ast> Visit<'ast> for LocalCompletion<'_> {
         arguments: &'ast [ast::TypedArg],
         body: &'ast Vec1<ast::TypedStatement>,
         _: &'ast Option<ast::TypeAst>,
+        _is_async: &'ast bool,
     ) {
         // If we are completing after the function body, any locally defined
         // variables are now out of scope so we don't register any.

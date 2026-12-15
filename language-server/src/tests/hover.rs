@@ -2309,3 +2309,43 @@ const wibble = todo as [wobble]
         find_position_of("wobble").nth_occurrence(2)
     );
 }
+
+#[test]
+fn hover_async_function_definition() {
+    assert_hover!(
+        "
+async fn add_2(x) {
+  x + 2
+}
+",
+        find_position_of("add_2")
+    );
+}
+
+#[test]
+fn hover_async_function_reference() {
+    assert_hover!(
+        "
+async fn one() {
+  1
+}
+
+pub fn main() {
+  one
+}
+",
+        find_position_of("one").nth_occurrence(2)
+    );
+}
+
+#[test]
+fn hover_async_anonymous_function() {
+    assert_hover!(
+        "
+pub fn main() {
+  async fn(x) { x + 1 }
+}
+",
+        find_position_of("fn(x)")
+    );
+}

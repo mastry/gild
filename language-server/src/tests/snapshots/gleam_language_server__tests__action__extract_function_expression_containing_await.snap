@@ -1,0 +1,27 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let a = await one() + 1\n  a * 2\n}\n"
+---
+----- BEFORE ACTION
+
+async fn one() { 1 }
+
+pub async fn main() {
+  let a = await one() + 1
+          ▔▔▔▔▔▔▔▔▔▔▔▔▔▔↑
+  a * 2
+}
+
+
+----- AFTER ACTION
+
+async fn one() { 1 }
+
+pub async fn main() {
+  let a = await function()
+  a * 2
+}
+
+async fn function() -> Int {
+  await one() + 1
+}

@@ -1165,6 +1165,7 @@ impl<'ast> ast::visit::Visit<'ast> for ScopeVariableCollector {
         _arguments: &'ast [TypedArg],
         _body: &'ast Vec1<TypedStatement>,
         _return_annotation: &'ast Option<ast::TypeAst>,
+        _is_async: &'ast bool,
     ) {
         // We don't descend into nested functions, as their variables aren't in
         // our scope
@@ -1657,9 +1658,10 @@ impl<'ast> ast::visit::Visit<'ast> for AddAnnotations<'_> {
 
         // Annotate the return type if it isn't already annotated
         if fun.return_annotation.is_none() {
+            let return_type = annotated_return_type(&fun.return_type, fun.is_async);
             self.edits.insert(
                 fun.location.end,
-                format!(" -> {}", self.printer.print_type(&fun.return_type)),
+                format!(" -> {}", self.printer.print_type(&return_type)),
             );
         }
     }
@@ -1672,6 +1674,7 @@ impl<'ast> ast::visit::Visit<'ast> for AddAnnotations<'_> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         ast::visit::visit_typed_expr_fn(
             self,
@@ -1681,6 +1684,7 @@ impl<'ast> ast::visit::Visit<'ast> for AddAnnotations<'_> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
 
         // If the function doesn't have a head, we can't annotate it
@@ -1714,11 +1718,24 @@ impl<'ast> ast::visit::Visit<'ast> for AddAnnotations<'_> {
         // Annotate the return type if it isn't already annotated, and this is
         // an anonymous function.
         if return_annotation.is_none() && matches!(kind, FunctionLiteralKind::Anonymous { .. }) {
-            let return_type = &type_.return_type().expect("Type must be a function");
-            let pretty_type = self.printer.print_type(return_type);
+            let return_type = type_.return_type().expect("Type must be a function");
+            let return_type = annotated_return_type(&return_type, *is_async);
+            let pretty_type = self.printer.print_type(&return_type);
             self.edits
                 .insert(location.end, format!(" -> {pretty_type}"));
         }
+    }
+}
+
+/// The type a function's return annotation states. An async function is
+/// annotated with its body's type, not the `Promise` it returns.
+fn annotated_return_type(return_type: &Arc<Type>, is_async: bool) -> Arc<Type> {
+    if is_async {
+        return_type
+            .promise_value_type()
+            .unwrap_or_else(|| return_type.clone())
+    } else {
+        return_type.clone()
     }
 }
 
@@ -1857,9 +1874,10 @@ impl<'ast> ast::visit::Visit<'ast> for AnnotateTopLevelDefinitions<'_> {
 
         // Annotate the return type if it isn't already annotated
         if needs_return_annotation {
+            let return_type = annotated_return_type(&fun.return_type, fun.is_async);
             self.edits.insert(
                 fun.location.end,
-                format!(" -> {}", printer.print_type(&fun.return_type)),
+                format!(" -> {}", printer.print_type(&return_type)),
             );
         }
     }
@@ -3303,6 +3321,7 @@ impl<'ast> ast::visit::Visit<'ast> for ConvertToUse<'ast> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         // The cursor has to be inside the last statement of the body to
         // offer the code action.
@@ -3321,6 +3340,7 @@ impl<'ast> ast::visit::Visit<'ast> for ConvertToUse<'ast> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
     }
 
@@ -3984,6 +4004,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExtractVariable<'ast> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         let range = self.edits.src_span_to_lsp_range(*location);
         if !within(self.params.range, range) {
@@ -3996,6 +4017,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExtractVariable<'ast> {
                     arguments,
                     body,
                     return_annotation,
+                    is_async,
                 );
             });
             return;
@@ -4020,6 +4042,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExtractVariable<'ast> {
                     arguments,
                     body,
                     return_annotation,
+                    is_async,
                 );
             });
         });
@@ -4528,6 +4551,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExpandFunctionCapture<'ast> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         let fn_range = self.edits.src_span_to_lsp_range(*location);
         if within(self.params.range, fn_range)
@@ -4550,6 +4574,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExpandFunctionCapture<'ast> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
     }
 }
@@ -6338,6 +6363,7 @@ impl<'ast, IO> ast::visit::Visit<'ast> for PatternMatchOnValue<'ast, IO> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         // If we're not inside the function there's no point in exploring its
         // ast further.
@@ -6371,6 +6397,7 @@ impl<'ast, IO> ast::visit::Visit<'ast> for PatternMatchOnValue<'ast, IO> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
     }
 
@@ -6804,7 +6831,12 @@ impl<'a> GenerateFunction<'a> {
             })
             .join(", ");
 
-        let return_type = printer.print_type(&return_type);
+        // A function that returns a promise is written as an async function,
+        // annotated with the type the promise holds.
+        let (keyword, return_type) = match return_type.promise_value_type() {
+            Some(value_type) => ("async fn", printer.print_type(&value_type)),
+            None => ("fn", printer.print_type(&return_type)),
+        };
 
         let publicity = if publicity.is_public() { "pub " } else { "" };
 
@@ -6814,7 +6846,7 @@ impl<'a> GenerateFunction<'a> {
         self.edits.line_numbers = &module.ast.type_info.line_numbers;
         self.edits.insert(
             insert_at,
-            format!("\n\n{publicity}fn {name}({arguments}) -> {return_type} {{\n  todo\n}}"),
+            format!("\n\n{publicity}{keyword} {name}({arguments}) -> {return_type} {{\n  todo\n}}"),
         );
 
         let Some(uri) = url_from_path(module.input_path.as_str()) else {
@@ -9084,6 +9116,7 @@ impl<'ast> ast::visit::Visit<'ast> for RemoveEchos<'ast> {
         _arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         _return_annotation: &'ast Option<ast::TypeAst>,
+        _is_async: &'ast bool,
     ) {
         self.visit_function_statements(body);
     }
@@ -10898,6 +10931,227 @@ impl<'ast> ast::visit::Visit<'ast> for AddOmittedLabels<'ast> {
     }
 }
 
+/// Code action to make a function async when it uses `await` but isn't async.
+///
+/// ```gleam
+/// pub fn main() {
+///   await load()
+/// }
+/// ```
+///
+/// Becomes:
+///
+/// ```gleam
+/// pub async fn main() {
+///   await load()
+/// }
+/// ```
+///
+/// `await` is a keyword only inside an async function, so in this example the
+/// compiler reports an unknown variable named `await`. An `await` in a `use`
+/// callback has no `fn` to make async, so it gets no action.
+pub struct AddAsync<'a> {
+    module: &'a Module,
+    params: &'a CodeActionParams,
+    error: &'a Option<Error>,
+    edits: TextEdits<'a>,
+    /// Where the misplaced `await` is.
+    await_location: Option<SrcSpan>,
+    /// Where to insert `async `: before the `fn` of the innermost function
+    /// around the `await`. `None` if that function is a `use` callback or a
+    /// function capture.
+    insert_at: Option<u32>,
+}
+
+impl<'a> AddAsync<'a> {
+    pub fn new(
+        module: &'a Module,
+        line_numbers: &'a LineNumbers,
+        params: &'a CodeActionParams,
+        error: &'a Option<Error>,
+    ) -> Self {
+        Self {
+            module,
+            params,
+            error,
+            edits: TextEdits::new(line_numbers),
+            await_location: None,
+            insert_at: None,
+        }
+    }
+
+    pub fn code_actions(mut self) -> Vec<CodeAction> {
+        let Some(errors) = type_errors_for_module(self.error, self.module) else {
+            return Vec::new();
+        };
+        self.await_location = errors
+            .iter()
+            .filter_map(|error| match error {
+                type_::Error::UnknownVariable { location, name, .. } if name == "await" => {
+                    Some(*location)
+                }
+                type_::Error::AwaitOutsideAsyncFunction {
+                    location,
+                    in_use_callback: false,
+                } => Some(*location),
+                _ => None,
+            })
+            .find(|location| {
+                overlaps(
+                    self.params.range,
+                    self.edits.src_span_to_lsp_range(*location),
+                )
+            });
+        if self.await_location.is_none() {
+            return Vec::new();
+        }
+
+        self.visit_typed_module(&self.module.ast);
+        let Some(insert_at) = self.insert_at else {
+            return Vec::new();
+        };
+
+        self.edits.insert(insert_at, "async ".into());
+        let mut actions = Vec::with_capacity(1);
+        CodeActionBuilder::new("Make function async")
+            .kind(CodeActionKind::QuickFix)
+            .changes(self.params.text_document.uri.clone(), self.edits.edits)
+            .preferred(true)
+            .push_to(&mut actions);
+        actions
+    }
+
+    fn surrounds_await(&self, location: SrcSpan) -> bool {
+        self.await_location
+            .is_some_and(|await_location| location.contains_span(await_location))
+    }
+}
+
+impl<'ast> ast::visit::Visit<'ast> for AddAsync<'_> {
+    fn visit_typed_function(&mut self, fun: &'ast TypedFunction) {
+        if !self.surrounds_await(fun.full_location()) {
+            return;
+        }
+        // The function's location starts at `pub` or `fn`.
+        self.insert_at = code_at(self.module, fun.location)
+            .find("fn")
+            .map(|offset| fun.location.start + offset as u32);
+        // A function literal inside it may be closer to the `await`.
+        ast::visit::visit_typed_function(self, fun);
+    }
+
+    fn visit_typed_expr_fn(
+        &mut self,
+        location: &'ast SrcSpan,
+        type_: &'ast Arc<Type>,
+        kind: &'ast FunctionLiteralKind,
+        arguments: &'ast [TypedArg],
+        body: &'ast Vec1<TypedStatement>,
+        return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
+    ) {
+        if self.surrounds_await(*location) {
+            self.insert_at = match kind {
+                FunctionLiteralKind::Anonymous { .. } => Some(location.start),
+                FunctionLiteralKind::Use { .. } | FunctionLiteralKind::Capture { .. } => None,
+            };
+        }
+        ast::visit::visit_typed_expr_fn(
+            self,
+            location,
+            type_,
+            kind,
+            arguments,
+            body,
+            return_annotation,
+            is_async,
+        );
+    }
+}
+
+/// Whether code at a location uses `await` or `?` that belongs to the
+/// function around it. Uses inside a function literal that is itself within
+/// the location belong to that function literal, so they don't count.
+struct EnclosingEffects {
+    location: SrcSpan,
+    /// How many function literals within `location` enclose the current node.
+    nested_functions: usize,
+    has_await: bool,
+    has_try: bool,
+}
+
+impl EnclosingEffects {
+    fn find(module: &Module, location: SrcSpan) -> Self {
+        let mut effects = Self {
+            location,
+            nested_functions: 0,
+            has_await: false,
+            has_try: false,
+        };
+        effects.visit_typed_module(&module.ast);
+        effects
+    }
+
+    fn counts(&self, location: &SrcSpan) -> bool {
+        self.nested_functions == 0 && self.location.contains_span(*location)
+    }
+}
+
+impl<'ast> ast::visit::Visit<'ast> for EnclosingEffects {
+    fn visit_typed_expr_fn(
+        &mut self,
+        location: &'ast SrcSpan,
+        type_: &'ast Arc<Type>,
+        kind: &'ast FunctionLiteralKind,
+        arguments: &'ast [TypedArg],
+        body: &'ast Vec1<TypedStatement>,
+        return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
+    ) {
+        let nested = self.location.contains_span(*location);
+        if nested {
+            self.nested_functions += 1;
+        }
+        ast::visit::visit_typed_expr_fn(
+            self,
+            location,
+            type_,
+            kind,
+            arguments,
+            body,
+            return_annotation,
+            is_async,
+        );
+        if nested {
+            self.nested_functions -= 1;
+        }
+    }
+
+    fn visit_typed_expr_await(
+        &mut self,
+        location: &'ast SrcSpan,
+        type_: &'ast Arc<Type>,
+        value: &'ast TypedExpr,
+    ) {
+        if self.counts(location) {
+            self.has_await = true;
+        }
+        ast::visit::visit_typed_expr_await(self, location, type_, value);
+    }
+
+    fn visit_typed_expr_try(
+        &mut self,
+        location: &'ast SrcSpan,
+        type_: &'ast Arc<Type>,
+        value: &'ast TypedExpr,
+    ) {
+        if self.counts(location) {
+            self.has_try = true;
+        }
+        ast::visit::visit_typed_expr_try(self, location, type_, value);
+    }
+}
+
 /// Code action to extract selected code into a separate function.
 /// If a user selected a portion of code in a function, we offer a code action
 /// to extract it into a new one. This can either be a single expression, such
@@ -10943,6 +11197,10 @@ pub struct ExtractFunction<'a> {
     /// When visiting a pipeline step, this will hold the type of the value
     /// returned by the previous step (if any!)
     previous_pipeline_assignment_type: Option<Arc<Type>>,
+    /// Whether the extracted function is async: the extracted code awaits, or
+    /// it is an async anonymous function. Its call is then awaited where the
+    /// extracted code's value is used directly.
+    is_async: bool,
 }
 
 /// Information about a section of code we are extracting as a function.
@@ -11072,7 +11330,19 @@ impl<'a> ExtractFunction<'a> {
             function_end_position: None,
             last_statement_location: None,
             previous_pipeline_assignment_type: None,
+            is_async: false,
         }
+    }
+
+    /// `fn`, or `async fn` for an async extracted function.
+    fn function_keyword(&self) -> &'static str {
+        if self.is_async { "async fn" } else { "fn" }
+    }
+
+    /// What goes before a call to the extracted function where its result is
+    /// used directly.
+    fn call_prefix(&self) -> &'static str {
+        if self.is_async { "await " } else { "" }
     }
 
     pub fn code_actions(mut self) -> Vec<CodeAction> {
@@ -11092,6 +11362,25 @@ impl<'a> ExtractFunction<'a> {
         let Some(extracted) = self.function.take() else {
             return Vec::new();
         };
+
+        // `?` returns from the function it is in, so moved into a new function
+        // it would return from that one instead.
+        let effects = EnclosingEffects::find(self.module, extracted.location());
+        if effects.has_try {
+            return Vec::new();
+        }
+        // An `await` moves with the code, so the new function is async and its
+        // call is awaited. A pipeline step or `use` can't simply be awaited.
+        if effects.has_await {
+            match extracted.value {
+                ExtractedValue::PipelineSteps { .. } | ExtractedValue::Use { .. } => {
+                    return Vec::new();
+                }
+                ExtractedValue::Expression(_) | ExtractedValue::Statements { .. } => {
+                    self.is_async = true;
+                }
+            }
+        }
 
         match extracted.value {
             // If we extract a block, it isn't very helpful to have the body of
@@ -11157,10 +11446,15 @@ impl<'a> ExtractFunction<'a> {
                 kind: FunctionLiteralKind::Anonymous { .. },
                 arguments,
                 body,
+                is_async,
                 ..
             }) => {
                 let location = body.first().location().merge(&body.last().location());
                 let return_type = type_.return_type().expect("Fn should have a return type");
+                // The body of an async anonymous function becomes the body of
+                // an async function, annotated with the body's type.
+                self.is_async = *is_async;
+                let return_type = annotated_return_type(&return_type, *is_async);
 
                 if extracted.parameters.is_empty() {
                     self.extract_anonymous_function(
@@ -11336,8 +11630,9 @@ impl<'a> ExtractFunction<'a> {
             })
             .join(", ");
 
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({arguments}) -> {return_type} {{
+            "\n\n{keyword} {name}({arguments}) -> {return_type} {{
   {function_body}
 }}"
         );
@@ -11404,8 +11699,9 @@ impl<'a> ExtractFunction<'a> {
             .map(|(name, type_)| eco_format!("{name}: {}", printer.print_type(type_)))
             .join(", ");
 
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({argument}, {extra_parameters}) -> {return_type} {{
+            "\n\n{keyword} {name}({argument}, {extra_parameters}) -> {return_type} {{
   {function_body}
 }}"
         );
@@ -11453,7 +11749,8 @@ impl<'a> ExtractFunction<'a> {
             .collect::<Vec<(&EcoString, &Arc<Type>)>>();
 
         let call = format!(
-            "{name}({})",
+            "{}{name}({})",
+            self.call_prefix(),
             arguments.iter().map(|(name, _)| name).join(", ")
         );
         self.edits.replace(location, call);
@@ -11467,8 +11764,9 @@ impl<'a> ExtractFunction<'a> {
             .map(|(name, type_)| eco_format!("{name}: {}", printer.print_type(type_)))
             .join(", ");
 
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({arguments}) -> {return_type} {{
+            "\n\n{keyword} {name}({arguments}) -> {return_type} {{
   {function_body}
 }}"
         );
@@ -11503,7 +11801,7 @@ impl<'a> ExtractFunction<'a> {
 
         let name = self.function_name();
         let arguments = parameters.iter().map(|(name, _)| name).join(", ");
-        let call = format!("{name}({arguments})");
+        let call = format!("{}{name}({arguments})", self.call_prefix());
 
         // Since we are only extracting a single expression, we can just replace
         // it with the call and preserve all other semantics; only one value can
@@ -11519,8 +11817,9 @@ impl<'a> ExtractFunction<'a> {
             .join(", ");
         let return_type = printer.print_type(&return_type);
 
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({parameters}) -> {return_type} {{
+            "\n\n{keyword} {name}({parameters}) -> {return_type} {{
   {expression_code}
 }}"
         );
@@ -11598,7 +11897,10 @@ impl<'a> ExtractFunction<'a> {
 
         let name = self.function_name();
         let arguments = parameters.iter().map(|(name, _)| name).join(", ");
-        let call = format!("let {return_value} = {name}({arguments})");
+        let call = format!(
+            "let {return_value} = {}{name}({arguments})",
+            self.call_prefix()
+        );
 
         self.edits.replace(location, call);
 
@@ -11610,8 +11912,9 @@ impl<'a> ExtractFunction<'a> {
             .join(", ");
         let return_type = printer.print_type(&return_type);
 
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({parameters}) -> {return_type} {{
+            "\n\n{keyword} {name}({parameters}) -> {return_type} {{
   {code}
   {return_value}
 }}"
@@ -11696,8 +11999,9 @@ impl<'a> ExtractFunction<'a> {
         } else {
             code.trim_start_matches("|>").to_string()
         };
+        let keyword = self.function_keyword();
         let function = format!(
-            "\n\nfn {name}({parameters}) -> {return_type} {{
+            "\n\n{keyword} {name}({parameters}) -> {return_type} {{
   {code}
 }}"
         );
@@ -13082,6 +13386,7 @@ impl<'ast> ast::visit::Visit<'ast> for UnwrapAnonymousFunction<'ast> {
         arguments: &'ast [TypedArg],
         body: &'ast Vec1<TypedStatement>,
         return_annotation: &'ast Option<ast::TypeAst>,
+        is_async: &'ast bool,
     ) {
         let function_range = src_span_to_lsp_range(*location, self.line_numbers);
         if !within(self.params.range, function_range) {
@@ -13098,6 +13403,7 @@ impl<'ast> ast::visit::Visit<'ast> for UnwrapAnonymousFunction<'ast> {
             arguments,
             body,
             return_annotation,
+            is_async,
         );
     }
 }

@@ -4081,10 +4081,18 @@ but no type in scope with that name."
                     text
                 };
 
+                // `await` is a keyword only inside an async function, so
+                // elsewhere it reads as a variable.
+                let hint = (name == "await" && !*type_with_name_in_scope).then(|| {
+                    "`await` can only be used directly inside an `async fn`. \
+Make this function async to await here."
+                        .into()
+                });
+
                 Diagnostic {
                     title,
                     text,
-                    hint: None,
+                    hint,
                     level: Level::Error,
                     location: Some(Location {
                         label: Label {

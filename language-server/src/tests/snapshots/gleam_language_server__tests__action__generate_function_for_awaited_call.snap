@@ -1,0 +1,21 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\npub async fn main() {\n  await missing(1) + 1\n}\n"
+---
+----- BEFORE ACTION
+
+pub async fn main() {
+  await missing(1) + 1
+        ↑             
+}
+
+
+----- AFTER ACTION
+
+pub async fn main() {
+  await missing(1) + 1
+}
+
+async fn missing(int: Int) -> Int {
+  todo
+}

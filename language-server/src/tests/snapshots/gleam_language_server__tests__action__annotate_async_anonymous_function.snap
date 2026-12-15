@@ -1,0 +1,17 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\npub fn main() {\n  async fn(thing) { thing + 1 }\n}\n"
+---
+----- BEFORE ACTION
+
+pub fn main() {
+  async fn(thing) { thing + 1 }
+        ↑                      
+}
+
+
+----- AFTER ACTION
+
+pub fn main() {
+  async fn(thing: Int) -> Int { thing + 1 }
+}

@@ -1,0 +1,25 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\npub async fn add_one(thing) {\n  thing + 1\n}\n\npub fn main() {\n  add_one(1)\n}\n"
+---
+----- BEFORE ACTION
+
+pub async fn add_one(thing) {
+  thing + 1
+}
+
+pub fn main() {
+       ↑       
+  add_one(1)
+}
+
+
+----- AFTER ACTION
+
+pub async fn add_one(thing: Int) -> Int {
+  thing + 1
+}
+
+pub fn main() -> Promise(Int) {
+  add_one(1)
+}

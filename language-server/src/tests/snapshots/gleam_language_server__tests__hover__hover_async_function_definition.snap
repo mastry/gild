@@ -1,0 +1,15 @@
+---
+source: language-server/src/tests/hover.rs
+expression: "\nasync fn add_2(x) {\n  x + 2\n}\n"
+---
+
+async fn add_2(x) {
+▔▔▔▔▔▔▔▔▔↑▔▔▔▔▔▔▔  
+  x + 2
+}
+
+
+----- Hover content (markdown) -----
+```gleam
+async fn(Int) -> Promise(Int)
+```
