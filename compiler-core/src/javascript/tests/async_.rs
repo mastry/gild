@@ -241,3 +241,38 @@ pub async fn main(n) {
 "
     );
 }
+
+// Deep async recursion moves onto a fresh stack by calling the function
+// again; a parameter with the function's name would shadow it, so the
+// function awaits the fresh stack instead.
+#[test]
+fn async_depth_check_with_a_parameter_named_like_the_function() {
+    assert_js!(
+        "
+pub async fn count(count) {
+  case count {
+    0 -> 0
+    _ -> 1 + await count_again(count - 1)
+  }
+}
+
+async fn count_again(n) {
+  await count(n)
+}
+"
+    );
+}
+
+#[test]
+fn async_depth_check_passes_discarded_arguments_on() {
+    assert_js!(
+        "
+pub async fn count(_, _, n) {
+  case n {
+    0 -> 0
+    _ -> 1 + await count(1, 2, n - 1)
+  }
+}
+"
+    );
+}

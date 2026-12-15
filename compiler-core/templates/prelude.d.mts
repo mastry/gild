@@ -138,6 +138,9 @@ export class PromiseLayer {
   static unwrap(value: unknown): unknown;
 }
 
+export function asyncCallTooDeep(): boolean;
+export function asyncYield(): Promise<void>;
+
 export function promiseFromJs<T>(promise: Promise<T>): Promise<Result<T, unknown>>;
 
 /** @deprecated */

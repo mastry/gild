@@ -13,13 +13,20 @@ pub async fn main(s) {
 
 
 ----- COMPILED JAVASCRIPT
-import { Ok, PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+import {
+  Ok,
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
 
 async function fetch(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => fetch(s));
   return $PromiseLayer.wrap(new Ok(1));
 }
 
 export async function main(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(s));
   let _try = $PromiseLayer.unwrap(await fetch(s));
   if (!_try.isOk()) return $PromiseLayer.wrap(_try);
   let x = _try[0];

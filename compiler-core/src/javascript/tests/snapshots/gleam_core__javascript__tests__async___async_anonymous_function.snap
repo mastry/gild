@@ -12,9 +12,14 @@ pub fn make() {
 
 
 ----- COMPILED JAVASCRIPT
-import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
 
 async function one() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => one());
   return $PromiseLayer.wrap(1);
 }
 

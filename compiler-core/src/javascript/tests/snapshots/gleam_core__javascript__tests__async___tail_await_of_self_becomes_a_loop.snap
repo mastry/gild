@@ -18,13 +18,22 @@ pub async fn count_down(n, total) {
 
 
 ----- COMPILED JAVASCRIPT
-import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
 
 async function tick() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => tick());
   return $PromiseLayer.wrap(undefined);
 }
 
 export async function count_down(loop$n, total) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => count_down(
+    loop$n,
+    total
+  ));
   while (true) {
     let n = loop$n;
     if (n === 0) {

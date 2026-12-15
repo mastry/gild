@@ -1492,8 +1492,32 @@ export class PromiseLayer {
   }
 
   static unwrap(value) {
+    // Values are read from a promise after an `await` resumes or in a
+    // `then` callback, and both run on a fresh stack.
+    asyncDepth = 0;
     return value instanceof PromiseLayer ? value.promise : value;
   }
+}
+
+// An async function runs synchronously until its first `await`, so
+// recursive async calls nest on one stack until something suspends, and
+// deep recursion overflows it. Every async module function counts its entry
+// with `asyncCallTooDeep`. Past the limit it returns a promise that calls it
+// again after `asyncYield`, on a fresh stack. The count resets whenever code
+// resumes from an `await`, since the stack is fresh then. It never decreases
+// otherwise, so it can only overestimate the depth, which costs an extra
+// yield and nothing else.
+const ASYNC_DEPTH_LIMIT = 500;
+let asyncDepth = 0;
+
+export function asyncCallTooDeep() {
+  return ++asyncDepth > ASYNC_DEPTH_LIMIT;
+}
+
+export function asyncYield() {
+  return Promise.resolve().then(() => {
+    asyncDepth = 0;
+  });
 }
 
 // Converts a `JsPromise(a)` into a `Promise(Result(a, Dynamic))` that never

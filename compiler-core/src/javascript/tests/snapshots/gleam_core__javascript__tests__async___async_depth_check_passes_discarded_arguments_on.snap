@@ -1,0 +1,29 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub async fn count(_, _, n) {\n  case n {\n    0 -> 0\n    _ -> 1 + await count(1, 2, n - 1)\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn count(_, _, n) {
+  case n {
+    0 -> 0
+    _ -> 1 + await count(1, 2, n - 1)
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+
+export async function count(_, _1, n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => count(_, _1, n));
+  if (n === 0) {
+    return $PromiseLayer.wrap(n);
+  } else {
+    return $PromiseLayer.wrap(1 + $PromiseLayer.unwrap(await count(1, 2, n - 1)));
+  }
+}

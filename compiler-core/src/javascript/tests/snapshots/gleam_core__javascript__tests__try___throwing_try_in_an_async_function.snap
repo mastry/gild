@@ -19,9 +19,12 @@ import {
   TryReturn as $TryReturn,
   tryOrThrow as $tryOrThrow,
   PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
 async function fetch(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => fetch(s));
   return $PromiseLayer.wrap(new Ok(1));
 }
 
@@ -30,6 +33,7 @@ function side(x) {
 }
 
 export async function main(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(s));
   try {
     return $PromiseLayer.wrap(new Ok(
       [side(1), $tryOrThrow($PromiseLayer.unwrap(await fetch(s)))],

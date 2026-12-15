@@ -123,6 +123,43 @@ pub async fn non_tail_await_recursion_test() {
   assert await non_tail_sum(1000) == 500_500
 }
 
+// Each call runs synchronously until its first `await` suspends, so without
+// the depth check in every async function these nest on one stack and
+// overflow it.
+pub async fn deep_non_tail_await_recursion_test() {
+  assert await non_tail_sum(100_000) == 5_000_050_000
+}
+
+async fn apply(f: fn(Int) -> Promise(Int), n: Int) -> Int {
+  await f(n)
+}
+
+async fn count_through_closure(n: Int) -> Int {
+  case n {
+    0 -> 0
+    _ -> 1 + await apply(async fn(m) { await count_through_closure(m) }, n - 1)
+  }
+}
+
+pub async fn deep_recursion_through_an_anonymous_function_test() {
+  assert await count_through_closure(100_000) == 100_000
+}
+
+async fn shadowed(shadowed: Int) -> Int {
+  case shadowed {
+    0 -> 0
+    _ -> 1 + await shadowed_again(shadowed - 1)
+  }
+}
+
+async fn shadowed_again(n: Int) -> Int {
+  await shadowed(n)
+}
+
+pub async fn deep_recursion_with_a_parameter_named_like_its_function_test() {
+  assert await shadowed(100_000) == 100_000
+}
+
 async fn crash() -> Int {
   await sleep(1)
   panic as "crash"

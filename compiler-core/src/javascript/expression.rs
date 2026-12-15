@@ -539,6 +539,44 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         self.catch_try_return(arena, body)
     }
 
+    /// Start the body of the async module function `name` with a check that
+    /// moves the call onto a fresh stack when async calls have nested too
+    /// deeply, so deep async recursion doesn't overflow the stack. See
+    /// `asyncCallTooDeep` in the prelude.
+    ///
+    /// Past the limit the function returns a promise that calls it again
+    /// with the same arguments. Having no `await` in the check keeps it
+    /// nearly free. A parameter with the function's own name would shadow
+    /// the function, so then the check awaits the fresh stack instead.
+    ///
+    /// Anonymous functions don't need the check: they can't call themselves,
+    /// so any recursion goes through a module function.
+    pub fn async_prologue(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        name: &'a str,
+        arguments: &'a [TypedArg],
+        call_arguments: Document<'a, 'doc>,
+        body: Document<'a, 'doc>,
+    ) -> Document<'a, 'doc> {
+        self.tracker.async_depth_used = true;
+        let shadowed = arguments
+            .iter()
+            .any(|argument| argument.get_variable_name().is_some_and(|arg| arg == name));
+        let check = if shadowed {
+            "if ($asyncCallTooDeep()) await $asyncYield();".to_doc(arena)
+        } else {
+            docvec![
+                arena,
+                "if ($asyncCallTooDeep()) return $asyncYield().then(() => ",
+                maybe_escape_identifier(name),
+                call_arguments,
+                ");"
+            ]
+        };
+        docvec![arena, check, LINE_DOCUMENT, body]
+    }
+
     /// Wrap a function body that uses the throwing form of `?` in a
     /// `try`/`catch` that returns the thrown `Error`.
     fn catch_try_return(

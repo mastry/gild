@@ -16,9 +16,14 @@ pub async fn main(n) {
 
 
 ----- COMPILED JAVASCRIPT
-import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
 
 export async function main(n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(n));
   if (n === 0) {
     return $PromiseLayer.wrap(n);
   } else {

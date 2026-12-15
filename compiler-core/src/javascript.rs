@@ -237,6 +237,16 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "PromiseLayer", Some("$PromiseLayer"));
         }
 
+        if self.tracker.async_depth_used {
+            self.register_prelude_usage(
+                arena,
+                &mut imports,
+                "asyncCallTooDeep",
+                Some("$asyncCallTooDeep"),
+            );
+            self.register_prelude_usage(arena, &mut imports, "asyncYield", Some("$asyncYield"));
+        }
+
         if self.tracker.list_empty_class_used || self.tracker.echo_used {
             self.register_prelude_usage(arena, &mut imports, "Empty", Some("$Empty"));
         }
@@ -1238,19 +1248,33 @@ impl<'a, 'doc> Generator<'a> {
             function.arguments.as_slice(),
         );
 
+        let arguments = fun_arguments(
+            arena,
+            function.arguments.as_slice(),
+            generator
+                .tail_recursion_used
+                .then_some(&generator.loop_variable_arguments),
+        );
+
+        let body = if function.is_async {
+            generator.async_prologue(
+                arena,
+                name.as_str(),
+                function.arguments.as_slice(),
+                arguments,
+                body,
+            )
+        } else {
+            body
+        };
+
         Some(docvec![
             arena,
             function_doc,
             function_source_mapping,
             head,
             maybe_escape_identifier(name.as_str()),
-            fun_arguments(
-                arena,
-                function.arguments.as_slice(),
-                generator
-                    .tail_recursion_used
-                    .then_some(&generator.loop_variable_arguments),
-            ),
+            arguments,
             SPACE_OPEN_CURLY_DOCUMENT,
             docvec![arena, LINE_DOCUMENT, body]
                 .nest(arena, INDENT)
@@ -1604,6 +1628,7 @@ pub(crate) struct UsageTracker {
     pub float_bit_array_segment_used: bool,
     pub echo_used: bool,
     pub promise_layer_used: bool,
+    pub async_depth_used: bool,
     pub try_return_used: bool,
     /// Keeps track of each time a fieldless variant is constructed, so we can
     /// import the singleton constant. Optionally contains an alias, if the variant

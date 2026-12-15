@@ -13,9 +13,14 @@ pub async fn loop(n, read) {
 
 
 ----- COMPILED JAVASCRIPT
-import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
 
 export async function loop(loop$n, read) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => loop(loop$n, read));
   while (true) {
     let n = loop$n;
     if (n === 0) {
