@@ -350,6 +350,19 @@ fn simplify_derivation_tree_outer(
     }
 }
 
+impl ResolutionFailure {
+    /// The names of the packages that take part in the conflict.
+    pub fn packages(&self) -> Vec<EcoString> {
+        let mut packages = HashSet::new();
+        collect_conflicting_packages(&self.0, &mut packages);
+        packages
+            .into_iter()
+            .map(|package| EcoString::from(package.as_str()))
+            .sorted()
+            .collect()
+    }
+}
+
 fn collect_conflicting_packages<'dt>(
     derivation_tree: &'dt DerivationTree<String, Ranges<Presence>, String>,
     conflicting_packages: &mut HashSet<&'dt String>,

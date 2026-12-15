@@ -5,33 +5,30 @@ SPDX-FileCopyrightText: 2026 The rscript contributors
 
 # stdlib
 
-Packages bundled with the compiler.
+Packages bundled with the compiler. When a project or any of its dependencies
+requires one of them, the build uses the bundled copy instead of the Hex one.
+A Hex version requirement on a bundled package must accept the bundled version.
 
-| Package            | Upstream                                   | Version | Commit    |
-| ------------------ | ------------------------------------------ | ------- | --------- |
-| `gleam_stdlib`     | https://github.com/gleam-lang/stdlib       | 1.3.2   | `38bd7a1` |
-| `gleam_javascript` | https://github.com/gleam-lang/javascript   | 1.0.1   | `b51b436` |
-| `gleam_http`       | https://github.com/gleam-lang/http         | 4.5.0   | `b3fe41d` |
-| `splitter`         | https://github.com/lpil/splitter           | 1.3.0   | `2d9aa93` |
-| `rscript_stdlib`   | (this repository)                          | 0.1.0   |           |
+| Package            | Upstream                                 | Version | Commit    |
+| ------------------ | ---------------------------------------- | ------- | --------- |
+| `gleam_javascript` | https://github.com/gleam-lang/javascript | 1.0.1   | `b51b436` |
+| `rscript_stdlib`   | (this repository)                        | 0.1.0   |           |
+
+Only packages the compiler needs changed are bundled. `gleam_stdlib` and
+`gleam_http` come from Hex.
 
 `rscript_stdlib` has `rscript/promise` (`from_js`, for promises from JavaScript)
 and `rscript/fetch` (HTTP requests with `fetch`, using `gleam_http`'s types).
 
-The upstream packages are Apache-2.0 licensed; their licence files are kept.
-`gleam_javascript` and `splitter` have no licence file upstream, so a copy of
-the Apache-2.0 text was added. `splitter` is a dependency of `gleam_http`.
+`gleam_javascript` is Apache-2.0 licensed. It has no licence file upstream, so
+a copy of the Apache-2.0 text was added. Changes from upstream:
 
-Changes from upstream:
-
-- `.erl` files removed.
-- `@external(erlang, ...)` annotations and `@target(erlang)` items removed;
-  `@target(javascript)` annotations dropped.
-- Gleam bodies of functions that have a JavaScript external removed, since
-  they are only used on Erlang. Private items left unused by this were deleted.
+- `gleam/javascript/promise.Promise` is an alias for the built-in `Promise`,
+  so `await` accepts promises from packages built on `gleam_javascript`. The
+  FFI uses the prelude's `PromiseLayer` instead of its own copy.
 - `gleam.toml`: `gleam` version constraint, repository and links removed;
   `target = "javascript"` added.
-- `gleam_stdlib/test/gleeunit.gleam` reduced to the JavaScript runner.
-- SPDX licence headers added, dated with each upstream repository's first year.
+- SPDX licence headers added, dated with the upstream repository's first year.
+- `test/gleam/javascript/async_test.gleam` added.
 
 Run each package's tests with `gleam test` in its directory.

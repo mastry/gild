@@ -1589,6 +1589,7 @@ fn provide_package(
                 }
             },
             // A git requirement on a bundled package uses the bundled copy.
+            // It has no version range to check.
             Requirement::Git { .. } if bundled::is_bundled(&name) => any_version(),
             Requirement::Git { git, ref_, path } => provide_git_package(
                 name.clone(),
@@ -1624,12 +1625,11 @@ pub(crate) fn any_version() -> hexpm::version::Range {
 }
 
 /// Add every bundled package to `provided`, except the root package and any
-/// package already provided by a path dependency. Returns the names added.
+/// package already provided by a path dependency.
 fn provide_bundled_packages(
     root_name: &str,
     provided: &mut HashMap<EcoString, ProvidedPackage>,
-) -> Result<HashSet<EcoString>> {
-    let mut added = HashSet::new();
+) -> Result<()> {
     for package in bundled::PACKAGES {
         if package.name == root_name || provided.contains_key(package.name) {
             continue;
@@ -1640,10 +1640,8 @@ fn provide_bundled_packages(
             .into_iter()
             .map(|(name, requirement)| {
                 let range = match requirement {
-                    Requirement::Hex { version } if !bundled::is_bundled(&name) => version,
-                    Requirement::Hex { .. }
-                    | Requirement::Path { .. }
-                    | Requirement::Git { .. } => any_version(),
+                    Requirement::Hex { version } => version,
+                    Requirement::Path { .. } | Requirement::Git { .. } => any_version(),
                 };
                 (name, range)
             })
@@ -1656,40 +1654,8 @@ fn provide_bundled_packages(
                 requirements,
             },
         );
-        let _ = added.insert(package.name());
     }
-    Ok(added)
-}
-
-/// Wraps a package fetcher so that any requirement on a bundled package is
-/// satisfied by whatever version is bundled.
-struct BundledAwareFetcher<'a, P> {
-    inner: &'a P,
-    bundled: &'a HashSet<EcoString>,
-}
-
-impl<P: dependency::PackageFetcher> dependency::PackageFetcher for BundledAwareFetcher<'_, P> {
-    fn get_package(&self, package: &str) -> Result<Rc<hexpm::Package>, Error> {
-        let fetched = self.inner.get_package(package)?;
-        let needs_rewrite = fetched.releases.iter().any(|release| {
-            release
-                .requirements
-                .keys()
-                .any(|name| self.bundled.contains(name.as_str()))
-        });
-        if !needs_rewrite {
-            return Ok(fetched);
-        }
-        let mut package = (*fetched).clone();
-        for release in &mut package.releases {
-            for (name, dependency) in &mut release.requirements {
-                if self.bundled.contains(name.as_str()) {
-                    dependency.requirement = any_version();
-                }
-            }
-        }
-        Ok(Rc::new(package))
-    }
+    Ok(())
 }
 
 /// Unlocks specified packages and their unique dependencies.

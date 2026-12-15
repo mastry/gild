@@ -2512,38 +2512,56 @@ fn verified_releases_skips_provided_packages() {
     );
 }
 
-fn bundled_stdlib_version() -> Version {
-    bundled::get("gleam_stdlib")
-        .expect("gleam_stdlib is bundled")
+fn bundled_javascript_version() -> Version {
+    bundled::get("gleam_javascript")
+        .expect("gleam_javascript is bundled")
         .config()
         .unwrap()
         .version
 }
 
-fn package_requiring(name: &str, requirement: &str, outer_checksum: Vec<u8>) -> Rc<hexpm::Package> {
-    let dependency = hexpm::Dependency {
-        requirement: hexpm::version::Range::new(requirement.into()).unwrap(),
-        optional: false,
-        app: None,
-        repository: None,
-    };
+/// A Hex package with the given releases, each a version and its
+/// requirements.
+fn hex_package(name: &str, releases: &[(&str, &[(&str, &str)])]) -> Rc<hexpm::Package> {
+    let releases = releases
+        .iter()
+        .map(|(version, requirements)| hexpm::Release {
+            version: Version::parse(version).unwrap(),
+            requirements: requirements
+                .iter()
+                .map(|(name, range)| {
+                    let dependency = hexpm::Dependency {
+                        requirement: hexpm::version::Range::new((*range).into()).unwrap(),
+                        optional: false,
+                        app: None,
+                        repository: None,
+                    };
+                    ((*name).to_string(), dependency)
+                })
+                .collect(),
+            retirement_status: None,
+            outer_checksum: vec![1],
+            security_advisories: vec![],
+        })
+        .collect();
     Rc::new(hexpm::Package {
         name: name.into(),
         repository: "hexpm".into(),
-        releases: vec![hexpm::Release {
-            version: Version::parse("1.0.0").unwrap(),
-            requirements: HashMap::from([("gleam_stdlib".to_string(), dependency)]),
-            retirement_status: None,
-            outer_checksum,
-            security_advisories: vec![],
-        }],
+        releases,
         advisories: vec![],
     })
 }
 
+/// A fetcher with `gleam_stdlib`, which the bundled `gleam_javascript`
+/// depends on, and the given packages.
 fn bundled_test_manager(
-    packages: HashMap<String, Rc<hexpm::Package>>,
+    packages: Vec<Rc<hexpm::Package>>,
 ) -> dependency_manager::DependencyManager<gleam_core::build::NullTelemetry, FakeFetcher> {
+    let packages = packages
+        .into_iter()
+        .chain([hex_package("gleam_stdlib", &[("1.0.0", &[])])])
+        .map(|package| (package.name.clone(), package))
+        .collect();
     DependencyManagerConfig {
         use_manifest: UseManifest::Yes,
         check_major_versions: CheckMajorVersions::No,
@@ -2555,22 +2573,51 @@ fn bundled_test_manager(
     )
 }
 
-#[test]
-fn bundled_package_replaces_hex_requirement_of_any_version() {
+fn temporary_project() -> (tempfile::TempDir, ProjectPaths) {
     let dir = tempfile::tempdir().unwrap();
     let paths = ProjectPaths::new(Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap());
-    // `FakeFetcher` panics if asked for `gleam_stdlib`, so this also checks
-    // that Hex is never consulted for it.
-    let manager = bundled_test_manager(HashMap::from([(
-        "wibble".into(),
-        package_requiring("wibble", ">= 99.0.0", vec![1]),
-    )]));
+    (dir, paths)
+}
+
+fn find_package<'a>(manifest: &'a Manifest, name: &str) -> &'a ManifestPackage {
+    manifest
+        .packages
+        .iter()
+        .find(|package| package.name == name)
+        .unwrap_or_else(|| panic!("{name} resolved"))
+}
+
+/// The text and hint of a failed resolution's diagnostic.
+fn resolution_error_text(error: Error) -> (String, String) {
+    let Error::DependencyResolutionNoSolution {
+        bundled_packages, ..
+    } = &error
+    else {
+        panic!("expected no solution, got {error:?}");
+    };
+    assert_eq!(
+        bundled_packages,
+        &vec![("gleam_javascript".into(), bundled_javascript_version())]
+    );
+    let diagnostic = error.to_diagnostics().remove(0);
+    (diagnostic.text, diagnostic.hint.expect("a hint"))
+}
+
+#[test]
+fn bundled_package_satisfies_compatible_requirements() {
+    let (_dir, paths) = temporary_project();
+    // `FakeFetcher` panics if asked for a package it doesn't have, so this
+    // also checks that Hex is never consulted for `gleam_javascript`.
+    let manager = bundled_test_manager(vec![hex_package(
+        "wibble",
+        &[("1.0.0", &[("gleam_javascript", ">= 0.3.0 and < 2.0.0")])],
+    )]);
     let config = package_config(
         HashMap::from([
             ("wibble".into(), Requirement::hex("1.0.0").unwrap()),
             (
-                "gleam_stdlib".into(),
-                Requirement::hex(">= 99.0.0").unwrap(),
+                "gleam_javascript".into(),
+                Requirement::hex(">= 1.0.0 and < 2.0.0").unwrap(),
             ),
         ]),
         HashMap::new(),
@@ -2578,35 +2625,91 @@ fn bundled_package_replaces_hex_requirement_of_any_version() {
 
     let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
 
-    let stdlib = resolved
-        .manifest
-        .packages
-        .iter()
-        .find(|package| package.name == "gleam_stdlib")
-        .expect("gleam_stdlib resolved");
-    assert_eq!(stdlib.source, ManifestPackageSource::Bundled);
-    assert_eq!(stdlib.version, bundled_stdlib_version());
-    let wibble = resolved
-        .manifest
-        .packages
-        .iter()
-        .find(|package| package.name == "wibble")
-        .expect("wibble resolved");
-    assert!(wibble.is_hex());
+    let javascript = find_package(&resolved.manifest, "gleam_javascript");
+    assert_eq!(javascript.source, ManifestPackageSource::Bundled);
+    assert_eq!(javascript.version, bundled_javascript_version());
+    assert!(find_package(&resolved.manifest, "wibble").is_hex());
+    // A bundled package's own dependencies come from Hex.
+    assert!(find_package(&resolved.manifest, "gleam_stdlib").is_hex());
     // Bundled packages that nothing requires are left out.
-    assert_eq!(resolved.manifest.packages.len(), 2);
+    assert_eq!(resolved.manifest.packages.len(), 3);
+}
+
+#[test]
+fn root_requirement_excluding_the_bundled_version_fails() {
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![]);
+    let config = package_config(
+        HashMap::from([(
+            "gleam_javascript".into(),
+            Requirement::hex(">= 99.0.0").unwrap(),
+        )]),
+        HashMap::new(),
+    );
+
+    let error = manager
+        .resolve_versions(&paths, &config, vec![])
+        .unwrap_err();
+
+    let (text, hint) = resolution_error_text(error);
+    assert!(text.contains("gleam_javascript"), "{text}");
+    assert!(hint.contains("bundled"), "{hint}");
+}
+
+#[test]
+fn dependency_requirement_excluding_the_bundled_version_fails() {
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![hex_package(
+        "wibble",
+        &[("1.0.0", &[("gleam_javascript", ">= 0.3.0 and < 1.0.0")])],
+    )]);
+    let config = package_config(
+        HashMap::from([("wibble".into(), Requirement::hex("1.0.0").unwrap())]),
+        HashMap::new(),
+    );
+
+    let error = manager
+        .resolve_versions(&paths, &config, vec![])
+        .unwrap_err();
+
+    let (text, hint) = resolution_error_text(error);
+    assert!(text.contains("wibble"), "{text}");
+    assert!(text.contains("gleam_javascript"), "{text}");
+    assert!(hint.contains("bundled"), "{hint}");
+}
+
+#[test]
+fn older_release_compatible_with_the_bundled_version_is_chosen() {
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![hex_package(
+        "wibble",
+        &[
+            ("1.0.0", &[("gleam_javascript", ">= 1.0.0 and < 2.0.0")]),
+            ("1.1.0", &[("gleam_javascript", ">= 99.0.0")]),
+        ],
+    )]);
+    let config = package_config(
+        HashMap::from([("wibble".into(), Requirement::hex(">= 1.0.0").unwrap())]),
+        HashMap::new(),
+    );
+
+    let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
+
+    assert_eq!(
+        find_package(&resolved.manifest, "wibble").version,
+        Version::parse("1.0.0").unwrap()
+    );
 }
 
 #[test]
 fn bundled_package_replaces_git_requirement() {
-    let dir = tempfile::tempdir().unwrap();
-    let paths = ProjectPaths::new(Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap());
-    let manager = bundled_test_manager(HashMap::new());
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![]);
     let config = package_config(
         HashMap::from([(
-            "gleam_stdlib".into(),
+            "gleam_javascript".into(),
             Requirement::Git {
-                git: "https://example.com/stdlib.git".into(),
+                git: "https://example.com/javascript.git".into(),
                 ref_: "main".into(),
                 path: None,
             },
@@ -2616,9 +2719,8 @@ fn bundled_package_replaces_git_requirement() {
 
     let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
 
-    assert_eq!(resolved.manifest.packages.len(), 1);
     assert_eq!(
-        resolved.manifest.packages[0].source,
+        find_package(&resolved.manifest, "gleam_javascript").source,
         ManifestPackageSource::Bundled
     );
 }
@@ -2628,25 +2730,25 @@ fn path_requirement_on_bundled_package_is_honoured() {
     let dir = tempfile::tempdir().unwrap();
     let root = Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap();
     let paths = ProjectPaths::new(root.join("project"));
-    let stdlib = root.join("stdlib");
-    std::fs::create_dir_all(&stdlib).unwrap();
+    let javascript = root.join("javascript");
+    std::fs::create_dir_all(&javascript).unwrap();
     std::fs::create_dir_all(paths.root()).unwrap();
     std::fs::write(
-        stdlib.join("gleam.toml"),
-        "name = \"gleam_stdlib\"\nversion = \"0.1.0\"\n",
+        javascript.join("gleam.toml"),
+        "name = \"gleam_javascript\"\nversion = \"0.1.0\"\n",
     )
     .unwrap();
-    let manager = bundled_test_manager(HashMap::from([(
-        "wibble".into(),
-        package_requiring("wibble", ">= 0.1.0", vec![1]),
-    )]));
+    let manager = bundled_test_manager(vec![hex_package(
+        "wibble",
+        &[("1.0.0", &[("gleam_javascript", ">= 0.1.0 and < 0.2.0")])],
+    )]);
     let config = package_config(
         HashMap::from([
             ("wibble".into(), Requirement::hex("1.0.0").unwrap()),
             (
-                "gleam_stdlib".into(),
+                "gleam_javascript".into(),
                 Requirement::Path {
-                    path: "../stdlib".into(),
+                    path: "../javascript".into(),
                 },
             ),
         ]),
@@ -2655,29 +2757,23 @@ fn path_requirement_on_bundled_package_is_honoured() {
 
     let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
 
-    let stdlib = resolved
-        .manifest
-        .packages
-        .iter()
-        .find(|package| package.name == "gleam_stdlib")
-        .expect("gleam_stdlib resolved");
-    assert!(stdlib.is_local());
-    assert_eq!(stdlib.version, Version::parse("0.1.0").unwrap());
+    let javascript = find_package(&resolved.manifest, "gleam_javascript");
+    assert!(javascript.is_local());
+    assert_eq!(javascript.version, Version::parse("0.1.0").unwrap());
 }
 
 #[test]
 fn manifest_locking_bundled_package_to_hex_is_resolved_again() {
-    let dir = tempfile::tempdir().unwrap();
-    let paths = ProjectPaths::new(Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap());
+    let (_dir, paths) = temporary_project();
     let requirements = HashMap::from([(
-        EcoString::from("gleam_stdlib"),
+        EcoString::from("gleam_javascript"),
         Requirement::hex(">= 1.0.0").unwrap(),
     )]);
     let old_manifest = Manifest {
         requirements: requirements.clone(),
         packages: vec![ManifestPackage {
-            name: "gleam_stdlib".into(),
-            version: Version::parse("1.0.5").unwrap(),
+            name: "gleam_javascript".into(),
+            version: Version::parse("1.0.0").unwrap(),
             build_tools: vec!["gleam".into()],
             otp_app: None,
             requirements: vec![],
@@ -2687,43 +2783,102 @@ fn manifest_locking_bundled_package_to_hex_is_resolved_again() {
         }],
     };
     write_manifest_to_disc(&paths, &old_manifest).unwrap();
-    let manager = bundled_test_manager(HashMap::new());
+    let manager = bundled_test_manager(vec![]);
     let config = package_config(requirements, HashMap::new());
 
     let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
 
     assert!(resolved.any_changes());
-    assert_eq!(resolved.manifest.packages.len(), 1);
-    assert_eq!(
-        resolved.manifest.packages[0].source,
-        ManifestPackageSource::Bundled
-    );
-    assert_eq!(
-        resolved.manifest.packages[0].version,
-        bundled_stdlib_version()
-    );
+    let javascript = find_package(&resolved.manifest, "gleam_javascript");
+    assert_eq!(javascript.source, ManifestPackageSource::Bundled);
+    assert_eq!(javascript.version, bundled_javascript_version());
 }
 
 #[test]
-fn bundled_packages_are_written_to_the_build_directory() {
-    let dir = tempfile::tempdir().unwrap();
-    let paths = ProjectPaths::new(Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap());
-    let manifest = Manifest {
-        requirements: HashMap::new(),
+fn manifest_listing_a_package_no_longer_bundled_is_resolved_again() {
+    let (_dir, paths) = temporary_project();
+    let requirements = HashMap::from([(
+        EcoString::from("gleam_stdlib"),
+        Requirement::hex(">= 1.0.0").unwrap(),
+    )]);
+    let old_manifest = Manifest {
+        requirements: requirements.clone(),
         packages: vec![ManifestPackage {
             name: "gleam_stdlib".into(),
-            version: bundled_stdlib_version(),
+            version: Version::parse("1.0.0").unwrap(),
             build_tools: vec!["gleam".into()],
             otp_app: None,
             requirements: vec![],
             source: ManifestPackageSource::Bundled,
         }],
     };
-    let package_dir = paths.build_packages_package("gleam_stdlib");
+    write_manifest_to_disc(&paths, &old_manifest).unwrap();
+    let manager = bundled_test_manager(vec![]);
+    let config = package_config(requirements, HashMap::new());
+
+    let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
+
+    assert!(resolved.any_changes());
+    assert!(find_package(&resolved.manifest, "gleam_stdlib").is_hex());
+}
+
+#[test]
+fn version_recorded_as_bundled_is_not_kept_for_an_unbundled_package() {
+    let (_dir, paths) = temporary_project();
+    // The requirement excludes the version the bundled copy had, which
+    // bundling used to allow.
+    let requirements = HashMap::from([(
+        EcoString::from("wibble"),
+        Requirement::hex("~> 0.1").unwrap(),
+    )]);
+    let old_manifest = Manifest {
+        requirements: requirements.clone(),
+        packages: vec![ManifestPackage {
+            name: "wibble".into(),
+            version: Version::parse("1.0.0").unwrap(),
+            build_tools: vec!["gleam".into()],
+            otp_app: None,
+            requirements: vec![],
+            source: ManifestPackageSource::Bundled,
+        }],
+    };
+    write_manifest_to_disc(&paths, &old_manifest).unwrap();
+    let manager = bundled_test_manager(vec![hex_package(
+        "wibble",
+        &[("0.1.0", &[]), ("1.0.0", &[])],
+    )]);
+    let config = package_config(requirements, HashMap::new());
+
+    let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
+
+    let wibble = find_package(&resolved.manifest, "wibble");
+    assert!(wibble.is_hex());
+    assert_eq!(wibble.version, Version::parse("0.1.0").unwrap());
+}
+
+#[test]
+fn bundled_packages_are_written_to_the_build_directory() {
+    let (_dir, paths) = temporary_project();
+    let manifest = Manifest {
+        requirements: HashMap::new(),
+        packages: vec![ManifestPackage {
+            name: "gleam_javascript".into(),
+            version: bundled_javascript_version(),
+            build_tools: vec!["gleam".into()],
+            otp_app: None,
+            requirements: vec![],
+            source: ManifestPackageSource::Bundled,
+        }],
+    };
+    let package_dir = paths.build_packages_package("gleam_javascript");
 
     bundled::write_packages(&paths, &manifest).unwrap();
     assert!(package_dir.join("gleam.toml").is_file());
-    assert!(package_dir.join("src/gleam/list.gleam").is_file());
+    assert!(
+        package_dir
+            .join("src/gleam/javascript/promise.gleam")
+            .is_file()
+    );
 
     // A file that isn't part of the bundled copy survives a second write,
     // because the stamp shows the copy on disc is current...
@@ -2736,5 +2891,9 @@ fn bundled_packages_are_written_to_the_build_directory() {
     std::fs::write(package_dir.join(".bundled"), "stale").unwrap();
     bundled::write_packages(&paths, &manifest).unwrap();
     assert!(!extra.exists());
-    assert!(package_dir.join("src/gleam/list.gleam").is_file());
+    assert!(
+        package_dir
+            .join("src/gleam/javascript/promise.gleam")
+            .is_file()
+    );
 }

@@ -24,11 +24,42 @@ use crate::{
 };
 
 use super::{
-    BundledAwareFetcher, CheckMajorVersions, LocalPackages, UseManifest, add_missing_packages,
-    any_version, hex_downloader, is_same_requirements, path_dependency_configs_unchanged,
-    provide_bundled_packages, provide_git_package, provide_local_package, read_manifest_from_disc,
-    remove_extra_packages, unlock_packages, verified_releases,
+    CheckMajorVersions, LocalPackages, ProvidedPackage, ProvidedPackageSource, UseManifest,
+    add_missing_packages, any_version, hex_downloader, is_same_requirements,
+    path_dependency_configs_unchanged, provide_bundled_packages, provide_git_package,
+    provide_local_package, read_manifest_from_disc, remove_extra_packages, unlock_packages,
+    verified_releases,
 };
+
+/// Record which bundled packages take part in a failed resolution, so the
+/// error can say that only their bundled versions can be used.
+fn with_bundled_packages(error: Error, provided: &HashMap<EcoString, ProvidedPackage>) -> Error {
+    match error {
+        Error::DependencyResolutionNoSolution {
+            root_package_name,
+            derivation_tree,
+            bundled_packages: _,
+        } => {
+            let bundled_packages = derivation_tree
+                .0
+                .packages()
+                .into_iter()
+                .filter_map(|name| match provided.get(&name) {
+                    Some(package) if package.source == ProvidedPackageSource::Bundled => {
+                        Some((name, package.version.clone()))
+                    }
+                    _ => None,
+                })
+                .collect();
+            Error::DependencyResolutionNoSolution {
+                root_package_name,
+                derivation_tree,
+                bundled_packages,
+            }
+        }
+        error => error,
+    }
+}
 
 /// Whether the manifest's bundled packages are the ones this compiler bundles.
 /// It is not if it locks a bundled package's name to some other source (a
@@ -401,8 +432,18 @@ where
         let dependencies = config.dependencies_for(self.mode)?;
         let mut locked = config.locked(locked_manifest)?;
         // Bundled packages have one version, so a version locked for one of
-        // them is never kept.
-        locked.retain(|name, _| !crate::bundled::is_bundled(name));
+        // them is never kept. Nor is a version the manifest records as
+        // bundled for a package that is no longer bundled: it was never
+        // checked against the requirements.
+        let recorded_as_bundled: HashSet<&str> = locked_manifest
+            .into_iter()
+            .flat_map(|manifest| &manifest.packages)
+            .filter(|package| package.is_bundled())
+            .map(|package| package.name.as_str())
+            .collect();
+        locked.retain(|name, _| {
+            !crate::bundled::is_bundled(name) && !recorded_as_bundled.contains(name.as_str())
+        });
 
         if !packages_to_update.is_empty() {
             unlock_packages(&mut locked, &packages_to_update, locked_manifest)?;
@@ -416,13 +457,10 @@ where
         // Populate the provided_packages and root_requirements maps
         for (name, requirement) in dependencies.into_iter() {
             let version = match requirement {
-                // A Hex or git requirement on a bundled package uses the
-                // bundled copy, whatever version it asks for.
-                Requirement::Hex { .. } | Requirement::Git { .. }
-                    if crate::bundled::is_bundled(&name) =>
-                {
-                    any_version()
-                }
+                // A git requirement on a bundled package uses the bundled
+                // copy. It has no version range to check. A Hex requirement
+                // keeps its range, which the bundled version must satisfy.
+                Requirement::Git { .. } if crate::bundled::is_bundled(&name) => any_version(),
                 Requirement::Hex { version } => version,
                 Requirement::Path { path } => provide_local_package(
                     name.clone(),
@@ -465,37 +503,22 @@ where
             let _ = root_requirements.insert(name, version);
         }
 
-        let bundled = provide_bundled_packages(&config.name, &mut provided_packages)?;
+        provide_bundled_packages(&config.name, &mut provided_packages)?;
 
-        // Convert provided packages into hex packages for pub-grub resolve.
-        // A requirement on a bundled package accepts the bundled version.
+        // Convert provided packages into hex packages for pub-grub resolve
         let provided_hex_packages = provided_packages
             .iter()
-            .map(|(name, package)| {
-                let mut package = package.to_hex_package(name);
-                for release in &mut package.releases {
-                    for (name, dependency) in &mut release.requirements {
-                        if bundled.contains(name.as_str()) {
-                            dependency.requirement = any_version();
-                        }
-                    }
-                }
-                (name.clone(), package)
-            })
+            .map(|(name, package)| (name.clone(), package.to_hex_package(name)))
             .collect();
 
-        let fetcher = BundledAwareFetcher {
-            inner: &self.package_fetcher,
-            bundled: &bundled,
-        };
-
         let resolved = dependency::resolve_versions(
-            &fetcher,
+            &self.package_fetcher,
             provided_hex_packages,
             config.name.clone(),
             root_requirements.into_iter(),
             &locked,
-        )?;
+        )
+        .map_err(|error| with_bundled_packages(error, &provided_packages))?;
 
         let mut verified_releases =
             verified_releases(&self.package_fetcher, &resolved, &provided_packages)?;

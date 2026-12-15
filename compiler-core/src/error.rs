@@ -320,6 +320,9 @@ pub enum Error {
     DependencyResolutionNoSolution {
         root_package_name: EcoString,
         derivation_tree: Box<NeverEqual<ResolutionFailure>>,
+        /// Packages bundled with the compiler that take part in the conflict,
+        /// with their bundled versions.
+        bundled_packages: Vec<(EcoString, Version)>,
     },
 
     DependencyResolutionError {
@@ -687,6 +690,7 @@ impl Error {
             ResolutionError::NoSolution(derivation_tree) => Self::DependencyResolutionNoSolution {
                 root_package_name,
                 derivation_tree: Box::new(NeverEqual(ResolutionFailure(derivation_tree))),
+                bundled_packages: vec![],
             },
 
             ResolutionError::ErrorRetrievingDependencies {
@@ -2414,6 +2418,7 @@ manifest.toml and a version range specified in gleam.toml:
             Error::DependencyResolutionNoSolution {
                 root_package_name,
                 derivation_tree,
+                bundled_packages,
             } => {
                 let text = wrap(
                     &DerivationTreePrinter::new(
@@ -2422,10 +2427,27 @@ manifest.toml and a version range specified in gleam.toml:
                     )
                     .print(),
                 );
+                let hint = match bundled_packages.as_slice() {
+                    [] => None,
+                    [(name, version)] => Some(wrap_format!(
+                        "`{name}` is bundled with the compiler, so only its bundled \
+version, v{version}, can be used. A package that requires another version of \
+it can't be used with this compiler."
+                    )),
+                    packages => Some(wrap_format!(
+                        "These packages are bundled with the compiler, so only their \
+bundled versions can be used: {}. A package that requires other versions of \
+them can't be used with this compiler.",
+                        packages
+                            .iter()
+                            .map(|(name, version)| format!("`{name}` v{version}"))
+                            .join(", ")
+                    )),
+                };
                 vec![Diagnostic {
                     title: "Dependency resolution failed".into(),
                     text,
-                    hint: None,
+                    hint,
                     location: None,
                     level: Level::Error,
                 }]
