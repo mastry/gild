@@ -1071,7 +1071,9 @@ impl<'a, IO> Completer<'a, IO> {
                     PreludeType::BitArray
                     | PreludeType::Float
                     | PreludeType::Int
+                    | PreludeType::JsPromise
                     | PreludeType::List
+                    | PreludeType::Promise
                     | PreludeType::String
                     | PreludeType::UtfCodepoint => {}
                 }

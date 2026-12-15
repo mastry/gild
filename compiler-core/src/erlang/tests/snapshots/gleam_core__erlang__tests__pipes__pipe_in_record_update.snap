@@ -23,7 +23,7 @@ pub fn main(x) {
 
 -type x() :: {x, integer(), integer()}.
 
--spec id(I) -> I.
+-spec id(K) -> K.
 id(X) ->
     X.
 

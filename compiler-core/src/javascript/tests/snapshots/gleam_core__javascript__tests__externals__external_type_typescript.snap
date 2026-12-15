@@ -10,6 +10,6 @@ pub fn new() -> Queue(a)
 
 
 ----- TYPESCRIPT DEFINITIONS
-export type Queue$<I> = any;
+export type Queue$<K> = any;
 
 export function new$(): Queue$<any>;

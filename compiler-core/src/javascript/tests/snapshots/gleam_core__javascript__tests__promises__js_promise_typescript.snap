@@ -1,0 +1,12 @@
+---
+source: compiler-core/src/javascript/tests/promises.rs
+expression: "\n@external(javascript, \"./ffi.mjs\", \"fetch\")\npub fn fetch(url: String) -> JsPromise(String)\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "fetch")
+pub fn fetch(url: String) -> JsPromise(String)
+
+
+----- TYPESCRIPT DEFINITIONS
+export function fetch(url: string): Promise<string>;

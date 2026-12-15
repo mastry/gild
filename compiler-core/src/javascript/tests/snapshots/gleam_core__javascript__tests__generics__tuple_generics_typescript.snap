@@ -9,4 +9,4 @@ pub fn make_tuple(x: t) -> #(Int, t, Int) {
 
 
 ----- TYPESCRIPT DEFINITIONS
-export function make_tuple<I>(x: I): [number, I, number];
+export function make_tuple<K>(x: K): [number, K, number];

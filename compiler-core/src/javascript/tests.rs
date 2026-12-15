@@ -31,6 +31,7 @@ mod modules;
 mod numbers;
 mod panic;
 mod prelude;
+mod promises;
 mod records;
 mod recursion;
 mod results;

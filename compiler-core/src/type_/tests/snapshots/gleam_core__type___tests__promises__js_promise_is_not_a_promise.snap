@@ -1,0 +1,31 @@
+---
+source: compiler-core/src/type_/tests/promises.rs
+expression: "\n@external(javascript, \"./ffi.mjs\", \"fetch\")\nfn fetch() -> JsPromise(Int)\n\npub fn main() -> Promise(Int) {\n  fetch()\n}\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "fetch")
+fn fetch() -> JsPromise(Int)
+
+pub fn main() -> Promise(Int) {
+  fetch()
+}
+
+
+----- ERROR
+error: Type mismatch
+  ┌─ /src/one/two.gleam:6:3
+  │
+6 │   fetch()
+  │   ^^^^^^^
+
+The type of this returned value doesn't match the return type
+annotation of this function.
+
+Expected type:
+
+    Promise(Int)
+
+Found type:
+
+    JsPromise(Int)

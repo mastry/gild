@@ -13,7 +13,7 @@ pub fn map(result, fun) {
 ----- TYPESCRIPT DEFINITIONS
 import type * as _ from "../gleam.d.mts";
 
-export function map<S, T, V>(result: _.Result<T, S>, fun: (x0: T) => V): _.Result<
-  V,
-  S
+export function map<U, V, X>(result: _.Result<V, U>, fun: (x0: V) => X): _.Result<
+  X,
+  U
 >;

@@ -36,6 +36,7 @@ mod imports;
 mod let_assert;
 mod pipes;
 mod pretty;
+mod promises;
 mod target_implementations;
 mod type_alias;
 mod use_;

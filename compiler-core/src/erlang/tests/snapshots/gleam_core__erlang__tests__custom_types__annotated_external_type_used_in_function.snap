@@ -17,8 +17,8 @@ pub fn get(dict: Dict(key, value), key: key) -> Result(value, Nil)
 -export([get/2]).
 -export_type([dict/2]).
 
--type dict(I, J) :: gleam_stdlib:dict(I, J).
+-type dict(K, L) :: gleam_stdlib:dict(K, L).
 
--spec get(dict(K, L), K) -> {ok, L} | {error, nil}.
+-spec get(dict(M, N), M) -> {ok, N} | {error, nil}.
 get(Dict, Key) ->
     maps:get(Dict, Key).

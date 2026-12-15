@@ -1478,6 +1478,34 @@ export const Result$Error = (detail) => new Error(detail);
 export const Result$isError = (value) => value instanceof Error;
 export const Result$Error$0 = (value) => value[0];
 
+// A box that stops JavaScript from flattening a promise that resolves to
+// another promise, so `Promise(Promise(a))` keeps its shape at runtime.
+// Every value a `Promise` resolves to goes through `wrap`, and every value
+// read from one goes through `unwrap`.
+export class PromiseLayer {
+  constructor(promise) {
+    this.promise = promise;
+  }
+
+  static wrap(value) {
+    return value instanceof Promise ? new PromiseLayer(value) : value;
+  }
+
+  static unwrap(value) {
+    return value instanceof PromiseLayer ? value.promise : value;
+  }
+}
+
+// Converts a `JsPromise(a)` into a `Promise(Result(a, Dynamic))` that never
+// rejects: a fulfilled value becomes `Ok`, a rejection becomes `Error`.
+// A promise can't fulfil with another promise, so no boxing is needed.
+export function promiseFromJs(promise) {
+  return promise.then(
+    (value) => new Ok(value),
+    (error) => new Error(error),
+  );
+}
+
 export function isEqual(x, y) {
   let values = [x, y];
 

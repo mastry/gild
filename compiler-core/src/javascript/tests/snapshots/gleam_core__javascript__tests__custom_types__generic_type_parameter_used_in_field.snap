@@ -16,35 +16,35 @@ pub type Wibble(value, error) {
 ----- TYPESCRIPT DEFINITIONS
 import type * as _ from "../gleam.d.mts";
 
-export class Wibble<I, J> extends _.CustomType {
+export class Wibble<K, L> extends _.CustomType {
   /** @deprecated */
-  constructor(wibble: I, wobble: _.Result<I, J>, wubble: J);
+  constructor(wibble: K, wobble: _.Result<K, L>, wubble: L);
   /** @deprecated */
-  wibble: I;
+  wibble: K;
   /** @deprecated */
-  wobble: _.Result<I, J>;
+  wobble: _.Result<K, L>;
   /** @deprecated */
-  wubble: J;
+  wubble: L;
 }
-export function Wibble$Wibble<I, J>(
-  wibble: I,
-  wobble: _.Result<I, J>,
-  wubble: J,
-): Wibble$<I, J>;
-export function Wibble$isWibble<I, J>(value: Wibble$<I, J>): value is Wibble<
-  I,
-  J
+export function Wibble$Wibble<K, L>(
+  wibble: K,
+  wobble: _.Result<K, L>,
+  wubble: L,
+): Wibble$<K, L>;
+export function Wibble$isWibble<K, L>(value: Wibble$<K, L>): value is Wibble<
+  K,
+  L
 >;
-export function Wibble$isWibble<I, J>(
+export function Wibble$isWibble<K, L>(
   value: any,
 ): value is Wibble$<unknown, unknown>;
-export function Wibble$Wibble$0<I, J>(value: Wibble$<I, J>): I;
-export function Wibble$Wibble$wibble<I, J>(value: Wibble$<I, J>): I;
-export function Wibble$Wibble$1<I, J>(value: Wibble$<I, J>): _.Result<I, J>;
-export function Wibble$Wibble$wobble<I, J>(value: Wibble$<I, J>): _.Result<I, J>;
-export function Wibble$Wibble$2<I, J>(
-  value: Wibble$<I, J>,
-): J;
-export function Wibble$Wibble$wubble<I, J>(value: Wibble$<I, J>): J;
+export function Wibble$Wibble$0<K, L>(value: Wibble$<K, L>): K;
+export function Wibble$Wibble$wibble<K, L>(value: Wibble$<K, L>): K;
+export function Wibble$Wibble$1<K, L>(value: Wibble$<K, L>): _.Result<K, L>;
+export function Wibble$Wibble$wobble<K, L>(value: Wibble$<K, L>): _.Result<K, L>;
+export function Wibble$Wibble$2<K, L>(
+  value: Wibble$<K, L>,
+): L;
+export function Wibble$Wibble$wubble<K, L>(value: Wibble$<K, L>): L;
 
-export type Wibble$<I, J> = Wibble<I, J>;
+export type Wibble$<K, L> = Wibble<K, L>;

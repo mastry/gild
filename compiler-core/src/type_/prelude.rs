@@ -19,8 +19,10 @@ const BIT_ARRAY: &str = "BitArray";
 const BOOL: &str = "Bool";
 const FLOAT: &str = "Float";
 const INT: &str = "Int";
+const JS_PROMISE: &str = "JsPromise";
 pub const LIST: &str = "List";
 const NIL: &str = "Nil";
+const PROMISE: &str = "Promise";
 const RESULT: &str = "Result";
 const STRING: &str = "String";
 const UTF_CODEPOINT: &str = "UtfCodepoint";
@@ -43,6 +45,10 @@ pub enum PreludeType {
     Result,
     String,
     UtfCodepoint,
+    // Added by this fork. Kept last so the type variable ids of the original
+    // prelude types don't change.
+    JsPromise,
+    Promise,
 }
 
 impl PreludeType {
@@ -52,8 +58,10 @@ impl PreludeType {
             PreludeType::Bool => BOOL,
             PreludeType::Float => FLOAT,
             PreludeType::Int => INT,
+            PreludeType::JsPromise => JS_PROMISE,
             PreludeType::List => LIST,
             PreludeType::Nil => NIL,
+            PreludeType::Promise => PROMISE,
             PreludeType::Result => RESULT,
             PreludeType::String => STRING,
             PreludeType::UtfCodepoint => UTF_CODEPOINT,
@@ -135,6 +143,30 @@ pub fn list(t: Arc<Type>) -> Arc<Type> {
         arguments: vec![t],
         inferred_variant: None,
     })
+}
+
+/// A promise created by this language's own code. It never rejects, except
+/// when the code producing its value crashes (`panic`, `let assert`, ...).
+pub fn promise(t: Arc<Type>) -> Arc<Type> {
+    named(
+        PRELUDE_PACKAGE_NAME,
+        PRELUDE_MODULE_NAME,
+        PROMISE,
+        Publicity::Public,
+        vec![t],
+    )
+}
+
+/// A promise coming from JavaScript through FFI. It may reject, so it has to
+/// be converted before its value can be used.
+pub fn js_promise(t: Arc<Type>) -> Arc<Type> {
+    named(
+        PRELUDE_PACKAGE_NAME,
+        PRELUDE_MODULE_NAME,
+        JS_PROMISE,
+        Publicity::Public,
+        vec![t],
+    )
 }
 
 pub fn result(a: Arc<Type>, e: Arc<Type>) -> Arc<Type> {
@@ -359,6 +391,21 @@ pub fn build_prelude(ids: &UniqueIdGenerator) -> ModuleInterface {
                 );
             }
 
+            PreludeType::Promise => {
+                let parameter = generic_var(ids.next());
+                insert_promise_type(&mut prelude, PROMISE, parameter.clone(), promise(parameter));
+            }
+
+            PreludeType::JsPromise => {
+                let parameter = generic_var(ids.next());
+                insert_promise_type(
+                    &mut prelude,
+                    JS_PROMISE,
+                    parameter.clone(),
+                    js_promise(parameter),
+                );
+            }
+
             PreludeType::List => {
                 let list_parameter = generic_var(ids.next());
                 let _ = prelude.types.insert(
@@ -544,4 +591,26 @@ pub fn build_prelude(ids: &UniqueIdGenerator) -> ModuleInterface {
     }
 
     prelude
+}
+
+/// Registers one of the promise types, which have a single type parameter
+/// and no constructors that can be used from code.
+fn insert_promise_type(
+    prelude: &mut ModuleInterface,
+    name: &str,
+    parameter: Arc<Type>,
+    type_: Arc<Type>,
+) {
+    let _ = prelude.types.insert(
+        name.into(),
+        TypeConstructor {
+            origin: SrcSpan::default(),
+            parameters: vec![parameter],
+            type_,
+            module: PRELUDE_MODULE_NAME.into(),
+            publicity: Publicity::Public,
+            deprecation: NotDeprecated,
+            documentation: None,
+        },
+    );
 }

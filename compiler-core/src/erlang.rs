@@ -4369,6 +4369,12 @@ impl<'a> TypeGenerator<'a> {
     ) {
         match name {
             "Nil" => builder.literal_atom_type("nil"),
+            // JavaScript-only types. The Erlang target is disabled, so this is
+            // never reached in practice.
+            "Promise" | "JsPromise" => {
+                let any = builder.start_built_in_named_type(ErlangBuiltInType::Any);
+                builder.end_named_type(any);
+            }
             "Int" | "UtfCodepoint" => {
                 let integer = builder.start_built_in_named_type(ErlangBuiltInType::Integer);
                 builder.end_named_type(integer);

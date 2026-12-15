@@ -27,6 +27,10 @@ Int
   kind:   Class
   detail: Type
   sort:   5_Int
+JsPromise
+  kind:   Class
+  detail: Type
+  sort:   5_JsPromise
 List
   kind:   Class
   detail: Type
@@ -35,6 +39,10 @@ Nil
   kind:   Class
   detail: Type
   sort:   5_Nil
+Promise
+  kind:   Class
+  detail: Type
+  sort:   5_Promise
 Result
   kind:   Class
   detail: Type

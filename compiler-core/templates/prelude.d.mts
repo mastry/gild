@@ -124,6 +124,15 @@ export class Error<T, E> extends Result<T, E> {
   static isResult(data: unknown): boolean;
 }
 
+export class PromiseLayer {
+  promise: Promise<unknown>;
+  constructor(promise: Promise<unknown>);
+  static wrap<T>(value: T): T | PromiseLayer;
+  static unwrap(value: unknown): unknown;
+}
+
+export function promiseFromJs<T>(promise: Promise<T>): Promise<Result<T, unknown>>;
+
 /** @deprecated */
 export function prepend<T>(element: T, tail: List<T>): List<T>;
 /** @deprecated */

@@ -22,7 +22,7 @@ pub fn main() {
 
 -type thing() :: {thing, integer(), integer()}.
 
--spec identity(I) -> I.
+-spec identity(K) -> K.
 identity(X) ->
     X.
 

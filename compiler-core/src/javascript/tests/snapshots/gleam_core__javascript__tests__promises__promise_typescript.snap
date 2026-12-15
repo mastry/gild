@@ -1,0 +1,17 @@
+---
+source: compiler-core/src/javascript/tests/promises.rs
+expression: "\n@external(javascript, \"./ffi.mjs\", \"resolve\")\npub fn resolve(value: a) -> Promise(a)\n\n@external(javascript, \"./ffi.mjs\", \"nested\")\npub fn nested() -> Promise(Promise(Int))\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "resolve")
+pub fn resolve(value: a) -> Promise(a)
+
+@external(javascript, "./ffi.mjs", "nested")
+pub fn nested() -> Promise(Promise(Int))
+
+
+----- TYPESCRIPT DEFINITIONS
+export function resolve<K>(value: K): Promise<K>;
+
+export function nested(): Promise<Promise<number>>;

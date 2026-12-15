@@ -15,7 +15,7 @@ pub type State{ Start(Int) End(Int) }
 
 -type state() :: {start, integer()} | {'end', integer()}.
 
--spec build(fun((integer()) -> I)) -> I.
+-spec build(fun((integer()) -> K)) -> K.
 build(Constructor) ->
     Constructor(1).
 

@@ -20,7 +20,7 @@ fn pair(f) {
 -compile([no_auto_import, nowarn_ignored, nowarn_unused_vars, nowarn_unused_function, nowarn_nomatch, inline]).
 -export([main/0]).
 
--spec pair(fun(() -> L)) -> {L, L}.
+-spec pair(fun(() -> N)) -> {N, N}.
 pair(F) ->
     X = F(),
     {X, X}.

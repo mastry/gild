@@ -17,4 +17,4 @@ import type { Dict as Dict$ } from "./gleam_stdlib.d.ts";
 
 export type { Dict$ };
 
-export function get<K, L>(dict: Dict$<K, L>, key: K): _.Result<L, undefined>;
+export function get<M, N>(dict: Dict$<M, N>, key: M): _.Result<N, undefined>;

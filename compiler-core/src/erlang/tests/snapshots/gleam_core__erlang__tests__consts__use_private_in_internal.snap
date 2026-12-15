@@ -22,8 +22,8 @@ expression: "\n              fn identity(a) {\n                a\n              
 -export([identity/1]).
 -export_type([mapper/1]).
 
--type mapper(I) :: {mapper, fun((I) -> I)}.
+-type mapper(K) :: {mapper, fun((K) -> K)}.
 
--spec identity(J) -> J.
+-spec identity(L) -> L.
 identity(A) ->
     A.

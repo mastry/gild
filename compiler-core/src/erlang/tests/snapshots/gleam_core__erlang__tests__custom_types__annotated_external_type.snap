@@ -13,4 +13,4 @@ pub type Dict(key, value)
 -compile([no_auto_import, nowarn_ignored, nowarn_unused_vars, nowarn_unused_function, nowarn_nomatch, inline]).
 -export_type([dict/2]).
 
--type dict(I, J) :: gleam_stdlib:dict(I, J).
+-type dict(K, L) :: gleam_stdlib:dict(K, L).

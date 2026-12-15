@@ -19,9 +19,9 @@ expression: "\n        pub type Wibble(a, b) {\n            Wibble(a, b)\n      
 -export([wibble/0]).
 -export_type([wibble/2]).
 
--type wibble(I, J) :: {wibble, I, J}.
+-type wibble(K, L) :: {wibble, K, L}.
 
--spec wibble() -> {K, wibble(K, any())}.
+-spec wibble() -> {M, wibble(M, any())}.
 wibble() ->
     erlang:error(#{
         gleam_error => todo,

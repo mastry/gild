@@ -19,7 +19,7 @@ expression: "\n        pub type Wibble(a) {\n            Oops\n        }\n\n    
 -export([wibble/0]).
 -export_type([wibble/1]).
 
--type wibble(I) :: oops | {gleam_phantom, I}.
+-type wibble(K) :: oops | {gleam_phantom, K}.
 
 -spec wibble() -> {ok, any()} | {error, wibble(any())}.
 wibble() ->

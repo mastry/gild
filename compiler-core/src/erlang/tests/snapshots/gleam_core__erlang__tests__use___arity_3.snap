@@ -20,7 +20,7 @@ fn trip(x, y, f) {
 -compile([no_auto_import, nowarn_ignored, nowarn_unused_vars, nowarn_unused_function, nowarn_nomatch, inline]).
 -export([main/0]).
 
--spec trip(J, K, fun(() -> N)) -> {J, K, N}.
+-spec trip(L, M, fun(() -> P)) -> {L, M, P}.
 trip(X, Y, F) ->
     Z = F(),
     {X, Y, Z}.

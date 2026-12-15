@@ -25,7 +25,7 @@ pub fn main() {
 
 -type box() :: {box, integer()}.
 
--spec factory(fun((J) -> N), J) -> N.
+-spec factory(fun((L) -> P), L) -> P.
 factory(F, I) ->
     F(I).
 

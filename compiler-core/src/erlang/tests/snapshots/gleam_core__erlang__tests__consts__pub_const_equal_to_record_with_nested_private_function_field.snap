@@ -25,10 +25,10 @@ expression: "\n          fn identity(a) {\n            a\n          }\n\n       
 -export([identity/1]).
 -export_type([mapper/1, funcs/1]).
 
--type mapper(I) :: {mapper, fun((I) -> I)}.
+-type mapper(K) :: {mapper, fun((K) -> K)}.
 
--type funcs(J) :: {funcs, mapper(J)}.
+-type funcs(L) :: {funcs, mapper(L)}.
 
--spec identity(K) -> K.
+-spec identity(M) -> M.
 identity(A) ->
     A.

@@ -16,32 +16,32 @@ pub fn main() {
 ----- TYPESCRIPT DEFINITIONS
 import type * as _ from "../gleam.d.mts";
 
-export class Cat<I> extends _.CustomType {
+export class Cat<K> extends _.CustomType {
   /** @deprecated */
-  constructor(type_: I);
+  constructor(type_: K);
   /** @deprecated */
-  type_: I;
+  type_: K;
 }
-export function Animal$Cat<I>(type_: I): Animal$<I>;
-export function Animal$isCat<I>(value: Animal$<I>): value is Cat<I>;
-export function Animal$isCat<I>(value: any): value is Animal$<unknown>;
-export function Animal$Cat$0<I>(value: Animal$<I>): I;
-export function Animal$Cat$type_<I>(value: Animal$<I>): I;
+export function Animal$Cat<K>(type_: K): Animal$<K>;
+export function Animal$isCat<K>(value: Animal$<K>): value is Cat<K>;
+export function Animal$isCat<K>(value: any): value is Animal$<unknown>;
+export function Animal$Cat$0<K>(value: Animal$<K>): K;
+export function Animal$Cat$type_<K>(value: Animal$<K>): K;
 
-export class Dog<I> extends _.CustomType {
+export class Dog<K> extends _.CustomType {
   /** @deprecated */
-  constructor(type_: I);
+  constructor(type_: K);
   /** @deprecated */
-  type_: I;
+  type_: K;
 }
-export function Animal$Dog<I>(type_: I): Animal$<I>;
-export function Animal$isDog<I>(value: Animal$<I>): value is Dog<I>;
-export function Animal$isDog<I>(value: any): value is Animal$<unknown>;
-export function Animal$Dog$0<I>(value: Animal$<I>): I;
-export function Animal$Dog$type_<I>(value: Animal$<I>): I;
+export function Animal$Dog<K>(type_: K): Animal$<K>;
+export function Animal$isDog<K>(value: Animal$<K>): value is Dog<K>;
+export function Animal$isDog<K>(value: any): value is Animal$<unknown>;
+export function Animal$Dog$0<K>(value: Animal$<K>): K;
+export function Animal$Dog$type_<K>(value: Animal$<K>): K;
 
-export type Animal$<I> = Cat<I> | Dog<I>;
+export type Animal$<K> = Cat<K> | Dog<K>;
 
-export function Animal$type_<I>(value: Animal$<I>): I;
+export function Animal$type_<K>(value: Animal$<K>): K;
 
 export function main(): Animal$<number>;

@@ -22,7 +22,7 @@ pub fn main() {
 -export([main/0]).
 -export_type([a/1]).
 
--type a(I) :: {a, fun((I) -> I)}.
+-type a(K) :: {a, fun((K) -> K)}.
 
 -spec main() -> integer().
 main() ->

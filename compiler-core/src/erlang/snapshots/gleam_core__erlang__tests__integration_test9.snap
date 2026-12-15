@@ -11,7 +11,7 @@ pub type Pair(x, y) { Pair(x: x, y: y) } pub fn x() { Pair(1, 2) Pair(3., 4.) }
 -export([x/0]).
 -export_type([pair/2]).
 
--type pair(I, J) :: {pair, I, J}.
+-type pair(K, L) :: {pair, K, L}.
 
 -spec x() -> pair(float(), float()).
 x() ->

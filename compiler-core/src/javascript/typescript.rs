@@ -1163,6 +1163,19 @@ impl<'a, 'doc> TypeScriptGenerator<'a> {
                     )
                 ]
             }
+            // Both are JavaScript promises at runtime. Nested promises are
+            // boxed by the prelude's `PromiseLayer`, so `Promise<Promise<T>>`
+            // is not flattened.
+            "Promise" | "JsPromise" => docvec![
+                arena,
+                "Promise",
+                wrap_generic_arguments(
+                    arena,
+                    arguments
+                        .iter()
+                        .map(|x| self.do_print(arena, x, generic_printing))
+                )
+            ],
             "Result" => {
                 self.tracker.prelude_used = true;
                 docvec![

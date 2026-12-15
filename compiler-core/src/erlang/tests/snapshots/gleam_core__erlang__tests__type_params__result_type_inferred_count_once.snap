@@ -23,7 +23,7 @@ expression: "\n        pub fn wibble() {\n            let assert Ok(_) = wobble(
 -export([wobble/0, wibble/0]).
 -export_type([wobble/1]).
 
--type wobble(I) :: wobble | {gleam_phantom, I}.
+-type wobble(K) :: wobble | {gleam_phantom, K}.
 
 -spec wobble() -> {ok, any()} | {error, wobble(any())}.
 wobble() ->

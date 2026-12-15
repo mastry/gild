@@ -9,4 +9,4 @@ pub fn identity(a) -> a {
 
 
 ----- TYPESCRIPT DEFINITIONS
-export function identity<J>(a: J): J;
+export function identity<L>(a: L): L;

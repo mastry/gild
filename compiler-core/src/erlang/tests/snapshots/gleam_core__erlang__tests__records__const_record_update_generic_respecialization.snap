@@ -22,7 +22,7 @@ pub fn main() {
 -export([main/0]).
 -export_type([box/1]).
 
--type box(I) :: {box, binary(), I}.
+-type box(K) :: {box, binary(), K}.
 
 -spec main() -> {box(integer()), box(binary())}.
 main() ->
