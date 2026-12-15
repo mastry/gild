@@ -13,15 +13,15 @@ import { makeError } from "../gleam.mjs";
 const FILEPATH = "src/module.gleam";
 
 export function negate(x) {
-  return (() => {
-    throw makeError(
-      "panic",
-      FILEPATH,
-      "my/mod",
-      2,
-      "negate",
-      "`panic` expression evaluated.",
-      {}
-    )
-  })() && x;
+  let _block;
+  throw makeError(
+    "panic",
+    FILEPATH,
+    "my/mod",
+    2,
+    "negate",
+    "`panic` expression evaluated.",
+    {}
+  )
+  return _block && x;
 }

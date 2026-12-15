@@ -27,17 +27,15 @@ export function go(f) {
     {}
   )
   let boop = _block;
-  return f(
-    (() => {
-      throw makeError(
-        "panic",
-        FILEPATH,
-        "my/mod",
-        4,
-        "go",
-        "`panic` expression evaluated.",
-        {}
-      )
-    })(),
-  );
+  let _block$1;
+  throw makeError(
+    "panic",
+    FILEPATH,
+    "my/mod",
+    4,
+    "go",
+    "`panic` expression evaluated.",
+    {}
+  )
+  return f(_block$1);
 }

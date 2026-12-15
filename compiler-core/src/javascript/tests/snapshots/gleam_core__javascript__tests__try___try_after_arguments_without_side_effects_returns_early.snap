@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nfn add(a: Int, b: Int, c: #(Int, Int)) -> Int { a + b + c.0 }\n\npub fn main(x: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {\n  Ok(add(x, r?, #(x, 1)))\n}\n"
+---
+----- SOURCE CODE
+
+fn add(a: Int, b: Int, c: #(Int, Int)) -> Int { a + b + c.0 }
+
+pub fn main(x: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {
+  Ok(add(x, r?, #(x, 1)))
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+function add(a, b, c) {
+  return (a + b) + c[0];
+}
+
+export function main(x, r) {
+  let _try = r;
+  if (!_try.isOk()) return _try;
+  return new Ok(add(x, _try[0], [x, 1]));
+}

@@ -1,0 +1,22 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn main(a: Bool, r: Result(Bool, Nil)) -> Result(Bool, Nil) {\n  Ok(a && r?)\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(a: Bool, r: Result(Bool, Nil)) -> Result(Bool, Nil) {
+  Ok(a && r?)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok, TryReturn as $TryReturn, tryOrThrow as $tryOrThrow } from "../gleam.mjs";
+
+export function main(a, r) {
+  try {
+    return new Ok(a && $tryOrThrow(r));
+  } catch ($error) {
+    if ($error instanceof $TryReturn) return $error.result;
+    throw $error;
+  }
+}

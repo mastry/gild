@@ -1198,6 +1198,31 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         result
     }
 
+    /// The ordering for an argument or operand that JavaScript evaluates
+    /// after `earlier`. Hoisting it to a statement before the current one is
+    /// only safe if the current position allows that and none of `earlier`
+    /// has side effects, so moving it ahead of them changes nothing. This
+    /// lets `?` return early, and blocks be lifted, in common cases such as
+    /// `Ok(parse(x)?)` and `total + item?`.
+    fn ordering_after<'e>(&self, earlier: impl IntoIterator<Item = &'e TypedExpr>) -> Ordering {
+        match self.scope_position.ordering() {
+            Ordering::Loose if earlier.into_iter().all(has_no_side_effects) => Ordering::Loose,
+            Ordering::Loose | Ordering::Strict => Ordering::Strict,
+        }
+    }
+
+    /// The orderings for the operands of a binary operator. The right side of
+    /// `&&` and `||` only runs when the left side doesn't decide the result,
+    /// so it is never hoisted.
+    fn operand_orderings(&self, left: &TypedExpr, short_circuits: bool) -> (Ordering, Ordering) {
+        let right = if short_circuits {
+            Ordering::Strict
+        } else {
+            self.ordering_after([left])
+        };
+        (self.ordering_after([]), right)
+    }
+
     /// Use the `_block` variable if the expression is JS statement.
     pub fn wrap_expression(
         &mut self,
@@ -2251,8 +2276,12 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
         let arguments = arguments
             .iter()
-            .map(|element| {
-                self.not_in_tail_position(Some(Ordering::Strict), |this| {
+            .enumerate()
+            .map(|(index, element)| {
+                let earlier = std::iter::once(fun)
+                    .chain(arguments.iter().take(index).map(|argument| &argument.value));
+                let ordering = self.ordering_after(earlier);
+                self.not_in_tail_position(Some(ordering), |this| {
                     this.wrap_expression(arena, &element.value)
                 })
             })
@@ -2280,7 +2309,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             }
 
             // Create an assignment for each variable created by the function arguments
-            let mut assignment = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+            let ordering =
+                self.ordering_after(arguments.iter().take(index).map(|argument| &argument.value));
+            let mut assignment = self.not_in_tail_position(Some(ordering), |this| {
                 this.wrap_expression(arena, &argument.value)
             });
 
@@ -2546,10 +2577,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         left: &'a TypedExpr,
         right: &'a TypedExpr,
     ) -> Document<'a, 'doc> {
-        let left_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let (left_ordering, right_ordering) = self.operand_orderings(left, false);
+        let left_doc = self.not_in_tail_position(Some(left_ordering), |this| {
             this.child_expression(arena, left)
         });
-        let right_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let right_doc = self.not_in_tail_position(Some(right_ordering), |this| {
             this.child_expression(arena, right)
         });
 
@@ -2589,10 +2621,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         left: &'a TypedExpr,
         right: &'a TypedExpr,
     ) -> Document<'a, 'doc> {
-        let left_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let (left_ordering, right_ordering) = self.operand_orderings(left, false);
+        let left_doc = self.not_in_tail_position(Some(left_ordering), |this| {
             this.child_expression(arena, left)
         });
-        let right_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let right_doc = self.not_in_tail_position(Some(right_ordering), |this| {
             this.child_expression(arena, right)
         });
 
@@ -2627,10 +2660,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         left: &'a TypedExpr,
         right: &'a TypedExpr,
     ) -> Document<'a, 'doc> {
-        let left_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let (left_ordering, right_ordering) = self.operand_orderings(left, false);
+        let left_doc = self.not_in_tail_position(Some(left_ordering), |this| {
             this.child_expression(arena, left)
         });
-        let right_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let right_doc = self.not_in_tail_position(Some(right_ordering), |this| {
             this.child_expression(arena, right)
         });
 
@@ -2667,11 +2701,12 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         should_be_equal: bool,
     ) -> Document<'a, 'doc> {
         // If it is a simple scalar type then we can use JS' reference identity
+        let (left_ordering, right_ordering) = self.operand_orderings(left, false);
         if is_js_scalar(left.type_()) {
-            let left_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+            let left_doc = self.not_in_tail_position(Some(left_ordering), |this| {
                 this.child_expression(arena, left)
             });
-            let right_doc = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+            let right_doc = self.not_in_tail_position(Some(right_ordering), |this| {
                 this.child_expression(arena, right)
             });
             let operator = if should_be_equal {
@@ -2707,10 +2742,10 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         }
 
         // Other types must be compared using structural equality
-        let left = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let left = self.not_in_tail_position(Some(left_ordering), |this| {
             this.wrap_expression(arena, left)
         });
-        let right = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let right = self.not_in_tail_position(Some(right_ordering), |this| {
             this.wrap_expression(arena, right)
         });
 
@@ -2911,10 +2946,12 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         right: &'a TypedExpr,
         op: &'a str,
     ) -> Document<'a, 'doc> {
-        let left = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let short_circuits = op == "&&" || op == "||";
+        let (left_ordering, right_ordering) = self.operand_orderings(left, short_circuits);
+        let left = self.not_in_tail_position(Some(left_ordering), |this| {
             this.child_expression(arena, left)
         });
-        let right = self.not_in_tail_position(Some(Ordering::Strict), |this| {
+        let right = self.not_in_tail_position(Some(right_ordering), |this| {
             this.child_expression(arena, right)
         });
         docvec![arena, left, SPACE_DOCUMENT, op, SPACE_DOCUMENT, right]
@@ -4413,6 +4450,55 @@ fn u8_slice<'a, 'doc>(arena: &'doc DocumentArena<'a, 'doc>, bytes: &[u8]) -> Doc
         bytes.iter().map(|byte| byte.to_doc(arena)),
         COMMA_SPACE_DOCUMENT,
     )
+}
+
+/// Whether evaluating the expression can't have side effects: it doesn't
+/// call a function (other than to build a record), await, return early with
+/// `?` or crash. Conservative: anything it isn't sure about counts as having
+/// side effects.
+fn has_no_side_effects(expression: &TypedExpr) -> bool {
+    match expression {
+        TypedExpr::Int { .. }
+        | TypedExpr::Float { .. }
+        | TypedExpr::String { .. }
+        | TypedExpr::Var { .. }
+        | TypedExpr::ModuleSelect { .. }
+        | TypedExpr::Fn { .. } => true,
+
+        TypedExpr::RecordAccess { record, .. } | TypedExpr::PositionalAccess { record, .. } => {
+            has_no_side_effects(record)
+        }
+        TypedExpr::TupleIndex { tuple, .. } => has_no_side_effects(tuple),
+        TypedExpr::NegateBool { value, .. } | TypedExpr::NegateInt { value, .. } => {
+            has_no_side_effects(value)
+        }
+        TypedExpr::BinOp { left, right, .. } => {
+            has_no_side_effects(left) && has_no_side_effects(right)
+        }
+        TypedExpr::Tuple { elements, .. } => elements.iter().all(has_no_side_effects),
+        TypedExpr::List { elements, tail, .. } => {
+            elements.iter().all(has_no_side_effects)
+                && tail.as_deref().is_none_or(has_no_side_effects)
+        }
+        TypedExpr::Call { fun, arguments, .. } => {
+            fun.is_record_literal()
+                && arguments
+                    .iter()
+                    .all(|argument| has_no_side_effects(&argument.value))
+        }
+
+        TypedExpr::Block { .. }
+        | TypedExpr::Pipeline { .. }
+        | TypedExpr::Case { .. }
+        | TypedExpr::RecordUpdate { .. }
+        | TypedExpr::BitArray { .. }
+        | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
+        | TypedExpr::Echo { .. }
+        | TypedExpr::Todo { .. }
+        | TypedExpr::Panic { .. }
+        | TypedExpr::Invalid { .. } => false,
+    }
 }
 
 /// Whether `await` appears in these statements outside any nested function.

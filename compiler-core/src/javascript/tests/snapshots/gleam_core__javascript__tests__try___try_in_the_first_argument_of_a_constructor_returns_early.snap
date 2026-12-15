@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nfn parse(s: String) -> Result(Int, Nil) { Ok(1) }\n\npub fn main(s: String) -> Result(Int, Nil) {\n  Ok(parse(s)?)\n}\n"
+---
+----- SOURCE CODE
+
+fn parse(s: String) -> Result(Int, Nil) { Ok(1) }
+
+pub fn main(s: String) -> Result(Int, Nil) {
+  Ok(parse(s)?)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+function parse(s) {
+  return new Ok(1);
+}
+
+export function main(s) {
+  let _try = parse(s);
+  if (!_try.isOk()) return _try;
+  return new Ok(_try[0]);
+}

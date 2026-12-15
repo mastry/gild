@@ -1,0 +1,19 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn main(total: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {\n  Ok(total + r?)\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(total: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {
+  Ok(total + r?)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+export function main(total, r) {
+  let _try = r;
+  if (!_try.isOk()) return _try;
+  return new Ok(total + _try[0]);
+}

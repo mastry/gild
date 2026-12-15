@@ -19,9 +19,7 @@ export function go(f) {
   let _block;
   throw makeError("todo", FILEPATH, "my/mod", 3, "go", "I should do this", {})
   let boop = _block;
-  return f(
-    (() => {
-      throw makeError("todo", FILEPATH, "my/mod", 4, "go", "Boom", {})
-    })(),
-  );
+  let _block$1;
+  throw makeError("todo", FILEPATH, "my/mod", 4, "go", "Boom", {})
+  return f(_block$1);
 }

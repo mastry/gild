@@ -163,3 +163,59 @@ fn crash_in_strict_position(s: String) -> Result(Int, String) {
 pub fn panics_pass_through_the_try_catch_test() {
   assert crash_in_strict_position("z") == Error("bad: z")
 }
+
+// `?` in an argument or operand with nothing before it that has side
+// effects is hoisted and returns early; these check the results match.
+
+fn after_pure_arguments(x: Int, s: String) -> Result(#(Int, Int, Int), String) {
+  Ok(#(x, parse(s)?, side("after", 3)))
+}
+
+pub fn try_after_pure_arguments_test() {
+  let _ = take_log()
+  assert after_pure_arguments(7, "1") == Ok(#(7, 1, 3))
+  assert take_log() == "after"
+  assert after_pure_arguments(7, "z") == Error("bad: z")
+  assert take_log() == ""
+}
+
+fn in_right_operand(total: Int, s: String) -> Result(Int, String) {
+  Ok(total + parse(s)?)
+}
+
+pub fn try_in_a_right_operand_test() {
+  assert in_right_operand(10, "2") == Ok(12)
+  assert in_right_operand(10, "z") == Error("bad: z")
+}
+
+fn after_impure_operand(s: String) -> Result(Int, String) {
+  Ok(side("left", 10) + parse(s)?)
+}
+
+pub fn try_after_an_operand_with_side_effects_test() {
+  let _ = take_log()
+  assert after_impure_operand("z") == Error("bad: z")
+  assert take_log() == "left"
+}
+
+fn and_then_parse(a: Bool, s: String) -> Result(Bool, String) {
+  Ok(a && parse(s)? == 1)
+}
+
+pub fn try_on_the_right_of_and_only_runs_when_needed_test() {
+  assert and_then_parse(False, "z") == Ok(False)
+  assert and_then_parse(True, "1") == Ok(True)
+  assert and_then_parse(True, "z") == Error("bad: z")
+}
+
+fn sum_parsed(items: List(String), total: Int) -> Result(Int, String) {
+  case items {
+    [] -> Ok(total)
+    [first, ..rest] -> sum_parsed(rest, total + parse(first)?)
+  }
+}
+
+pub fn try_in_a_tail_call_argument_test() {
+  assert sum_parsed(["1", "2", "1"], 0) == Ok(4)
+  assert sum_parsed(["1", "z", "2"], 0) == Error("bad: z")
+}

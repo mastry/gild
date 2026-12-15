@@ -14,14 +14,12 @@ pub fn go() {
 
 ----- COMPILED JAVASCRIPT
 export function go() {
-  return globalThis.Math.trunc(
-    (() => {
-      let $ = 1 >= 0;
-      if ($) {
-        return 2;
-      } else {
-        return 4;
-      }
-    })() / 2
-  );
+  let _block;
+  let $ = 1 >= 0;
+  if ($) {
+    _block = 2;
+  } else {
+    _block = 4;
+  }
+  return globalThis.Math.trunc(_block / 2);
 }

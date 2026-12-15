@@ -14,12 +14,12 @@ pub fn go() {
 
 ----- COMPILED JAVASCRIPT
 export function go() {
-  return (() => {
-    let $ = 1.0 >= 0.0;
-    if ($) {
-      return 2.0;
-    } else {
-      return 4.0;
-    }
-  })() / 2.0;
+  let _block;
+  let $ = 1.0 >= 0.0;
+  if ($) {
+    _block = 2.0;
+  } else {
+    _block = 4.0;
+  }
+  return _block / 2.0;
 }

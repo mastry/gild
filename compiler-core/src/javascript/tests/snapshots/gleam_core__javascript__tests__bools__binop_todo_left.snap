@@ -13,15 +13,15 @@ import { makeError } from "../gleam.mjs";
 const FILEPATH = "src/module.gleam";
 
 export function negate(x) {
-  return (() => {
-    throw makeError(
-      "todo",
-      FILEPATH,
-      "my/mod",
-      2,
-      "negate",
-      "`todo` expression evaluated. This code has not yet been implemented.",
-      {}
-    )
-  })() && x;
+  let _block;
+  throw makeError(
+    "todo",
+    FILEPATH,
+    "my/mod",
+    2,
+    "negate",
+    "`todo` expression evaluated. This code has not yet been implemented.",
+    {}
+  )
+  return _block && x;
 }

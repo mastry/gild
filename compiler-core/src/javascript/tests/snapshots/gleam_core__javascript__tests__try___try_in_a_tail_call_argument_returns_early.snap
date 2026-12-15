@@ -1,0 +1,28 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn count(n: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {\n  case n {\n    0 -> Ok(0)\n    _ -> count(n - r?, r)\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn count(n: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {
+  case n {
+    0 -> Ok(0)
+    _ -> count(n - r?, r)
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+export function count(n, r) {
+  while (true) {
+    if (n === 0) {
+      return new Ok(0);
+    } else {
+      let _try = r;
+      if (!_try.isOk()) return _try;
+      n = n - _try[0];
+    }
+  }
+}

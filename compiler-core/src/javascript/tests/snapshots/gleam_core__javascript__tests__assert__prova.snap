@@ -21,13 +21,11 @@ function id(x) {
 }
 
 export function main() {
+  let _block;
   let $ = new Ok($List$Empty$const);
-  let $1 = new Ok(
-    (() => {
-      let _pipe = $List$Empty$const;
-      return id(_pipe);
-    })(),
-  );
+  let _pipe = $List$Empty$const;
+  _block = id(_pipe);
+  let $1 = new Ok(_block);
   if (!(isEqual($, $1))) {
     throw makeError(
       "assert",
