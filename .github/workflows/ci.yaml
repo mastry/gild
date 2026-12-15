@@ -404,6 +404,10 @@ jobs:
         run: make clean nodejs
         working-directory: ./test/language
 
+      - name: stdlib
+        run: gleam test
+        working-directory: ./stdlib
+
       - name: test/language JavaScript with Deno
         run: make clean deno
         working-directory: ./test/language

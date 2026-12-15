@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The rscript contributors
+
+name = "rscript_stdlib"
+version = "0.1.0"
+description = "Standard library additions for rscript"
+licences = ["Apache-2.0"]
+target = "javascript"
+
+[dependencies]
+gleam_stdlib = ">= 0.60.0 and < 2.0.0"
+
+[dev_dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"
