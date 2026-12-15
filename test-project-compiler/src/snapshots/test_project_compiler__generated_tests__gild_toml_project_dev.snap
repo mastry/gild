@@ -1,0 +1,13 @@
+---
+source: test-project-compiler/src/generated_tests.rs
+expression: "./cases/gild_toml_project"
+---
+//// gild_toml_project/build/dev/javascript/example/gleam.mjs
+export * from "../prelude.mjs";
+
+
+//// gild_toml_project/build/dev/javascript/fingerprint
+<gleam compiler version string> cache-format-2 0
+
+//// gild_toml_project/build/dev/javascript/prelude.mjs
+<javascript prelude>

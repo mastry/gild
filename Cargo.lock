@@ -3960,6 +3960,7 @@ version = "1.19.2"
 dependencies = [
  "camino",
  "gleam-core",
+ "hexpm",
  "imbl",
  "insta",
  "itertools 0.15.0",

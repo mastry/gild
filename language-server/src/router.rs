@@ -6,7 +6,9 @@ use gleam_core::{
     build::SourceFingerprint,
     error::{FileIoAction, FileIoCause, FileKind},
     io::{CommandExecutor, FileSystemReader, FileSystemWriter},
-    paths::{ProjectPaths, is_source_extension},
+    paths::{
+        GLEAM_PACKAGE_CONFIG_FILE_NAME, PACKAGE_CONFIG_FILE_NAME, ProjectPaths, is_source_extension,
+    },
 };
 use std::{
     collections::{HashMap, hash_map::Entry},
@@ -25,7 +27,7 @@ use super::{
 /// an instance of the language server engine for each project.
 ///
 /// This router is responsible for finding or creating an engine for a given
-/// file using the nearest parent `gleam.toml` file.
+/// file using the nearest parent `gild.toml` or `gleam.toml` file.
 ///
 #[derive(Debug)]
 pub(crate) struct Router<IO, Reporter> {
@@ -73,7 +75,7 @@ where
             path
         };
 
-        // If the gleam.toml has changed or the build directory is missing
+        // If the project file has changed or the build directory is missing
         // (e.g. `gleam clean`), then discard the project as the target,
         // deps, etc may have changed and we need to rebuild taking them into
         // account.
@@ -105,7 +107,7 @@ where
         io: &FileSystemProxy<IO>,
     ) -> Result<bool, Error> {
         // Get the location of gleam.toml for this project
-        let config_path = paths.root_config();
+        let config_path = paths.root_config(io)?;
 
         // See if the file modification time has changed.
         if io.modification_time(&config_path)? == project.gleam_toml_modification_time {
@@ -132,7 +134,7 @@ where
     ) -> Result<Project<IO, Reporter>, Error> {
         tracing::info!(?path, "creating_new_language_server_engine");
         let paths = ProjectPaths::new(path);
-        let config_path = paths.root_config();
+        let config_path = paths.root_config(&io)?;
         let modification_time = io.modification_time(&config_path)?;
         let toml = io.read(&config_path)?;
         let config = toml::from_str(&toml).map_err(|error| Error::FileIo {
@@ -153,7 +155,7 @@ where
 }
 
 /// Given a given path, find the nearest parent directory containing a
-/// `gleam.toml` file.
+/// `gild.toml` or `gleam.toml` file.
 ///
 /// The file must be in either the `src`, `test` or `dev` directory if it is not a
 /// source file.
@@ -171,8 +173,11 @@ where
     }
 
     while let Some(root) = directory.parent() {
-        // If there's no gleam.toml in the root then we continue to the next parent.
-        if !io.is_file(&root.join("gleam.toml")) {
+        // If there's no gild.toml or gleam.toml in the root then we continue to
+        // the next parent.
+        if !io.is_file(&root.join(PACKAGE_CONFIG_FILE_NAME))
+            && !io.is_file(&root.join(GLEAM_PACKAGE_CONFIG_FILE_NAME))
+        {
             _ = directory.pop();
             continue;
         }

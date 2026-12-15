@@ -44,8 +44,9 @@ pub fn command(paths: &ProjectPaths, packages_to_add: Vec<String>, dev: bool) ->
         },
     )?;
 
-    // Read gleam.toml and manifest.toml so we can insert new deps into it
-    let mut gleam_toml = read_toml_edit(&paths.root_config())?;
+    // Read gild.toml (or gleam.toml) and manifest.toml so we can insert new deps into it
+    let root_config_path = crate::config::root_config_path(paths)?;
+    let mut gleam_toml = read_toml_edit(&root_config_path)?;
     let mut manifest_toml = read_toml_edit(&paths.manifest())?;
 
     // Insert the new deps
@@ -98,7 +99,7 @@ pub fn command(paths: &ProjectPaths, packages_to_add: Vec<String>, dev: bool) ->
     }
 
     // Write the updated config
-    fs::write(&paths.root_config(), &gleam_toml.to_string())?;
+    fs::write(&root_config_path, &gleam_toml.to_string())?;
     fs::write(&paths.manifest(), &manifest_toml.to_string())?;
 
     Ok(())
@@ -174,4 +175,45 @@ fn displays_full_version_correctly() {
     let displayed = version_to_string(&version);
 
     assert_eq!(displayed, "1.23.4-123.123abc+12345abc");
+}
+
+#[cfg(test)]
+mod config_file_tests {
+    use super::*;
+    use gleam_core::paths::ProjectPaths;
+
+    const CONFIG: &str = "name = \"app\"\nversion = \"1.0.0\"\n\n[dependencies]\n";
+
+    /// Adds a bundled package, which needs no network access, to a project
+    /// whose project file is called `config_file_name`.
+    fn add_to_project_with(config_file_name: &str) -> (tempfile::TempDir, Utf8PathBuf) {
+        let directory = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
+        std::fs::create_dir(root.join("src")).unwrap();
+        std::fs::write(root.join(config_file_name), CONFIG).unwrap();
+
+        command(
+            &ProjectPaths::new(root.clone()),
+            vec!["gleam_javascript".into()],
+            false,
+        )
+        .expect("gleam_javascript is bundled");
+        (directory, root)
+    }
+
+    #[test]
+    fn add_edits_gild_toml_when_that_is_the_project_file() {
+        let (_directory, root) = add_to_project_with("gild.toml");
+        let gild = std::fs::read_to_string(root.join("gild.toml")).unwrap();
+        assert!(gild.contains("gleam_javascript"), "{gild}");
+        assert!(!root.join("gleam.toml").exists());
+    }
+
+    #[test]
+    fn add_edits_gleam_toml_when_that_is_the_project_file() {
+        let (_directory, root) = add_to_project_with("gleam.toml");
+        let gleam = std::fs::read_to_string(root.join("gleam.toml")).unwrap();
+        assert!(gleam.contains("gleam_javascript"), "{gleam}");
+        assert!(!root.join("gild.toml").exists());
+    }
 }

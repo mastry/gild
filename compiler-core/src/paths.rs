@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
 use crate::{
+    Error, Result,
     build::{Mode, Target},
+    io::FileSystemReader,
     manifest::Base16Checksum,
 };
 
@@ -22,6 +24,31 @@ pub fn is_source_extension(extension: &str) -> bool {
 /// `gild|gleam`.
 pub fn source_extensions_pattern() -> String {
     SOURCE_EXTENSIONS.join("|")
+}
+
+/// The name of the project file used by tooling.
+pub const PACKAGE_CONFIG_FILE_NAME: &str = "gild.toml";
+
+/// The project file name of Gleam, still read everywhere.
+pub const GLEAM_PACKAGE_CONFIG_FILE_NAME: &str = "gleam.toml";
+
+/// Finds the project file of the package in `directory`: `gild.toml` or
+/// `gleam.toml`. If the directory has neither, the `gild.toml` path is
+/// returned so that callers report their usual "missing config" error. If it
+/// has both that is an error.
+pub fn package_config_path(
+    io: &impl FileSystemReader,
+    directory: &Utf8Path,
+) -> Result<Utf8PathBuf, Error> {
+    let gild = directory.join(PACKAGE_CONFIG_FILE_NAME);
+    let gleam = directory.join(GLEAM_PACKAGE_CONFIG_FILE_NAME);
+    match (io.is_file(&gild), io.is_file(&gleam)) {
+        (true, true) => Err(Error::AmbiguousPackageConfig {
+            directory: directory.to_path_buf(),
+        }),
+        (false, true) => Ok(gleam),
+        (true, false) | (false, false) => Ok(gild),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -48,8 +75,8 @@ impl ProjectPaths {
         &self.root
     }
 
-    pub fn root_config(&self) -> Utf8PathBuf {
-        self.root.join("gleam.toml")
+    pub fn root_config(&self, io: &impl FileSystemReader) -> Result<Utf8PathBuf, Error> {
+        package_config_path(io, &self.root)
     }
 
     pub fn readme(&self) -> Utf8PathBuf {
@@ -97,8 +124,12 @@ impl ProjectPaths {
     }
 
     // build_deps_package_config
-    pub fn build_packages_package_config(&self, package_name: &str) -> Utf8PathBuf {
-        self.build_packages_package(package_name).join("gleam.toml")
+    pub fn build_packages_package_config(
+        &self,
+        package_name: &str,
+        io: &impl FileSystemReader,
+    ) -> Result<Utf8PathBuf, Error> {
+        package_config_path(io, &self.build_packages_package(package_name))
     }
 
     pub fn build_export_hex_tarball(&self, package_name: &str, version: &str) -> Utf8PathBuf {
@@ -154,9 +185,13 @@ impl ProjectPaths {
             .join("fingerprint")
     }
 
-    /// The path to the source gleam.toml file for a path dependency.
-    pub fn path_dependency_gleam_toml_path(&self, dependency_path: &Utf8Path) -> Utf8PathBuf {
-        self.root().join(dependency_path).join("gleam.toml")
+    /// The path to the source project file for a path dependency.
+    pub fn path_dependency_config_path(
+        &self,
+        dependency_path: &Utf8Path,
+        io: &impl FileSystemReader,
+    ) -> Result<Utf8PathBuf, Error> {
+        package_config_path(io, &self.root().join(dependency_path))
     }
 
     pub fn dependency_gleam_toml_fingerprint_path(&self, dependency_name: &str) -> Utf8PathBuf {
@@ -217,4 +252,56 @@ fn paths() {
         global_package_cache_package_tarball(&Base16Checksum(vec![0x3A, 0x21, 0xF4]))
             .ends_with("hex/hexpm/packages/3A21F4.tar")
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::io::{FileSystemWriter, memory::InMemoryFileSystem};
+
+    fn io_with(files: &[&str]) -> InMemoryFileSystem {
+        let io = InMemoryFileSystem::new();
+        for file in files {
+            io.write(Utf8Path::new(file), "").unwrap();
+        }
+        io
+    }
+
+    #[test]
+    fn package_config_path_only_gild() {
+        let io = io_with(&["/app/gild.toml"]);
+        assert_eq!(
+            package_config_path(&io, Utf8Path::new("/app")),
+            Ok(Utf8PathBuf::from("/app/gild.toml"))
+        );
+    }
+
+    #[test]
+    fn package_config_path_only_gleam() {
+        let io = io_with(&["/app/gleam.toml"]);
+        assert_eq!(
+            package_config_path(&io, Utf8Path::new("/app")),
+            Ok(Utf8PathBuf::from("/app/gleam.toml"))
+        );
+    }
+
+    #[test]
+    fn package_config_path_both() {
+        let io = io_with(&["/app/gild.toml", "/app/gleam.toml"]);
+        assert_eq!(
+            package_config_path(&io, Utf8Path::new("/app")),
+            Err(Error::AmbiguousPackageConfig {
+                directory: Utf8PathBuf::from("/app")
+            })
+        );
+    }
+
+    #[test]
+    fn package_config_path_neither() {
+        let io = io_with(&["/app/src/app.gild"]);
+        assert_eq!(
+            package_config_path(&io, Utf8Path::new("/app")),
+            Ok(Utf8PathBuf::from("/app/gild.toml"))
+        );
+    }
 }

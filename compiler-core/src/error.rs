@@ -294,6 +294,10 @@ pub enum Error {
         path: String,
     },
 
+    AmbiguousPackageConfig {
+        directory: Utf8PathBuf,
+    },
+
     VersionDoesNotMatch {
         toml_ver: String,
         app_ver: String,
@@ -1642,9 +1646,19 @@ https://gleam.run/documentation/gleam-toml-reference/#Git-dependencies"
                 ),
             }],
 
+            Error::AmbiguousPackageConfig { directory } => vec![Diagnostic {
+                title: "Ambiguous package configuration".into(),
+                text: format!(
+                    "Both gild.toml and gleam.toml found in {directory}. Keep one of them."
+                ),
+                hint: None,
+                level: Level::Error,
+                location: None,
+            }],
+
             Error::UnableToFindProjectRoot { path } => {
                 let text = wrap_format!(
-                    "We were unable to find gleam.toml.
+                    "We were unable to find gild.toml or gleam.toml.
 
 We searched in {path} and all parent directories."
                 );
@@ -2885,6 +2899,9 @@ not be found in the Hex package repository."
                 packages.iter().join(", ")
             ),
             Error::UnableToFindProjectRoot { .. } => "unable to find project root".into(),
+            Error::AmbiguousPackageConfig { directory } => {
+                eco_format!("both gild.toml and gleam.toml found in {directory}")
+            }
             Error::VersionDoesNotMatch { toml_ver, app_ver } => {
                 eco_format!("gleam.toml version {toml_ver} does not match .app version {app_ver}")
             }

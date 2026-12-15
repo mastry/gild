@@ -823,7 +823,7 @@ fn path_dependency_configs_unchanged(
             continue;
         };
 
-        let config_path = paths.path_dependency_gleam_toml_path(path);
+        let config_path = paths.path_dependency_config_path(path, &ProjectIO::new())?;
         let fingerprint_path = paths.dependency_gleam_toml_fingerprint_path(name.as_str());
 
         // Check mtimes before hashing, to avoid extra work
@@ -1525,7 +1525,7 @@ fn provide_package(
         None => (),
     }
     // Load the package
-    let config = crate::config::read(package_path.join("gleam.toml"))?;
+    let config = crate::config::read_in_directory(&package_path)?;
     // Check that we are loading the correct project
     if config.name != package_name {
         return Err(Error::WrongDependencyProvided {

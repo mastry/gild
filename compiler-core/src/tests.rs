@@ -158,6 +158,7 @@ fn all_files_have_copyright_notice() {
                 "ts" => (),
                 "erl" => (),
                 "ex" => (),
+                "gild" => (),
                 "gleam" => (),
                 "hrl" => (),
                 "js" => (),

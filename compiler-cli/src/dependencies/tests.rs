@@ -2892,3 +2892,107 @@ fn bundled_packages_are_written_to_the_build_directory() {
             .is_file()
     );
 }
+
+#[test]
+fn path_dependency_config_updates_with_gild_toml() {
+    let temp_dir = tempfile::tempdir().expect("Failed to create a temp directory");
+    let root_path = Utf8PathBuf::from_path_buf(temp_dir.path().to_path_buf())
+        .expect("Path should be valid UTF-8");
+    let paths = ProjectPaths::new(root_path.clone());
+    let dep_path = root_path.join("dep");
+    std::fs::create_dir_all(&dep_path).expect("Failed to create dependency directory");
+    let build_packages_dir = root_path.join("build").join("packages");
+    std::fs::create_dir_all(&build_packages_dir)
+        .expect("Failed to create build/packages directory");
+
+    let dep_config_path = dep_path.join("gild.toml");
+    fs::write(&dep_config_path, "name = \"dep\"\nversion = \"1.0.0\"\n").unwrap();
+
+    let requirements = HashMap::from([(
+        EcoString::from("dep"),
+        Requirement::Path {
+            path: Utf8PathBuf::from("dep"),
+        },
+    )]);
+
+    let unchanged = path_dependency_configs_unchanged(&requirements, &paths).unwrap();
+    assert!(!unchanged, "fresh always needs resolution");
+    // The fingerprint keeps its name whichever config file the dependency has.
+    assert!(build_packages_dir.join("dep.config_fingerprint").exists());
+
+    let unchanged = path_dependency_configs_unchanged(&requirements, &paths).unwrap();
+    assert!(unchanged, "is unchanged");
+
+    // The fingerprint covers the contents of gild.toml.
+    let past = std::time::SystemTime::now() - std::time::Duration::from_secs(10);
+    std::fs::set_times(
+        build_packages_dir.join("dep.config_fingerprint"),
+        FileTimes::new().set_modified(past),
+    )
+    .unwrap();
+    fs::write(
+        &dep_config_path,
+        "name = \"dep\"\nversion = \"1.0.0\"\n\n[dependencies]\nblah = \">= 1.0.0\"\n",
+    )
+    .unwrap();
+    let unchanged = path_dependency_configs_unchanged(&requirements, &paths).unwrap();
+    assert!(!unchanged, "gild.toml content has changed");
+}
+
+#[test]
+fn provide_local_package_with_gild_toml() {
+    let temp_dir = tempfile::tempdir().expect("Failed to create a temp directory");
+    let root_path = Utf8PathBuf::from_path_buf(temp_dir.path().to_path_buf())
+        .expect("Path should be valid UTF-8");
+    let dep_path = root_path.join("dep");
+    std::fs::create_dir_all(&dep_path).unwrap();
+    fs::write(
+        &dep_path.join("gild.toml"),
+        "name = \"dep\"\nversion = \"0.3.0\"\n",
+    )
+    .unwrap();
+
+    let mut provided = HashMap::new();
+    let project_paths = ProjectPaths::new(root_path.clone());
+    let result = provide_local_package(
+        "dep".into(),
+        &dep_path,
+        &root_path,
+        &project_paths,
+        &mut provided,
+        &mut vec!["root".into()],
+    );
+    assert_eq!(
+        result.unwrap(),
+        hexpm::version::Range::new("== 0.3.0".into()).unwrap()
+    );
+}
+
+#[test]
+fn provide_local_package_with_both_config_files_is_ambiguous() {
+    let temp_dir = tempfile::tempdir().expect("Failed to create a temp directory");
+    let root_path = Utf8PathBuf::from_path_buf(temp_dir.path().to_path_buf())
+        .expect("Path should be valid UTF-8");
+    let dep_path = root_path.join("dep");
+    std::fs::create_dir_all(&dep_path).unwrap();
+    let config = "name = \"dep\"\nversion = \"0.3.0\"\n";
+    fs::write(&dep_path.join("gild.toml"), config).unwrap();
+    fs::write(&dep_path.join("gleam.toml"), config).unwrap();
+
+    let mut provided = HashMap::new();
+    let project_paths = ProjectPaths::new(root_path.clone());
+    let result = provide_local_package(
+        "dep".into(),
+        &dep_path,
+        &root_path,
+        &project_paths,
+        &mut provided,
+        &mut vec!["root".into()],
+    );
+    assert_eq!(
+        result,
+        Err(Error::AmbiguousPackageConfig {
+            directory: dep_path
+        })
+    );
+}

@@ -3,6 +3,7 @@
 
 use std::time::SystemTime;
 
+use camino::Utf8Path;
 use gleam_core::{Error, io::FileSystemWriter, paths::ProjectPaths};
 
 use crate::{files::FileSystemProxy, tests::Action};
@@ -65,9 +66,9 @@ fn changing_config_redownloads_dependencies() {
 
     let toml = r#"name = "wobble"
     version = "1.0.0""#;
-    io.write(&paths.root_config(), toml).unwrap();
+    io.write(&paths.root_config(&io).unwrap(), toml).unwrap();
     io.io
-        .try_set_modification_time(&paths.root_config(), SystemTime::now())
+        .try_set_modification_time(&paths.root_config(&io).unwrap(), SystemTime::now())
         .unwrap();
 
     compile(&mut router, &paths).expect("Compile after changing gleam.toml should succeed");
@@ -79,6 +80,89 @@ fn changing_config_redownloads_dependencies() {
             "Compile after changing gleam.toml should re-download dependencies"
         );
     }
+}
+
+#[test]
+fn editing_gild_toml_redownloads_dependencies() {
+    let paths = ProjectPaths::new("/app".into());
+    let io = LanguageServerTestIO::new();
+    let mut router = Router::new(io.clone(), FileSystemProxy::new(io.clone()));
+    io.write(
+        Utf8Path::new("/app/gild.toml"),
+        "name = \"wibble\"\nversion = \"1.0.0\"",
+    )
+    .unwrap();
+
+    compile(&mut router, &paths).expect("Compile with gild.toml should succeed");
+    io.actions.lock().unwrap().clear();
+
+    io.write(
+        Utf8Path::new("/app/gild.toml"),
+        "name = \"wobble\"\nversion = \"1.0.0\"",
+    )
+    .unwrap();
+    io.io
+        .try_set_modification_time(Utf8Path::new("/app/gild.toml"), SystemTime::now())
+        .unwrap();
+
+    compile(&mut router, &paths).expect("Compile after changing gild.toml should succeed");
+    assert!(
+        io.actions
+            .lock()
+            .unwrap()
+            .contains(&Action::DownloadDependencies),
+        "Compile after changing gild.toml should re-download dependencies"
+    );
+}
+
+#[test]
+fn gild_file_in_gild_toml_project_resolves_to_that_project() {
+    let io = LanguageServerTestIO::new();
+    let router = Router::new(io.clone(), FileSystemProxy::new(io.clone()));
+    io.write(Utf8Path::new("/app/gild.toml"), "name = \"app\"")
+        .unwrap();
+    io.write(Utf8Path::new("/app/src/app.gild"), "").unwrap();
+
+    assert_eq!(
+        router.project_path(Utf8Path::new("/app/src/app.gild")),
+        Some("/app".into())
+    );
+}
+
+#[test]
+fn gild_file_in_gleam_toml_project_resolves_to_that_project() {
+    let io = LanguageServerTestIO::new();
+    let router = Router::new(io.clone(), FileSystemProxy::new(io.clone()));
+    io.write(Utf8Path::new("/app/gleam.toml"), "name = \"app\"")
+        .unwrap();
+    io.write(Utf8Path::new("/app/src/app.gild"), "").unwrap();
+
+    assert_eq!(
+        router.project_path(Utf8Path::new("/app/src/app.gild")),
+        Some("/app".into())
+    );
+}
+
+#[test]
+fn directory_with_both_config_files_is_reported_not_panicked_on() {
+    let io = LanguageServerTestIO::new();
+    let mut router = Router::new(io.clone(), FileSystemProxy::new(io.clone()));
+    io.write(Utf8Path::new("/app/gild.toml"), "name = \"app\"")
+        .unwrap();
+    io.write(Utf8Path::new("/app/gleam.toml"), "name = \"app\"")
+        .unwrap();
+    io.write(Utf8Path::new("/app/src/app.gild"), "").unwrap();
+
+    let error = router
+        .project_for_path("/app/src/app.gild".into())
+        .map(|_| ())
+        .expect_err("ambiguous project files");
+    assert_eq!(
+        error,
+        Error::AmbiguousPackageConfig {
+            directory: "/app".into()
+        }
+    );
 }
 
 fn compile(router: &mut Router, paths: &ProjectPaths) -> Result<(), Error> {
@@ -98,6 +182,6 @@ fn set_up_minimal_router(paths: &ProjectPaths) -> (LanguageServerTestIO, Router)
     let toml = r#"name = "wibble"
     version = "1.0.0""#;
 
-    io.write(&paths.root_config(), toml).unwrap();
+    io.write(&paths.root_config(&io).unwrap(), toml).unwrap();
     (io, router)
 }

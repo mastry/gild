@@ -202,7 +202,7 @@ where
             return Ok(());
         }
 
-        // Register gleam.toml as a watched file so we get a notification when
+        // Register gild.toml and gleam.toml as a watched file so we get a notification when
         // it changes and thus know that we need to rebuild the entire project.
         let watch_config = lsp::Registration {
             id: "watch-gleam-toml".into(),
@@ -210,7 +210,7 @@ where
             register_options: Some(
                 serde_json::value::to_value(lsp::DidChangeWatchedFilesRegistrationOptions {
                     watchers: vec![lsp::FileSystemWatcher {
-                        glob_pattern: "**/gleam.toml".to_string().into(),
+                        glob_pattern: "**/{gild,gleam}.toml".to_string().into(),
                         kind: Some(lsp::WatchKind::Change),
                     }],
                 })

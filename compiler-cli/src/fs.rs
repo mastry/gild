@@ -10,7 +10,7 @@ use gleam_core::{
         OutputFile, ReadDir, Stdio, WrappedReader, is_native_file_extension,
     },
     manifest::Manifest,
-    paths::ProjectPaths,
+    paths::{GLEAM_PACKAGE_CONFIG_FILE_NAME, PACKAGE_CONFIG_FILE_NAME, ProjectPaths},
     warning::WarningEmitterIO,
 };
 use gleam_language_server::{DownloadDependencies, Locker, MakeLocker};
@@ -41,11 +41,11 @@ pub fn get_current_directory() -> Result<Utf8PathBuf, Error> {
     Utf8PathBuf::from_path_buf(curr_dir.clone()).map_err(|_| Error::NonUtf8Path { path: curr_dir })
 }
 
-// Return the first directory with a gleam.toml as a UTF-8 Path
+// Return the first directory with a gild.toml or gleam.toml as a UTF-8 Path
 pub fn get_project_root(original_path: Utf8PathBuf) -> Result<Utf8PathBuf, Error> {
     let mut path = original_path.clone();
     loop {
-        if path.join("gleam.toml").is_file() {
+        if has_package_config(&path) {
             return Ok(path);
         }
 
@@ -458,7 +458,14 @@ fn is_gleam_build_dir(e: &ignore::DirEntry) -> bool {
         return false;
     };
 
-    parent_path.join("gleam.toml").exists()
+    has_package_config(parent_path)
+}
+
+fn has_package_config(directory: impl AsRef<std::path::Path>) -> bool {
+    let directory = directory.as_ref();
+    [PACKAGE_CONFIG_FILE_NAME, GLEAM_PACKAGE_CONFIG_FILE_NAME]
+        .iter()
+        .any(|name| directory.join(name).is_file())
 }
 
 /// Walks through all Gleam module files in the directory, even if ignored,

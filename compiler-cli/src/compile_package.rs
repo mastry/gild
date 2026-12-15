@@ -25,7 +25,7 @@ pub fn command(options: CompilePackage) -> Result<()> {
     let mut defined_modules = imbl::HashMap::new();
     let warnings = WarningEmitter::new(Rc::new(ConsoleWarningEmitter));
     let paths = ProjectPaths::new(options.package_directory.clone());
-    let config = config::read(paths.root_config())?;
+    let config = config::root_config(&paths)?;
 
     let io = ProjectIO::new();
     let mode = if options.no_dev {

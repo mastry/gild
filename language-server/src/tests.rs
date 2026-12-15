@@ -593,12 +593,18 @@ impl<'a> TestProject<'a> {
         });
 
         for package in &io.manifest.packages {
-            let toml_path = engine.paths.build_packages_package_config(&package.name);
+            let toml_path = engine
+                .paths
+                .build_packages_package_config(&package.name, &*io)
+                .unwrap();
             add_package_from_manifest(&mut engine, toml_path, package.clone());
         }
 
         // Add an indirect dependency manifest
-        let toml_path = engine.paths.build_packages_package_config("indirect_hex");
+        let toml_path = engine
+            .paths
+            .build_packages_package_config("indirect_hex", &*io)
+            .unwrap();
         write_toml_from_manifest(
             &mut engine,
             toml_path,
@@ -613,7 +619,10 @@ impl<'a> TestProject<'a> {
         );
 
         // Add a dev dependency
-        let toml_path = engine.paths.build_packages_package_config("dev_hex");
+        let toml_path = engine
+            .paths
+            .build_packages_package_config("dev_hex", &*io)
+            .unwrap();
         add_dev_package_from_manifest(
             &mut engine,
             toml_path,

@@ -8,6 +8,39 @@ use gleam_core::build::Mode;
 
 #[rustfmt::skip]
 #[test]
+fn gild_toml_project_dev() {
+    let output = crate::prepare("./cases/gild_toml_project", Mode::Dev);
+    insta::assert_snapshot!(
+        "gild_toml_project_dev",
+        output,
+        "./cases/gild_toml_project",
+    );
+}
+
+#[rustfmt::skip]
+#[test]
+fn gild_toml_project_prod() {
+    let output = crate::prepare("./cases/gild_toml_project", Mode::Prod);
+    insta::assert_snapshot!(
+        "gild_toml_project_prod",
+        output,
+        "./cases/gild_toml_project",
+    );
+}
+
+#[rustfmt::skip]
+#[test]
+fn gild_toml_project_lsp() {
+    let output = crate::prepare("./cases/gild_toml_project", Mode::Lsp);
+    insta::assert_snapshot!(
+        "gild_toml_project_lsp",
+        output,
+        "./cases/gild_toml_project",
+    );
+}
+
+#[rustfmt::skip]
+#[test]
 fn javascript_source_maps_dev() {
     let output = crate::prepare("./cases/javascript_source_maps", Mode::Dev);
     insta::assert_snapshot!(

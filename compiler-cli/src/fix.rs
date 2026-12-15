@@ -48,8 +48,8 @@ fn fix_minimum_required_version(paths: &ProjectPaths, warnings: Vec<Warning>) ->
         return Ok(());
     };
 
-    // Set the version requirement in gleam.toml
-    let root_config = paths.root_config();
+    // Set the version requirement in gild.toml (or gleam.toml)
+    let root_config = crate::config::root_config_path(paths)?;
     let mut toml = crate::fs::read(&root_config)?
         .parse::<toml_edit::DocumentMut>()
         .map_err(|error| Error::FileIo {
@@ -89,4 +89,46 @@ fn minimum_required_version_from_warnings(warnings: Vec<Warning>) -> Option<Vers
         })
         .reduce(std::cmp::max)
         .cloned()
+}
+
+#[cfg(test)]
+mod config_file_tests {
+    use super::*;
+    use camino::Utf8PathBuf;
+
+    const CONFIG: &str = "name = \"app\"\nversion = \"1.0.0\"\n";
+
+    fn fix_project_with(config_file_name: &str) -> (tempfile::TempDir, Utf8PathBuf) {
+        let directory = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
+        std::fs::write(root.join(config_file_name), CONFIG).unwrap();
+        let warnings = vec![Warning::Type {
+            path: "src/app.gleam".into(),
+            src: "".into(),
+            warning: Box::new(type_::Warning::FeatureRequiresHigherGleamVersion {
+                location: Default::default(),
+                minimum_required_version: Version::new(1, 2, 0),
+                wrongfully_allowed_version: Version::new(1, 0, 0),
+                feature_kind: type_::error::FeatureKind::LabelShorthandSyntax,
+            }),
+        }];
+        fix_minimum_required_version(&ProjectPaths::new(root.clone()), warnings).unwrap();
+        (directory, root)
+    }
+
+    #[test]
+    fn fix_edits_gild_toml_when_that_is_the_project_file() {
+        let (_directory, root) = fix_project_with("gild.toml");
+        let gild = std::fs::read_to_string(root.join("gild.toml")).unwrap();
+        assert!(gild.contains("gleam = \">= 1.2.0\""), "{gild}");
+        assert!(!root.join("gleam.toml").exists());
+    }
+
+    #[test]
+    fn fix_edits_gleam_toml_when_that_is_the_project_file() {
+        let (_directory, root) = fix_project_with("gleam.toml");
+        let gleam = std::fs::read_to_string(root.join("gleam.toml")).unwrap();
+        assert!(gleam.contains("gleam = \">= 1.2.0\""), "{gleam}");
+        assert!(!root.join("gild.toml").exists());
+    }
 }

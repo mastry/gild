@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
-use camino::Utf8PathBuf;
+use camino::{Utf8Path, Utf8PathBuf};
+
+use crate::fs::ProjectIO;
 
 use gleam_core::{
     config::PackageConfig,
     error::{Error, FileIoAction, FileIoCause, FileKind},
     manifest::{Manifest, ManifestPackage, ManifestPackageSource},
-    paths::{ProjectPaths, SOURCE_EXTENSIONS},
+    paths::{ProjectPaths, SOURCE_EXTENSIONS, package_config_path},
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -40,7 +42,7 @@ pub fn find_package_config_for_module(
             continue;
         }
 
-        let configuration = read(root.join("gleam.toml"))?;
+        let configuration = read_in_directory(&root)?;
         return Ok((configuration, PackageKind::Dependency));
     }
 
@@ -58,7 +60,17 @@ fn package_root(package: &ManifestPackage, project_paths: &ProjectPaths) -> Utf8
 }
 
 pub fn root_config(paths: &ProjectPaths) -> Result<PackageConfig, Error> {
-    read(paths.root_config())
+    read(root_config_path(paths)?)
+}
+
+/// The path of the root project's `gild.toml` or `gleam.toml`.
+pub fn root_config_path(paths: &ProjectPaths) -> Result<Utf8PathBuf, Error> {
+    paths.root_config(&ProjectIO::new())
+}
+
+/// Read the `gild.toml` or `gleam.toml` of the package in a directory.
+pub fn read_in_directory(directory: &Utf8Path) -> Result<PackageConfig, Error> {
+    read(package_config_path(&ProjectIO::new(), directory)?)
 }
 
 pub fn read(config_path: Utf8PathBuf) -> Result<PackageConfig, Error> {
@@ -74,7 +86,7 @@ pub fn read(config_path: Utf8PathBuf) -> Result<PackageConfig, Error> {
 }
 
 pub fn ensure_config_exists(paths: &ProjectPaths) -> Result<(), Error> {
-    let path = paths.root_config();
+    let path = root_config_path(paths)?;
     if !path.is_file() {
         return Err(Error::FileIo {
             action: FileIoAction::Read,
@@ -148,5 +160,65 @@ mod tests {
             package_root(&package, &paths),
             Utf8PathBuf::from("/app/../wibble")
         );
+    }
+}
+
+#[cfg(test)]
+mod config_file_tests {
+    use super::*;
+
+    fn project_with(files: &[&str]) -> (tempfile::TempDir, ProjectPaths) {
+        let directory = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
+        for file in files {
+            std::fs::write(root.join(file), "name = \"app\"\nversion = \"1.0.0\"\n").unwrap();
+        }
+        (directory, ProjectPaths::new(root))
+    }
+
+    #[test]
+    fn root_config_reads_gild_toml() {
+        let (_directory, paths) = project_with(&["gild.toml"]);
+        assert_eq!(root_config(&paths).unwrap().name, "app");
+    }
+
+    #[test]
+    fn root_config_reads_gleam_toml() {
+        let (_directory, paths) = project_with(&["gleam.toml"]);
+        assert_eq!(root_config(&paths).unwrap().name, "app");
+    }
+
+    #[test]
+    fn root_config_with_both_files_is_ambiguous() {
+        let (_directory, paths) = project_with(&["gild.toml", "gleam.toml"]);
+        assert_eq!(
+            root_config(&paths).unwrap_err(),
+            Error::AmbiguousPackageConfig {
+                directory: paths.root().to_path_buf()
+            }
+        );
+    }
+
+    #[test]
+    fn ensure_config_exists_accepts_either_file() {
+        for file in ["gild.toml", "gleam.toml"] {
+            let (_directory, paths) = project_with(&[file]);
+            assert_eq!(ensure_config_exists(&paths), Ok(()));
+        }
+        let (_directory, paths) = project_with(&[]);
+        assert!(ensure_config_exists(&paths).is_err());
+    }
+
+    #[test]
+    fn project_root_is_found_by_either_file() {
+        for file in ["gild.toml", "gleam.toml"] {
+            let (_directory, paths) = project_with(&[file]);
+            let nested = paths.root().join("src");
+            std::fs::create_dir(&nested).unwrap();
+            assert_eq!(
+                crate::fs::get_project_root(nested).unwrap(),
+                paths.root().to_path_buf()
+            );
+        }
     }
 }

@@ -12,8 +12,8 @@ use gleam_core::{
 use crate::{cli, fs};
 
 pub fn command(paths: &ProjectPaths, packages: Vec<String>) -> Result<()> {
-    // Read gleam.toml so we can remove deps from it
-    let root_config = paths.root_config();
+    // Read gild.toml (or gleam.toml) so we can remove deps from it
+    let root_config = crate::config::root_config_path(paths)?;
     let mut toml = fs::read(&root_config)?
         .parse::<toml_edit::DocumentMut>()
         .map_err(|error| Error::FileIo {
@@ -79,4 +79,47 @@ pub fn command(paths: &ProjectPaths, packages: Vec<String>) -> Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use camino::Utf8PathBuf;
+
+    const CONFIG: &str =
+        "name = \"app\"\nversion = \"1.0.0\"\n\n[dependencies]\nwibble = \">= 1.0.0\"\n";
+
+    fn remove_from_project_with(config_file_name: &str) -> (tempfile::TempDir, Utf8PathBuf) {
+        let directory = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
+        std::fs::write(root.join(config_file_name), CONFIG).unwrap();
+        command(&ProjectPaths::new(root.clone()), vec!["wibble".into()]).unwrap();
+        (directory, root)
+    }
+
+    #[test]
+    fn remove_edits_gild_toml_when_that_is_the_project_file() {
+        let (_directory, root) = remove_from_project_with("gild.toml");
+        let gild = std::fs::read_to_string(root.join("gild.toml")).unwrap();
+        assert!(!gild.contains("wibble"), "{gild}");
+        assert!(!root.join("gleam.toml").exists());
+    }
+
+    #[test]
+    fn remove_edits_gleam_toml_when_that_is_the_project_file() {
+        let (_directory, root) = remove_from_project_with("gleam.toml");
+        let gleam = std::fs::read_to_string(root.join("gleam.toml")).unwrap();
+        assert!(!gleam.contains("wibble"), "{gleam}");
+        assert!(!root.join("gild.toml").exists());
+    }
+
+    #[test]
+    fn remove_with_both_project_files_is_ambiguous() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
+        std::fs::write(root.join("gild.toml"), CONFIG).unwrap();
+        std::fs::write(root.join("gleam.toml"), CONFIG).unwrap();
+        let error = command(&ProjectPaths::new(root.clone()), vec!["wibble".into()]).unwrap_err();
+        assert_eq!(error, Error::AmbiguousPackageConfig { directory: root });
+    }
 }

@@ -18,4 +18,5 @@ regex.workspace = true
 camino.workspace = true
 
 [dev-dependencies]
+hexpm = { path = "../hexpm" }
 insta.workspace = true

@@ -372,7 +372,7 @@ where
             | ManifestPackageSource::Hex { .. }
             | ManifestPackageSource::Bundled => self.paths.build_packages_package(&package.name),
         };
-        let config_path = package_root.join("gleam.toml");
+        let config_path = crate::paths::package_config_path(&self.io, &package_root)?;
         let config = PackageConfig::read(config_path, &self.io)?;
         self.compile_gleam_package(&config, false, package_root)
             .into_result()

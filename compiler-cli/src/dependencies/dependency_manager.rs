@@ -251,7 +251,7 @@ where
         let _guard = lock.lock(&self.telemetry);
 
         // Read the project config
-        let mut config = crate::config::read(paths.root_config())?;
+        let mut config = crate::config::root_config(paths)?;
         let project_name = config.name.clone();
 
         // Insert the new packages to add, if there's any

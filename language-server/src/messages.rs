@@ -112,7 +112,7 @@ pub enum Notification {
     SourceFileClosed { path: Utf8PathBuf },
     /// A gleam file has been saved to disk
     SourceFileSaved { path: Utf8PathBuf },
-    /// gleam.toml has changed.
+    /// gild.toml or gleam.toml has changed.
     ConfigFileChanged { path: Utf8PathBuf },
     /// It's time to compile all open projects.
     CompilePlease,
