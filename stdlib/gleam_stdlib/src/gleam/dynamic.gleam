@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/dict
 
 /// `Dynamic` data is data that we don't know the type of yet.

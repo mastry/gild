@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2021 The Gleam contributors
+
 import { Result$Ok, Result$Error } from "./gleam.mjs";
 export function toArray(list) {
   return list.toArray();

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2021 The Gleam contributors
+
 import gleam/dynamic.{type Dynamic}
 import gleam/javascript/array.{type Array}
 

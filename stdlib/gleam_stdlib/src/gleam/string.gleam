@@ -17,6 +17,9 @@
 ////    `\t` - Tab
 ////    `\u{xxxxxx}` - Unicode codepoint, where each `x` is a digit 0-9.
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/order

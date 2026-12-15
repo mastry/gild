@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 export function uint8array(list) {
   const ints = list.toArray();
   const array = new Uint8Array(ints.length);

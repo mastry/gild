@@ -7,6 +7,9 @@
 //// Query encoding (Form encoding) is defined in the
 //// [W3C specification](https://www.w3.org/TR/html52/sec-forms.html#urlencoded-form-data).
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}

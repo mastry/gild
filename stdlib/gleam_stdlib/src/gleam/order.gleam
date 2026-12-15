@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 /// Represents the result of a single comparison to determine the precise
 /// ordering of two values.
 ///

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 /**
  * This file uses jsdoc to annotate types.
  * These types can be checked using the typescript compiler with "checkjs" option.

@@ -19,6 +19,9 @@
 ////
 //// On Erlang this type is compatible with Erlang's iolists.
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/bit_array
 import gleam/list
 import gleam/string_tree.{type StringTree}

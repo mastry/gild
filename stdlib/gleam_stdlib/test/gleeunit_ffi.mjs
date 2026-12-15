@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import { readFileSync } from "node:fs";
 import { Ok, Error as GleamError } from "./gleam.mjs";
 import * as reporting from "./gleeunit/internal/reporting.mjs";

@@ -274,6 +274,9 @@
 //// assert result == Ok(GymLeader("Misty", Water))
 //// ```
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/dict.{type Dict}
 import gleam/dynamic
 import gleam/list

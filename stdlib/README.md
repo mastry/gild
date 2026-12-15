@@ -1,3 +1,8 @@
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: 2026 The rscript contributors
+-->
+
 # stdlib
 
 Packages bundled with the compiler.
@@ -20,5 +25,6 @@ Changes from upstream:
 - `gleam.toml`: `gleam` version constraint, repository and links removed;
   `target = "javascript"` added.
 - `gleam_stdlib/test/gleeunit.gleam` reduced to the JavaScript runner.
+- SPDX licence headers added, dated with each upstream repository's first year.
 
 Run each package's tests with `gleam test` in its directory.

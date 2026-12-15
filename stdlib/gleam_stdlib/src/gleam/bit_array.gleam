@@ -1,5 +1,8 @@
 //// BitArrays are a sequence of binary data of any length.
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/int
 import gleam/order
 import gleam/string

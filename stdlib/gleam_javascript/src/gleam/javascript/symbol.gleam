@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2021 The Gleam contributors
+
 /// Symbols are special unique values in JavaScript.
 ///
 /// For further information view the MDN documentation: 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 /// Writes a string to standard output (stdout).
 ///
 /// If you want your output to be printed on its own line see `println`.

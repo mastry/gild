@@ -1,6 +1,9 @@
 //// Result represents the result of something that may succeed or not.
 //// `Ok` means it was successful, `Error` means it was not successful.
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/list
 
 /// Checks whether the result is an `Ok` value.

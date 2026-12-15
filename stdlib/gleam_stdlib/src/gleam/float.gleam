@@ -29,6 +29,9 @@
 //// than crashing or returning a special value. Division by zero is undefined
 //// in mathematics.
 
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2018 The Gleam contributors
+
 import gleam/order.{type Order}
 
 /// Attempts to parse a string as a `Float`, returning `Error(Nil)` if it was
