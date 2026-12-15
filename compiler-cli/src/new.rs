@@ -2,16 +2,14 @@
 // SPDX-FileCopyrightText: 2018 The Gleam contributors
 
 use camino::{Utf8Path, Utf8PathBuf};
-use clap::ValueEnum;
 use gleam_core::{
     Result,
     error::{self, Error, FileIoAction, FileIoCause, FileKind, InvalidProjectNameReason},
     parse,
 };
-use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::{env, io::Write};
-use strum::{Display, EnumIter, EnumString, IntoEnumIterator, VariantNames};
+use strum::{EnumIter, IntoEnumIterator};
 
 #[cfg(test)]
 mod tests;
@@ -20,30 +18,12 @@ use crate::{NewOptions, fs::get_current_directory};
 
 const GLEAM_STDLIB_REQUIREMENT: &str = ">= 1.0.0 and < 2.0.0";
 const GLEEUNIT_REQUIREMENT: &str = ">= 1.0.0 and < 2.0.0";
-const ERLANG_OTP_VERSION: &str = "29";
-const REBAR3_VERSION: &str = "3";
-const ELIXIR_VERSION: &str = "1";
-
-#[derive(
-    Debug, Serialize, Deserialize, Display, EnumString, VariantNames, ValueEnum, Clone, Copy,
-)]
-#[strum(serialize_all = "lowercase")]
-#[clap(rename_all = "lower")]
-pub enum Template {
-    #[clap(skip)]
-    Lib,
-    Erlang,
-    JavaScript,
-}
 
 #[derive(Debug)]
 pub struct Creator {
     root: Utf8PathBuf,
     src: Utf8PathBuf,
     test: Utf8PathBuf,
-    github: Utf8PathBuf,
-    workflows: Utf8PathBuf,
-    gleam_version: &'static str,
     options: NewOptions,
     project_name: String,
 }
@@ -55,7 +35,6 @@ enum FileToCreate {
     SrcModule,
     TestModule,
     GleamToml,
-    GithubCi,
 }
 
 impl FileToCreate {
@@ -72,7 +51,6 @@ impl FileToCreate {
                 .test
                 .join(Utf8PathBuf::from(format!("{project_name}_test.gleam"))),
             Self::GleamToml => creator.root.join(Utf8PathBuf::from("gleam.toml")),
-            Self::GithubCi => creator.workflows.join(Utf8PathBuf::from("test.yml")),
         }
     }
 
@@ -80,20 +58,11 @@ impl FileToCreate {
         let project_name = &creator.project_name;
         let skip_readme = creator.options.skip_readme;
         let skip_git = creator.options.skip_git;
-        let skip_github = creator.options.skip_github;
-        let gleam_version = creator.gleam_version;
-        let target = match creator.options.template {
-            Template::JavaScript => "target = \"javascript\"\n",
-            Template::Lib | Template::Erlang => "",
-        };
 
         match self {
             Self::Readme if !skip_readme => Some(default_readme(project_name)),
             Self::Gitignore if !skip_git => Some(
-                "*.beam
-*.ez
-/build
-erl_crash.dump
+                "/build
 "
                 .into(),
             ),
@@ -128,7 +97,7 @@ pub fn hello_world_test() {
             Self::GleamToml => Some(format!(
                 r#"name = "{project_name}"
 version = "1.0.0"
-{target}
+
 # Fill out these fields if you intend to generate HTML documentation or publish
 # your project to the Hex package manager.
 #
@@ -148,35 +117,7 @@ gleeunit = "{GLEEUNIT_REQUIREMENT}"
 "#,
             )),
 
-            Self::GithubCi if !skip_git && !skip_github => Some(format!(
-                r#"name: test
-
-on:
-  push:
-    branches:
-      - master
-      - main
-  pull_request:
-
-permissions: {{}}
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: erlef/setup-beam@v1
-        with:
-          otp-version: "{ERLANG_OTP_VERSION}"
-          gleam-version: "{gleam_version}"
-          rebar3-version: "{REBAR3_VERSION}"
-          # elixir-version: "{ELIXIR_VERSION}"
-      - run: gleam deps download
-      - run: gleam test
-      - run: gleam format --check src test
-"#,
-            )),
-            Self::GithubCi | Self::Gitignore | Self::Readme => None,
+            Self::Gitignore | Self::Readme => None,
         }
     }
 }
@@ -214,13 +155,12 @@ gleam test  # Run the tests
 }
 
 impl Creator {
-    fn new(options: NewOptions, gleam_version: &'static str) -> Result<Self, Error> {
-        Self::new_with_confirmation(options, gleam_version, crate::cli::confirm)
+    fn new(options: NewOptions) -> Result<Self, Error> {
+        Self::new_with_confirmation(options, crate::cli::confirm)
     }
 
     fn new_with_confirmation(
         mut options: NewOptions,
-        gleam_version: &'static str,
         confirm: impl Fn(&str) -> Result<bool, Error>,
     ) -> Result<Self, Error> {
         let name =
@@ -230,15 +170,10 @@ impl Creator {
         let root = get_current_directory()?.join(&options.project_root);
         let src = root.join("src");
         let test = root.join("test");
-        let github = root.join(".github");
-        let workflows = github.join("workflows");
         let me = Self {
             root,
             src,
             test,
-            github,
-            workflows,
-            gleam_version,
             options,
             project_name: name.decided().to_string(),
         };
@@ -253,23 +188,14 @@ impl Creator {
         crate::fs::mkdir(&self.src)?;
         crate::fs::mkdir(&self.test)?;
 
-        if !self.options.skip_git && !self.options.skip_github {
-            crate::fs::mkdir(&self.github)?;
-            crate::fs::mkdir(&self.workflows)?;
-        }
-
         if !self.options.skip_git {
             crate::fs::git_init(&self.root)?;
         }
 
-        match self.options.template {
-            Template::Lib | Template::Erlang | Template::JavaScript => {
-                for file in FileToCreate::iter() {
-                    let path = file.location(self);
-                    if let Some(contents) = file.contents(self) {
-                        write(path, &contents)?;
-                    }
-                }
+        for file in FileToCreate::iter() {
+            let path = file.location(self);
+            if let Some(contents) = file.contents(self) {
+                write(path, &contents)?;
             }
         }
 
@@ -277,8 +203,8 @@ impl Creator {
     }
 }
 
-pub fn create(options: NewOptions, version: &'static str) -> Result<()> {
-    let creator = Creator::new(options.clone(), version)?;
+pub fn create(options: NewOptions) -> Result<()> {
+    let creator = Creator::new(options.clone())?;
 
     creator.run()?;
 

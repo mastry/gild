@@ -97,7 +97,6 @@ use gleam_core::{
     build::{Codegen, Compile, Mode, NullTelemetry, Options, Runtime, Target},
     hex::RetirementReason,
     paths::ProjectPaths,
-    version::COMPILER_VERSION,
 };
 
 #[derive(Args, Debug, Clone)]
@@ -525,7 +524,7 @@ impl Command {
             }
 
             Self::Hex(Hex::Authenticate) => hex::authenticate().map(|()| 0),
-            Self::New(options) => new::create(options, COMPILER_VERSION).map(|()| 0),
+            Self::New(options) => new::create(options).map(|()| 0),
 
             Self::Run {
                 target,
@@ -661,10 +660,6 @@ impl Command {
     }
 }
 
-fn template_doc() -> &'static str {
-    "The template to use"
-}
-
 fn target_doc() -> &'static str {
     "The platform to target"
 }
@@ -727,20 +722,13 @@ pub struct NewOptions {
     #[arg(long)]
     pub name: Option<String>,
 
-    #[arg(long, ignore_case = true, default_value = "erlang", help = template_doc())]
-    pub template: new::Template,
-
     /// Skip creation of README.md file
     #[arg(long)]
     pub skip_readme: bool,
 
-    /// Skip git initialization and creation of .gitignore, .git/* and .github/* files
+    /// Skip git initialization and creation of .gitignore and .git/* files
     #[arg(long)]
     pub skip_git: bool,
-
-    /// Skip creation of .github/* files
-    #[arg(long)]
-    pub skip_github: bool,
 }
 
 #[derive(Args, Debug)]

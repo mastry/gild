@@ -24,7 +24,7 @@ use crate::{
     },
     codegen::{JavaScript, TypeScriptDeclarations},
     config::PackageConfig,
-    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
     parse::extra::ModuleExtra,
     paths, type_,
     uid::UniqueIdGenerator,
@@ -70,7 +70,6 @@ pub struct PackageCompiler<'a, IO> {
     pub compile_modules: bool,
     pub write_entrypoint: bool,
     pub copy_native_files: bool,
-    pub subprocess_stdio: Stdio,
     pub target_support: TargetSupport,
     pub cached_warnings: CachedWarnings,
 }
@@ -104,7 +103,6 @@ where
             compile_modules: true,
             write_entrypoint: false,
             copy_native_files: true,
-            subprocess_stdio: Stdio::Inherit,
             target_support: TargetSupport::NotEnforced,
             cached_warnings: CachedWarnings::Ignore,
         }

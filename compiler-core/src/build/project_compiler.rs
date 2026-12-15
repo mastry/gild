@@ -11,7 +11,7 @@ use crate::{
     config::PackageConfig,
     dep_tree,
     error::DefinedModuleOrigin,
-    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
     manifest::{ManifestPackage, ManifestPackageSource},
     paths::ProjectPaths,
     type_::{self, ModuleFunction},
@@ -94,9 +94,6 @@ pub struct ProjectCompiler<IO> {
     paths: ProjectPaths,
     ids: UniqueIdGenerator,
     pub io: IO,
-    /// We may want to silence subprocess stdout if we are running in LSP mode.
-    /// The language server talks over stdio so printing would break that.
-    pub subprocess_stdio: Stdio,
 }
 
 // TODO: test that tests cannot be imported into src
@@ -127,7 +124,6 @@ where
             incomplete_modules: HashSet::new(),
             ids: UniqueIdGenerator::new(),
             warnings: WarningEmitter::new(warning_emitter),
-            subprocess_stdio: Stdio::Inherit,
             telemetry,
             packages,
             options,
@@ -408,7 +404,6 @@ where
         compiler.write_entrypoint = is_root;
         compiler.perform_codegen = self.options.codegen.should_codegen(is_root);
         compiler.compile_modules = !(self.options.compile == Compile::DepsOnly && is_root);
-        compiler.subprocess_stdio = self.subprocess_stdio;
         compiler.target_support = if is_root {
             // When compiling the root package it is context specific as to whether we need to
             // enforce that all functions have an implementation for the current target.

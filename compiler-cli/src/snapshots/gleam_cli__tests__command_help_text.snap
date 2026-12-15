@@ -54,7 +54,7 @@ Options:
   -t, --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
       --no-print-progress
           Don't print progress information
@@ -73,7 +73,7 @@ Options:
   -t, --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
   -h, --help
           Print help
@@ -276,20 +276,11 @@ Options:
       --name <NAME>
           Name of the project
 
-      --template <TEMPLATE>
-          The template to use
-          
-          [default: erlang]
-          [possible values: erlang, javascript]
-
       --skip-readme
           Skip creation of README.md file
 
       --skip-git
-          Skip git initialization and creation of .gitignore, .git/* and .github/* files
-
-      --skip-github
-          Skip creation of .github/* files
+          Skip git initialization and creation of .gitignore and .git/* files
 
   -h, --help
           Print help
@@ -345,7 +336,7 @@ Options:
   -t, --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
       --runtime <RUNTIME>
           The JavaScript runtime to target. This is only available on the JavaScript target
@@ -378,7 +369,7 @@ Options:
   -t, --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
       --runtime <RUNTIME>
           The JavaScript runtime to target. This is only available on the JavaScript target
@@ -405,7 +396,7 @@ Options:
   -t, --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
       --runtime <RUNTIME>
           The JavaScript runtime to target. This is only available on the JavaScript target
@@ -432,7 +423,7 @@ Options:
       --target <TARGET>
           The platform to target
           
-          [possible values: erlang, javascript]
+          [possible values: javascript]
 
       --package <PACKAGE_DIRECTORY>
           The directory of the Gleam package

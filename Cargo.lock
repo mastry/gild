@@ -1155,15 +1155,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "erlang-term-format"
-version = "1.0.0"
-dependencies = [
- "num-bigint 0.5.1",
- "num-traits",
- "pretty_assertions",
-]
-
-[[package]]
 name = "errno"
 version = "0.3.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"

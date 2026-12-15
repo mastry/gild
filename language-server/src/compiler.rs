@@ -10,7 +10,7 @@ use gleam_core::{
     analyse::TargetSupport,
     build::{self, Mode, Module, NullTelemetry, Outcome, ProjectCompiler},
     config::PackageConfig,
-    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
     manifest::Manifest,
     paths::ProjectPaths,
     type_::ModuleInterface,
@@ -76,7 +76,7 @@ where
             root_target_support: TargetSupport::Enforced,
             no_print_progress: false,
         };
-        let mut project_compiler = ProjectCompiler::new(
+        let project_compiler = ProjectCompiler::new(
             config,
             options,
             manifest.packages,
@@ -85,10 +85,6 @@ where
             paths,
             io,
         );
-
-        // To avoid the Erlang compiler printing to stdout (and thus
-        // violating LSP which is currently using stdout) we silence it.
-        project_compiler.subprocess_stdio = Stdio::Null;
 
         Ok(Self {
             locker: locker.into(),

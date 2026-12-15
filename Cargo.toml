@@ -19,7 +19,6 @@ members = [
   "pretty-arena",
   "format",
   "erlang-consult",
-  "erlang-term-format",
   "src-span",
 ]
 

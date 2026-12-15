@@ -60,9 +60,14 @@ use strum::{Display, EnumIter, EnumString, VariantNames};
 #[clap(rename_all = "lower")]
 #[serde(rename_all = "lowercase")]
 pub enum Target {
-    #[strum(serialize = "erl")]
+    /// Erlang is not a compilation target. This variant remains so that
+    /// `@target(erlang)` and Erlang `@external`s in dependencies can be
+    /// parsed and skipped. It cannot be chosen with `--target`. A
+    /// dependency's `gleam.toml` may still say `target = "erlang"`, but a
+    /// root package that does is rejected by `ensure_supported`.
+    #[strum(disabled)]
     #[serde(alias = "erl")]
-    #[clap(alias = "erl")]
+    #[value(skip)]
     Erlang,
     #[strum(serialize = "js")]
     #[serde(alias = "js")]

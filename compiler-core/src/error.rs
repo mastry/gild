@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use crate::ast::{self};
 use crate::bit_array::UnsupportedOption;
-use crate::build::{Origin, Outcome, Runtime, Target};
+use crate::build::{Origin, Outcome, Target};
 use crate::dependency::{PackageFetcher, ResolutionError, ResolutionFailure};
 use crate::derivation_tree::DerivationTreePrinter;
 use crate::diagnostic::{Diagnostic, ExtraLabel, Label, Location};
@@ -303,11 +303,6 @@ pub enum Error {
         count: usize,
     },
 
-    InvalidRuntime {
-        target: Target,
-        invalid_runtime: Runtime,
-    },
-
     UnsupportedTarget {
         target: Target,
     },
@@ -405,11 +400,6 @@ pub enum Error {
     },
 
     CorruptManifest,
-
-    GleamModuleWouldOverwriteStandardErlangModule {
-        name: EcoString,
-        path: Utf8PathBuf,
-    },
 
     HexPublishReplaceRequired {
         version: String,
@@ -1682,12 +1672,7 @@ your app.src file \"{app_ver}\"."
                             format!("\n\nYou can install {name} via homebrew: brew install {pkg}",)
                         }
                         match program.as_str() {
-                            "erl" | "erlc" | "escript" => {
-                                text.push_str(&brew_install("Erlang", "erlang"));
-                            }
-                            "rebar3" => text.push_str(&brew_install("Rebar3", "rebar3")),
                             "deno" => text.push_str(&brew_install("Deno", "deno")),
-                            "elixir" => text.push_str(&brew_install("Elixir", "elixir")),
                             "node" => text.push_str(&brew_install("Node.js", "node")),
                             "bun" => text.push_str(&brew_install("Bun", "oven-sh/bun/bun")),
                             "git" => text.push_str(&brew_install("Git", "git")),
@@ -1699,11 +1684,11 @@ your app.src file \"{app_ver}\"."
                             format!("\n\nYou can install {name} via apt: sudo apt install {pkg}")
                         }
                         match distro {
-                            Distro::Ubuntu | Distro::Debian => match program.as_str() {
-                                "elixir" => text.push_str(&apt_install("Elixir", "elixir")),
-                                "git" => text.push_str(&apt_install("Git", "git")),
-                                _ => (),
-                            },
+                            Distro::Ubuntu | Distro::Debian => {
+                                if program == "git" {
+                                    text.push_str(&apt_install("Git", "git"));
+                                }
+                            }
                             Distro::Other => (),
                         }
                     }
@@ -1713,25 +1698,10 @@ your app.src file \"{app_ver}\"."
                 text.push('\n');
 
                 match program.as_str() {
-                    "erl" | "erlc" | "escript" => text.push_str(
-                        "
-Documentation for installing Erlang can be viewed here:
-https://gleam.run/getting-started/installing/",
-                    ),
-                    "rebar3" => text.push_str(
-                        "
-Documentation for installing Rebar3 can be viewed here:
-https://rebar3.org/docs/getting-started/",
-                    ),
                     "deno" => text.push_str(
                         "
 Documentation for installing Deno can be viewed here:
 https://docs.deno.com/runtime/getting_started/installation/",
-                    ),
-                    "elixir" => text.push_str(
-                        "
-Documentation for installing Elixir can be viewed here:
-https://elixir-lang.org/install.html",
                     ),
                     "node" => text.push_str(
                         "
@@ -2631,38 +2601,6 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 }]
             }
 
-            Error::InvalidRuntime {
-                target,
-                invalid_runtime,
-            } => {
-                let text = format!(
-                    "Invalid runtime for {target} target: {invalid_runtime}",
-                    target = target.as_presentable_str(),
-                    invalid_runtime = invalid_runtime.as_presentable_str(),
-                );
-
-                let hint = match target {
-                    Target::JavaScript => {
-                        Some("available runtimes for JavaScript are: node, deno.".into())
-                    }
-                    Target::Erlang => Some(
-                        "You can not set a runtime for Erlang. Did you mean to target JavaScript?"
-                            .into(),
-                    ),
-                };
-
-                vec![Diagnostic {
-                    title: format!(
-                        "Invalid runtime for {target}",
-                        target = target.as_presentable_str(),
-                    ),
-                    text,
-                    hint,
-                    location: None,
-                    level: Level::Error,
-                }]
-            }
-
             Error::UnsupportedTarget { target } => vec![Diagnostic {
                 title: "Unsupported target".into(),
                 text: format!(
@@ -2689,23 +2627,6 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 location: None,
                 hint: Some("Please run `gleam update` to fix it.".into()),
             }],
-
-            Error::GleamModuleWouldOverwriteStandardErlangModule { name, path } => {
-                vec![Diagnostic {
-                    title: "Erlang module name collision".into(),
-                    text: wrap_format!(
-                        "The module `{path}` compiles to an Erlang module \
-named `{name}`.
-
-By default Erlang includes a module with the same name so if we were \
-to compile and load your module it would overwrite the Erlang one, potentially \
-causing confusing errors and crashes."
-                    ),
-                    level: Level::Error,
-                    location: None,
-                    hint: Some("Rename this module and try again.".into()),
-                }]
-            }
 
             Error::HexPublishReplaceRequired { version } => vec![Diagnostic {
                 title: "Version already published".into(),
@@ -2925,10 +2846,6 @@ not be found in the Hex package repository."
                 eco_format!("gleam.toml version {toml_ver} does not match .app version {app_ver}")
             }
             Error::ForbiddenWarnings { .. } => "warnings are not permitted".into(),
-            Error::InvalidRuntime {
-                target,
-                invalid_runtime,
-            } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
             Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
@@ -3026,9 +2943,6 @@ public API so cannot be published"
                 "The package includes the default main function so cannot be published".into()
             }
             Error::CorruptManifest => "Corrupt manifest.toml".into(),
-            Error::GleamModuleWouldOverwriteStandardErlangModule { name, path } => {
-                eco_format!("The Gleam module {path} would overwrite the Erlang module {name}")
-            }
             Error::HexPublishReplaceRequired { .. } => "Version already published".into(),
             Error::HexPublishAccessDenied { name, version } => {
                 eco_format!("Insufficient permissions to publish {name} {version}")
