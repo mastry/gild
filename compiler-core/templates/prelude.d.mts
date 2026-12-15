@@ -124,6 +124,13 @@ export class Error<T, E> extends Result<T, E> {
   static isResult(data: unknown): boolean;
 }
 
+export class TryReturn {
+  result: Result<unknown, unknown>;
+  constructor(result: Result<unknown, unknown>);
+}
+
+export function tryOrThrow<T, E>(result: Result<T, E>): T;
+
 export class PromiseLayer {
   promise: Promise<unknown>;
   constructor(promise: Promise<unknown>);

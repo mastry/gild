@@ -1499,6 +1499,20 @@ export class PromiseLayer {
 // Converts a `JsPromise(a)` into a `Promise(Result(a, Dynamic))` that never
 // rejects: a fulfilled value becomes `Ok`, a rejection becomes `Error`.
 // A promise can't fulfil with another promise, so no boxing is needed.
+// `?` in a position where generated code can't return early throws this to
+// the `try`/`catch` around the function that owns the `?`, which returns the
+// `Error` it carries.
+export class TryReturn {
+  constructor(result) {
+    this.result = result;
+  }
+}
+
+export function tryOrThrow(result) {
+  if (result.isOk()) return result[0];
+  throw new TryReturn(result);
+}
+
 export function promiseFromJs(promise) {
   return promise.then(
     (value) => new Ok(value),

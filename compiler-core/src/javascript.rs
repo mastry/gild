@@ -228,6 +228,11 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "toList", None);
         }
 
+        if self.tracker.try_return_used {
+            self.register_prelude_usage(arena, &mut imports, "TryReturn", Some("$TryReturn"));
+            self.register_prelude_usage(arena, &mut imports, "tryOrThrow", Some("$tryOrThrow"));
+        }
+
         if self.tracker.promise_layer_used {
             self.register_prelude_usage(arena, &mut imports, "PromiseLayer", Some("$PromiseLayer"));
         }
@@ -1599,6 +1604,7 @@ pub(crate) struct UsageTracker {
     pub float_bit_array_segment_used: bool,
     pub echo_used: bool,
     pub promise_layer_used: bool,
+    pub try_return_used: bool,
     /// Keeps track of each time a fieldless variant is constructed, so we can
     /// import the singleton constant. Optionally contains an alias, if the variant
     /// was imported unqualified and aliased.

@@ -1,0 +1,36 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nfn side(x) { x }\n\npub fn main(r: Result(Int, Nil)) {\n  Ok(#(side(1), { let x = r? x + 1 }))\n}\n"
+---
+----- SOURCE CODE
+
+fn side(x) { x }
+
+pub fn main(r: Result(Int, Nil)) {
+  Ok(#(side(1), { let x = r? x + 1 }))
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok, TryReturn as $TryReturn, tryOrThrow as $tryOrThrow } from "../gleam.mjs";
+
+function side(x) {
+  return x;
+}
+
+export function main(r) {
+  try {
+    return new Ok(
+      [
+        side(1),
+        (() => {
+          let x = $tryOrThrow(r);
+          return x + 1;
+        })(),
+      ],
+    );
+  } catch ($error) {
+    if ($error instanceof $TryReturn) return $error.result;
+    throw $error;
+  }
+}

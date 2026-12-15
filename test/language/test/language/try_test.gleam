@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The rscript contributors
+
+//! Runtime behaviour of postfix `?`.
+
+@external(javascript, "./async_ffi.mjs", "record")
+fn record(entry: String) -> Nil
+
+@external(javascript, "./async_ffi.mjs", "takeLog")
+fn take_log() -> String
+
+@external(javascript, "./async_ffi.mjs", "isRejected")
+fn is_rejected(promise: Promise(a)) -> Promise(Bool)
+
+fn side(entry: String, value: a) -> a {
+  record(entry)
+  value
+}
+
+fn parse(s: String) -> Result(Int, String) {
+  case s {
+    "1" -> Ok(1)
+    "2" -> Ok(2)
+    _ -> Error("bad: " <> s)
+  }
+}
+
+fn add(a: String, b: String) -> Result(Int, String) {
+  let x = parse(a)?
+  let y = parse(b)?
+  Ok(x + y)
+}
+
+pub fn ok_values_continue_test() {
+  assert add("1", "2") == Ok(3)
+}
+
+pub fn first_error_returns_early_test() {
+  assert add("x", "y") == Error("bad: x")
+  assert add("1", "y") == Error("bad: y")
+}
+
+fn tail(s: String) -> Result(Int, String) {
+  Ok(parse(s)?)
+}
+
+pub fn try_in_tail_position_test() {
+  assert tail("2") == Ok(2)
+  assert tail("z") == Error("bad: z")
+}
+
+fn in_arguments(s: String) -> Result(#(Int, Int, Int), String) {
+  Ok(#(side("a", 1), parse(side("b", s))?, side("c", 3)))
+}
+
+pub fn evaluation_order_in_arguments_test() {
+  let _ = take_log()
+  assert in_arguments("2") == Ok(#(1, 2, 3))
+  assert take_log() == "a,b,c"
+  assert in_arguments("z") == Error("bad: z")
+  assert take_log() == "a,b"
+}
+
+fn in_block(s: String) -> Result(#(Int, Int), String) {
+  Ok(#(
+    side("a", 1),
+    {
+      let n = parse(s)?
+      side("b", n)
+    },
+  ))
+}
+
+pub fn try_inside_a_block_in_a_strict_position_test() {
+  let _ = take_log()
+  assert in_block("1") == Ok(#(1, 1))
+  assert take_log() == "a,b"
+  assert in_block("z") == Error("bad: z")
+  assert take_log() == "a"
+}
+
+fn in_case(flag: Bool, s: String) -> Result(Int, String) {
+  case flag {
+    True -> Ok(parse(s)? + 10)
+    False -> Ok(0)
+  }
+}
+
+pub fn try_in_a_case_clause_only_runs_when_matched_test() {
+  assert in_case(False, "z") == Ok(0)
+  assert in_case(True, "1") == Ok(11)
+  assert in_case(True, "z") == Error("bad: z")
+}
+
+pub fn try_in_an_anonymous_function_returns_from_it_test() {
+  let f = fn(s) { Ok(parse(s)? * 2) }
+  assert f("2") == Ok(4)
+  assert f("z") == Error("bad: z")
+}
+
+fn double(n: Int) -> Int {
+  n * 2
+}
+
+fn piped(s: String) -> Result(Int, String) {
+  Ok(s |> parse? |> double)
+}
+
+pub fn try_after_a_pipe_step_test() {
+  assert piped("2") == Ok(4)
+  assert piped("z") == Error("bad: z")
+}
+
+async fn fetch(s: String) -> Result(Int, String) {
+  parse(s)
+}
+
+async fn fetch_twice(a: String, b: String) -> Result(Int, String) {
+  let x = await fetch(a)?
+  let y = await fetch(b)?
+  Ok(x + y)
+}
+
+pub async fn try_with_await_test() {
+  assert await fetch_twice("1", "2") == Ok(3)
+  assert await fetch_twice("1", "z") == Error("bad: z")
+}
+
+async fn async_in_block(s: String) -> Result(#(Int, Int), String) {
+  Ok(#(
+    side("a", 1),
+    {
+      let n = await fetch(s)?
+      side("b", n)
+    },
+  ))
+}
+
+pub async fn try_inside_an_async_block_in_a_strict_position_test() {
+  let _ = take_log()
+  assert await async_in_block("2") == Ok(#(1, 2))
+  assert await async_in_block("z") == Error("bad: z")
+  assert take_log() == "a,b,a"
+}
+
+async fn crash_after_try(s: String) -> Result(Int, String) {
+  let _ = #(side("a", 1), parse(s)?)
+  panic as "crash"
+}
+
+pub async fn panics_still_reject_test() {
+  let _ = take_log()
+  assert await is_rejected(crash_after_try("1"))
+  assert !{ await is_rejected(crash_after_try("z")) }
+  let _ = take_log()
+}
+
+fn crash_in_strict_position(s: String) -> Result(Int, String) {
+  let _ = #(parse(s)?, side("a", 1))
+  panic as "crash"
+}
+
+pub fn panics_pass_through_the_try_catch_test() {
+  assert crash_in_strict_position("z") == Error("bad: z")
+}

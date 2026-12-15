@@ -461,16 +461,6 @@ where
         } else {
             TypeScriptDeclarations::None
         };
-        // TODO(phase 6c): remove once `?` has code generation.
-        for module in modules.iter() {
-            if let Some(location) = first_try_location(&module.ast) {
-                return Err(Error::TryCodegenNotYetSupported {
-                    path: module.input_path.clone(),
-                    src: module.code.clone(),
-                    location,
-                });
-            }
-        }
         JavaScript::new(
             self.out,
             typescript,
@@ -1046,31 +1036,4 @@ impl CheckModuleConflicts {
             CheckModuleConflicts::DoNotCheck => false,
         }
     }
-}
-
-/// The location of the first `?` in a module, if any.
-fn first_try_location(module: &TypedModule) -> Option<SrcSpan> {
-    use crate::ast::{
-        TypedExpr,
-        visit::{self, Visit},
-    };
-
-    struct FindTry {
-        location: Option<SrcSpan>,
-    }
-
-    impl<'ast> Visit<'ast> for FindTry {
-        fn visit_typed_expr(&mut self, expression: &'ast TypedExpr) {
-            if let TypedExpr::Try { location, .. } = expression
-                && self.location.is_none()
-            {
-                self.location = Some(*location);
-            }
-            visit::visit_typed_expr(self, expression);
-        }
-    }
-
-    let mut finder = FindTry { location: None };
-    finder.visit_typed_module(module);
-    finder.location
 }

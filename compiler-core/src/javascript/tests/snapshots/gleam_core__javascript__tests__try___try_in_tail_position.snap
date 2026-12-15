@@ -1,0 +1,19 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn main(r: Result(Int, Nil)) -> Result(Int, Nil) {\n  let x = r?\n  r\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, Nil) {
+  let x = r?
+  r
+}
+
+
+----- COMPILED JAVASCRIPT
+export function main(r) {
+  let _try = r;
+  if (!_try.isOk()) return _try;
+  let x = _try[0];
+  return r;
+}

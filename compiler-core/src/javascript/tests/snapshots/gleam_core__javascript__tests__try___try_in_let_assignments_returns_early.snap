@@ -1,0 +1,31 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nfn parse(s: String) -> Result(Int, Nil) { Ok(1) }\n\npub fn add(a, b) {\n  let x = parse(a)?\n  let y = parse(b)?\n  Ok(x + y)\n}\n"
+---
+----- SOURCE CODE
+
+fn parse(s: String) -> Result(Int, Nil) { Ok(1) }
+
+pub fn add(a, b) {
+  let x = parse(a)?
+  let y = parse(b)?
+  Ok(x + y)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+function parse(s) {
+  return new Ok(1);
+}
+
+export function add(a, b) {
+  let _try = parse(a);
+  if (!_try.isOk()) return _try;
+  let x = _try[0];
+  let _try$1 = parse(b);
+  if (!_try$1.isOk()) return _try$1;
+  let y = _try$1[0];
+  return new Ok(x + y);
+}

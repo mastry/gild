@@ -325,13 +325,6 @@ pub enum Error {
         target: Target,
     },
 
-    /// Temporary, until `?` gets JavaScript code generation.
-    TryCodegenNotYetSupported {
-        path: Utf8PathBuf,
-        src: EcoString,
-        location: SrcSpan,
-    },
-
     FailedToDownloadPackageVersionFromHex {
         name: String,
         version: String,
@@ -2759,28 +2752,6 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 level: Level::Error,
             }],
 
-            Error::TryCodegenNotYetSupported {
-                path,
-                src,
-                location,
-            } => vec![Diagnostic {
-                title: "`?` not supported yet".into(),
-                text: wrap(
-                    "`?` is type checked, but generating JavaScript for it is not implemented yet.",
-                ),
-                hint: None,
-                level: Level::Error,
-                location: Some(Location {
-                    label: Label {
-                        text: None,
-                        span: *location,
-                    },
-                    path: path.clone(),
-                    src: src.clone(),
-                    extra_labels: vec![],
-                }),
-            }],
-
             Error::JavaScriptPreludeRequired => vec![Diagnostic {
                 title: "JavaScript prelude required".into(),
                 text: "The --javascript-prelude flag must be given when compiling to JavaScript."
@@ -3042,9 +3013,6 @@ not be found in the Hex package repository."
                 invalid_runtime,
             } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
             Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
-            Error::TryCodegenNotYetSupported { path, .. } => {
-                eco_format!("`?` code generation not supported yet: {path}")
-            }
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
                 version,

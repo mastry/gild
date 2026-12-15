@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn main() {\n  fn(r: Result(Int, Nil)) {\n    let x = r?\n    Ok(x + 1)\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main() {
+  fn(r: Result(Int, Nil)) {
+    let x = r?
+    Ok(x + 1)
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+export function main() {
+  return (r) => {
+    let _try = r;
+    if (!_try.isOk()) return _try;
+    let x = _try[0];
+    return new Ok(x + 1);
+  };
+}

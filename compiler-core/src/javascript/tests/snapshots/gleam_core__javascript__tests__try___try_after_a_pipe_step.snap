@@ -1,0 +1,37 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nfn parse(s: String) -> Result(Int, Nil) { Ok(1) }\n\nfn double(x) { x * 2 }\n\npub fn main(s) {\n  let x = s |> parse? |> double\n  Ok(x)\n}\n"
+---
+----- SOURCE CODE
+
+fn parse(s: String) -> Result(Int, Nil) { Ok(1) }
+
+fn double(x) { x * 2 }
+
+pub fn main(s) {
+  let x = s |> parse? |> double
+  Ok(x)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+function parse(s) {
+  return new Ok(1);
+}
+
+function double(x) {
+  return x * 2;
+}
+
+export function main(s) {
+  let _block;
+  let _pipe = s;
+  let _try = parse(_pipe);
+  if (!_try.isOk()) return _try;
+  let _pipe$1 = _try[0];
+  _block = double(_pipe$1);
+  let x = _block;
+  return new Ok(x);
+}

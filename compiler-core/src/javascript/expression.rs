@@ -320,6 +320,7 @@ pub(crate) struct Scope {
     capture: Option<usize>,
     assert_subject: Option<usize>,
     assert_fail: Option<usize>,
+    try_: Option<usize>,
 }
 
 impl Scope {
@@ -341,6 +342,7 @@ impl Scope {
             CAPTURE_VARIABLE => self.capture,
             ASSERT_SUBJECT_VARIABLE => self.assert_subject,
             ASSERT_FAIL_VARIABLE => self.assert_fail,
+            TRY_VARIABLE => self.try_,
             _ => self.user_variables.get(name).copied(),
         }
     }
@@ -356,6 +358,7 @@ impl Scope {
             CAPTURE_VARIABLE => self.capture = Some(value),
             ASSERT_SUBJECT_VARIABLE => self.assert_subject = Some(value),
             ASSERT_FAIL_VARIABLE => self.assert_fail = Some(value),
+            TRY_VARIABLE => self.try_ = Some(value),
             _ => {
                 let _ = self.user_variables.insert(name.clone(), value);
             }
@@ -444,6 +447,15 @@ pub(crate) struct Generator<'module, 'ast, 'doc> {
     /// the module function, anonymous functions and IIFEs.
     pub in_async_function: bool,
 
+    /// How many IIFEs deep the generator is inside the current function. A
+    /// `return` inside an IIFE would only leave the IIFE, so `?` can't
+    /// return early there.
+    iife_depth: usize,
+
+    /// Whether a `?` in the current function throws, so the function body
+    /// needs a `try`/`catch` that turns the throw into a return.
+    try_throw_used: bool,
+
     pub source_map_builder: Option<Rc<RefCell<DebugIgnore<sourcemap::SourceMapBuilder>>>>,
 }
 
@@ -487,6 +499,8 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             statement_level: Vec::new(),
             let_assert_always_panics: false,
             in_async_function: false,
+            iife_depth: 0,
+            try_throw_used: false,
             source_map_builder,
         }
     }
@@ -517,11 +531,44 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         self.loop_variable_arguments =
             FunctionParameterReferences::collect(&self.function_name, body);
         let body = self.statements(arena, body);
-        if self.tail_recursion_used {
+        let body = if self.tail_recursion_used {
             self.tail_call_loop(arena, body, arguments)
         } else {
             body
+        };
+        self.catch_try_return(arena, body)
+    }
+
+    /// Wrap a function body that uses the throwing form of `?` in a
+    /// `try`/`catch` that returns the thrown `Error`.
+    fn catch_try_return(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        body: Document<'a, 'doc>,
+    ) -> Document<'a, 'doc> {
+        if !self.try_throw_used {
+            return body;
         }
+        let return_error = self.return_statement(arena, "$error.result".to_doc(arena));
+        docvec![
+            arena,
+            "try {".to_doc(arena),
+            docvec![arena, LINE_DOCUMENT, body].nest(arena, INDENT),
+            LINE_DOCUMENT,
+            "} catch ($error) {".to_doc(arena),
+            docvec![
+                arena,
+                LINE_DOCUMENT,
+                "if ($error instanceof $TryReturn) ".to_doc(arena),
+                return_error,
+                LINE_DOCUMENT,
+                "throw $error;".to_doc(arena),
+            ]
+            .nest(arena, INDENT),
+            LINE_DOCUMENT,
+            CLOSE_CURLY_DOCUMENT
+        ]
+        .force_break(arena)
     }
 
     fn tail_call_loop(
@@ -693,10 +740,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
             TypedExpr::Await { value, .. } => self.await_(arena, value),
 
-            // TODO(phase 6c): generate the early return. The build stops with
-            // an error before code generation when a module contains `?`, so
-            // this isn't reached yet.
-            TypedExpr::Try { value, .. } => self.expression(arena, value),
+            TypedExpr::Try { value, .. } => self.try_(arena, value),
 
             TypedExpr::NegateInt { value, .. } => {
                 self.negate_with(arena, MINUS_SPACE_DOCUMENT, value)
@@ -775,6 +819,64 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             awaited,
             CLOSE_PAREN_DOCUMENT
         ];
+        self.wrap_return(arena, document)
+    }
+
+    /// `value?`. Where statements can be added before the current one, the
+    /// result is checked there and the function returns the `Error` early:
+    ///
+    /// ```javascript
+    /// let _try = value;
+    /// if (!_try.isOk()) return _try;
+    /// ... _try[0] ...
+    /// ```
+    ///
+    /// In a strict position, hoisting would reorder side effects, and inside
+    /// an IIFE `return` would only leave the IIFE. There `?` calls
+    /// `$tryOrThrow(value)`, which throws on `Error`, and the function body
+    /// gets a `try`/`catch` that returns it.
+    fn try_(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        value: &'a TypedExpr,
+    ) -> Document<'a, 'doc> {
+        let can_return_early = self.iife_depth == 0
+            && !matches!(self.scope_position, Position::Expression(Ordering::Strict));
+
+        if !can_return_early {
+            self.try_throw_used = true;
+            self.tracker.try_return_used = true;
+            let value = self.not_in_tail_position(None, |this| this.wrap_expression(arena, value));
+            let document = docvec![
+                arena,
+                "$tryOrThrow(".to_doc(arena),
+                value,
+                CLOSE_PAREN_DOCUMENT
+            ];
+            return self.wrap_return(arena, document);
+        }
+
+        let value = self.not_in_tail_position(Some(Ordering::Loose), |this| {
+            this.wrap_expression(arena, value)
+        });
+        let variable = self.next_local_var(&TRY_VARIABLE.into());
+        let return_error = self.return_statement(arena, variable.clone().to_doc(arena));
+        self.statement_level.push(docvec![
+            arena,
+            LET_SPACE_DOCUMENT,
+            variable.clone(),
+            SPACE_EQUAL_SPACE_DOCUMENT,
+            value,
+            SEMICOLON_DOCUMENT
+        ]);
+        self.statement_level.push(docvec![
+            arena,
+            "if (!".to_doc(arena),
+            variable.clone(),
+            ".isOk()) ".to_doc(arena),
+            return_error
+        ]);
+        let document = docvec![arena, variable, "[0]".to_doc(arena)];
         self.wrap_return(arena, document)
     }
 
@@ -1169,6 +1271,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
         let statement_level = std::mem::take(&mut self.statement_level);
         let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
+        self.iife_depth += 1;
 
         // Set state for in this iife
         let current_scope = self.current_scope.clone();
@@ -1183,6 +1286,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         self.scope_position = scope_position;
         self.statement_level = statement_level;
         self.in_async_function = in_async_function;
+        self.iife_depth -= 1;
 
         let doc = if is_async {
             self.tracker.promise_layer_used = true;
@@ -1336,7 +1440,14 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         if let TypedExpr::Block { statements, .. } = expression {
             self.statements(arena, statements)
         } else {
-            self.expression(arena, expression)
+            // Statements hoisted out of this expression, such as the check
+            // for a `?`, belong here rather than before the enclosing
+            // statement.
+            let statement_level = std::mem::take(&mut self.statement_level);
+            let document = self.expression(arena, expression);
+            let document = self.add_statement_level(arena, document);
+            self.statement_level = statement_level;
+            document
         }
     }
 
@@ -2245,6 +2356,8 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         let function_position = std::mem::replace(&mut self.function_position, Position::Tail);
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
         let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
+        let iife_depth = std::mem::replace(&mut self.iife_depth, 0);
+        let try_throw_used = std::mem::replace(&mut self.try_throw_used, false);
 
         // And there's a new scope
         let scope = self.current_scope.clone();
@@ -2259,11 +2372,14 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
         // Generate the function body
         let result = self.statements(arena, body);
+        let result = self.catch_try_return(arena, result);
 
         // Reset function name, scope, and tail position tracking
         self.function_position = function_position;
         self.scope_position = scope_position;
         self.in_async_function = in_async_function;
+        self.iife_depth = iife_depth;
+        self.try_throw_used = try_throw_used;
         self.current_scope = scope;
         std::mem::swap(&mut self.current_function, &mut current_function);
 

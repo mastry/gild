@@ -1,0 +1,30 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub fn main(flag, r: Result(Int, Nil)) {\n  case flag {\n    True -> {\n      let x = r?\n      Ok(x)\n    }\n    False -> Ok(0)\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(flag, r: Result(Int, Nil)) {
+  case flag {
+    True -> {
+      let x = r?
+      Ok(x)
+    }
+    False -> Ok(0)
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Ok } from "../gleam.mjs";
+
+export function main(flag, r) {
+  if (flag) {
+    let _try = r;
+    if (!_try.isOk()) return _try;
+    let x = _try[0];
+    return new Ok(x);
+  } else {
+    return new Ok(0);
+  }
+}

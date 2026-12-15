@@ -39,6 +39,7 @@ mod results;
 mod sourcemaps;
 mod strings;
 mod todo;
+mod try_;
 mod tuples;
 mod type_alias;
 mod typescript;
