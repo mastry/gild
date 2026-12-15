@@ -2475,6 +2475,7 @@ fn get_expr_qualified_name(expression: &TypedExpr) -> Option<(&EcoString, &EcoSt
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => None,
     }

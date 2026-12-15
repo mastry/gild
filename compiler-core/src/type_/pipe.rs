@@ -94,6 +94,13 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
 
             self.warn_if_call_first_argument_is_hole(&call);
 
+            // `left |> right?` applies `?` to the result of this step.
+            let (call, try_location) = if let UntypedExpr::Try { location, value } = call {
+                (*value, Some(location))
+            } else {
+                (call, None)
+            };
+
             let (kind, call) = match call {
                 func @ UntypedExpr::Fn { location, kind, .. } => {
                     let (func, arguments, return_type) = self.expr_typer.do_infer_call(
@@ -225,6 +232,11 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
                     PipelineAssignmentKind::FunctionCall,
                     self.infer_apply_pipe(call),
                 ),
+            };
+
+            let call = match try_location {
+                Some(location) => self.expr_typer.check_try(location, call),
+                None => call,
             };
 
             if i + 2 == self.size {

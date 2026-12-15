@@ -325,6 +325,13 @@ pub enum Error {
         target: Target,
     },
 
+    /// Temporary, until `?` gets JavaScript code generation.
+    TryCodegenNotYetSupported {
+        path: Utf8PathBuf,
+        src: EcoString,
+        location: SrcSpan,
+    },
+
     FailedToDownloadPackageVersionFromHex {
         name: String,
         version: String,
@@ -2752,6 +2759,28 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 level: Level::Error,
             }],
 
+            Error::TryCodegenNotYetSupported {
+                path,
+                src,
+                location,
+            } => vec![Diagnostic {
+                title: "`?` not supported yet".into(),
+                text: wrap(
+                    "`?` is type checked, but generating JavaScript for it is not implemented yet.",
+                ),
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }],
+
             Error::JavaScriptPreludeRequired => vec![Diagnostic {
                 title: "JavaScript prelude required".into(),
                 text: "The --javascript-prelude flag must be given when compiling to JavaScript."
@@ -3013,6 +3042,9 @@ not be found in the Hex package repository."
                 invalid_runtime,
             } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
             Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
+            Error::TryCodegenNotYetSupported { path, .. } => {
+                eco_format!("`?` code generation not supported yet: {path}")
+            }
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
                 version,
@@ -5592,23 +5624,92 @@ function isn't async."
         }
         }
 
-        TypeError::TryNotYetSupported { location } => Diagnostic {
-            title: "`?` not supported yet".to_string(),
-            text: wrap(
-                "`?` can be parsed and formatted, but type checking it is not implemented yet.",
-            ),
-            hint: None,
-            level: Level::Error,
-            location: Some(Location {
-                label: Label {
-                    text: None,
-                    span: *location,
-                },
-                path: path.clone(),
-                src: src.clone(),
-                extra_labels: vec![],
-            }),
-        },
+        TypeError::TryNonResult { location, type_ } => {
+            let mut printer = Printer::new(names);
+            let text = format!(
+                "`?` needs a `Result`, but this value's type is:\n\n    {}",
+                printer.print_type(type_)
+            );
+            Diagnostic {
+                title: "Type mismatch".into(),
+                text,
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::TryInNonResultFunction {
+            location,
+            return_type,
+        } => {
+            let mut printer = Printer::new(names);
+            let text = format!(
+                "{}\n\n    {}",
+                wrap(
+                    "`?` returns the error from the enclosing function, so that \
+function must return a `Result`. It returns:"
+                ),
+                printer.print_type(return_type)
+            );
+            Diagnostic {
+                title: "`?` in a function that doesn't return a Result".into(),
+                text,
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::TryErrorTypeMismatch {
+            location,
+            expected,
+            given,
+        } => {
+            let mut printer = Printer::new(names);
+            let text = format!(
+                "{}\n\nThe function's error type:\n\n    {}\n\nThis value's error type:\n\n    {}",
+                wrap(
+                    "The error type of this `Result` doesn't match the error type \
+of the enclosing function."
+                ),
+                printer.print_type(expected),
+                printer.print_type(given)
+            );
+            Diagnostic {
+                title: "Error type mismatch".into(),
+                text,
+                hint: Some(
+                    "Convert the error first, for example with `result.map_error`.".into(),
+                ),
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
 
         TypeError::AsyncExternalFunction { location } => Diagnostic {
             title: "Async external function".to_string(),

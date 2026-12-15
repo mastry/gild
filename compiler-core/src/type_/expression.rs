@@ -300,6 +300,13 @@ pub(crate) struct ExprTyper<'a, 'b> {
     /// Whether `await` is allowed in the function currently being typed.
     pub(crate) await_context: AwaitContext,
 
+    /// The body type of the function currently being typed, which `?`
+    /// requires to be a `Result`. `None` until it is needed in a function
+    /// without a known return type.
+    try_return_type: Option<Arc<Type>>,
+    /// The first `?` in the function currently being typed.
+    first_try_location: Option<SrcSpan>,
+
     // Type hydrator for creating types from annotations
     pub(crate) hydrator: Hydrator,
 
@@ -351,6 +358,8 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             purity,
             current_function_definition: definition,
             await_context: AwaitContext::NotAsync,
+            try_return_type: None,
+            first_try_location: None,
             minimum_required_version: Version::new(0, 1, 0),
             problems,
         }
@@ -486,8 +495,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
             UntypedExpr::Await { location, value } => Ok(self.infer_await(location, *value)),
 
-            // TODO(phase 6b): type check `?`.
-            UntypedExpr::Try { location, .. } => Err(Error::TryNotYetSupported { location }),
+            UntypedExpr::Try { location, value } => Ok(self.infer_try(location, *value)),
 
             UntypedExpr::Fn {
                 location,
@@ -1477,6 +1485,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         };
@@ -3054,6 +3063,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 return Err(Error::RecordUpdateInvalidConstructor {
@@ -3860,6 +3870,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => return Ok(None),
         };
@@ -4406,8 +4417,13 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             None => None,
         };
 
-        let (arguments, body) =
-            self.infer_fn_with_known_types(function_name, arguments, body.to_vec(), return_type)?;
+        let (arguments, body) = self.infer_fn_with_known_types(
+            function_name,
+            arguments,
+            body.to_vec(),
+            return_type,
+            return_annotation.is_some(),
+        )?;
         let body =
             Vec1::try_from_vec(body).expect("body guaranteed to have at least one statement");
         Ok((arguments, body))
@@ -4419,6 +4435,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         arguments: Vec<TypedArg>,
         body: Vec<UntypedStatement>,
         return_type: Option<Arc<Type>>,
+        return_type_is_annotated: bool,
     ) -> Result<(Vec<TypedArg>, Vec<TypedStatement>), Error> {
         // If a function has an empty body then it doesn't have a pure gleam
         // implementation.
@@ -4426,7 +4443,19 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             self.implementations.gleam = false;
         }
 
-        self.in_new_scope(|body_typer| {
+        // `?` in this body returns from this function. With an annotation,
+        // each `?` is checked against it. Without one, the first `?` makes
+        // up a `Result` type that the whole body is checked against at the
+        // end.
+        let try_return_type = if return_type_is_annotated {
+            return_type.clone()
+        } else {
+            None
+        };
+        let outer_try_return_type = std::mem::replace(&mut self.try_return_type, try_return_type);
+        let outer_first_try_location = self.first_try_location.take();
+
+        let result = self.in_new_scope(|body_typer| {
             // Used to track if any argument names are used more than once
             let mut argument_names = HashSet::with_capacity(arguments.len());
 
@@ -4487,6 +4516,17 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             if let Ok(body) = Vec1::try_from_vec(body) {
                 let mut body = body_typer.infer_statements(body);
 
+                if !return_type_is_annotated
+                    && let Some(try_return_type) = body_typer.try_return_type.clone()
+                    && let Some(location) = body_typer.first_try_location
+                {
+                    body_typer.check_body_matches_try(
+                        location,
+                        try_return_type,
+                        body.last().type_(),
+                    );
+                }
+
                 // Check that any return type is accurate.
                 if let Some(return_type) = return_type
                     && let Err(error) = unify(return_type, body.last().type_())
@@ -4518,7 +4558,116 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             } else {
                 Ok((arguments, vec![]))
             }
-        })
+        });
+
+        self.try_return_type = outer_try_return_type;
+        self.first_try_location = outer_first_try_location;
+        result
+    }
+
+    /// In a function without a return annotation, `?` made up the type
+    /// `Result(_, error)` for the body. Report a body that doesn't match it at
+    /// the first `?`.
+    fn check_body_matches_try(
+        &mut self,
+        try_location: SrcSpan,
+        try_return_type: Arc<Type>,
+        body_type: Arc<Type>,
+    ) {
+        let try_error_type = try_return_type
+            .named_type_information()
+            .and_then(|(_, _, mut arguments)| arguments.pop());
+        if unify(try_return_type, body_type.clone()).is_ok() {
+            return;
+        }
+        let body_error_type = if body_type.is_result() {
+            body_type
+                .named_type_information()
+                .and_then(|(_, _, mut arguments)| arguments.pop())
+        } else {
+            None
+        };
+        match (body_error_type, try_error_type) {
+            (Some(expected), Some(given)) => self.problems.error(Error::TryErrorTypeMismatch {
+                location: try_location,
+                expected,
+                given,
+            }),
+            (None, _) | (_, None) => self.problems.error(Error::TryInNonResultFunction {
+                location: try_location,
+                return_type: body_type,
+            }),
+        }
+    }
+
+    fn infer_try(&mut self, location: SrcSpan, value: UntypedExpr) -> TypedExpr {
+        match self.infer_or_error(value) {
+            Ok(value) => self.check_try(location, value),
+            Err(error) => {
+                self.problems.error(error);
+                self.error_expr(location)
+            }
+        }
+    }
+
+    /// `value?` for an already typed `value`.
+    pub(crate) fn check_try(&mut self, location: SrcSpan, value: TypedExpr) -> TypedExpr {
+        let ok_type = self.new_unbound_var();
+        let error_type = self.new_unbound_var();
+        let value_type = value.type_();
+        if unify(
+            result(ok_type.clone(), error_type.clone()),
+            value_type.clone(),
+        )
+        .is_err()
+        {
+            self.problems.error(Error::TryNonResult {
+                location: value.location(),
+                type_: value_type,
+            });
+            return TypedExpr::Try {
+                location,
+                type_: ok_type,
+                value: Box::new(value),
+            };
+        }
+
+        if self.first_try_location.is_none() {
+            self.first_try_location = Some(location);
+        }
+        let return_type = match &self.try_return_type {
+            Some(type_) => type_.clone(),
+            None => {
+                let type_ = self.new_unbound_var();
+                self.try_return_type = Some(type_.clone());
+                type_
+            }
+        };
+        let function_ok_type = self.new_unbound_var();
+        let function_error_type = self.new_unbound_var();
+        if unify(
+            result(function_ok_type, function_error_type.clone()),
+            return_type.clone(),
+        )
+        .is_err()
+        {
+            self.problems.error(Error::TryInNonResultFunction {
+                location,
+                return_type,
+            });
+        } else if unify(function_error_type.clone(), error_type.clone()).is_err() {
+            self.problems.error(Error::TryErrorTypeMismatch {
+                location,
+                expected: function_error_type,
+                given: error_type,
+            });
+        }
+
+        TypedExpr::Try {
+            location,
+            type_: ok_type,
+            value: Box::new(value),
+        }
     }
 
     fn infer_block(&mut self, statements: Vec1<UntypedStatement>, location: SrcSpan) -> TypedExpr {
@@ -4686,6 +4835,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => (),
         }
@@ -5124,6 +5274,7 @@ fn check_subject_for_redundant_match(
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => match subject.record_constructor_arity() {
             // We make sure to not emit warnings if the case is being used like an

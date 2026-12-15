@@ -649,6 +649,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                 typed_arguments.clone(),
                 body,
                 Some(prereg_body_type.clone()),
+                return_annotation.is_some(),
             )?;
             let arguments_types = arguments.iter().map(|a| a.type_.clone()).collect();
             let body_type = body

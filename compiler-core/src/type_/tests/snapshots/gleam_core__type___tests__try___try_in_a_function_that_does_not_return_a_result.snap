@@ -1,0 +1,22 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub fn main(r: Result(Int, Nil)) -> Int {\n  r?\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(r: Result(Int, Nil)) -> Int {
+  r?
+}
+
+
+----- ERROR
+error: `?` in a function that doesn't return a Result
+  ┌─ /src/one/two.gleam:3:3
+  │
+3 │   r?
+  │   ^^
+
+`?` returns the error from the enclosing function, so that function must
+return a `Result`. It returns:
+
+    Int

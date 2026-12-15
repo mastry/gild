@@ -693,6 +693,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
             TypedExpr::Await { value, .. } => self.await_(arena, value),
 
+            // TODO(phase 6c): generate the early return. The build stops with
+            // an error before code generation when a module contains `?`, so
+            // this isn't reached yet.
+            TypedExpr::Try { value, .. } => self.expression(arena, value),
+
             TypedExpr::NegateInt { value, .. } => {
                 self.negate_with(arena, MINUS_SPACE_DOCUMENT, value)
             }
@@ -1128,6 +1133,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => return self.wrap_expression(arena, expression),
         }
@@ -1682,6 +1688,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => (
                 self.wrap_expression(arena, subject),
@@ -1756,6 +1763,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             },
             TypedExpr::NegateBool { value, .. } => self.wrap_expression(arena, value),
             TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::Int { .. }
             | TypedExpr::Float { .. }
             | TypedExpr::String { .. }
@@ -2207,6 +2215,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 let fun = self.not_in_tail_position(None, |this| {
@@ -2647,6 +2656,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -4136,6 +4146,7 @@ impl TypedExpr {
             | TypedExpr::Echo { .. }
             | TypedExpr::Pipeline { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::RecordUpdate { .. } => true,
 
             TypedExpr::Int { .. }
@@ -4208,6 +4219,7 @@ fn expression_requires_semicolon(expression: &TypedExpr) -> bool {
         | TypedExpr::TupleIndex { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::RecordAccess { .. }
         | TypedExpr::PositionalAccess { .. }
         | TypedExpr::ModuleSelect { .. } => true,
@@ -4275,7 +4287,8 @@ impl<'ast> visit::Visit<'ast> for AwaitFinder {
             TypedExpr::Await { .. } => self.found = true,
             // An `await` inside a nested function belongs to that function.
             TypedExpr::Fn { .. } => (),
-            TypedExpr::Int { .. }
+            TypedExpr::Try { .. }
+            | TypedExpr::Int { .. }
             | TypedExpr::Float { .. }
             | TypedExpr::String { .. }
             | TypedExpr::Block { .. }

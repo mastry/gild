@@ -3876,6 +3876,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExtractVariable<'ast> {
             | TypedExpr::RecordUpdate { location, .. }
             | TypedExpr::NegateBool { location, .. }
             | TypedExpr::Await { location, .. }
+            | TypedExpr::Try { location, .. }
             | TypedExpr::NegateInt { location, .. }
             // It generally makes no sense to extract variables, the only
             // exception is for records with no fields (like `True` and
@@ -4225,6 +4226,7 @@ fn can_be_constant(
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => false,
     }
@@ -4436,6 +4438,7 @@ impl<'ast> ast::visit::Visit<'ast> for ExtractConstant<'ast> {
                 | TypedExpr::RecordUpdate { .. }
                 | TypedExpr::NegateBool { .. }
                 | TypedExpr::Await { .. }
+                | TypedExpr::Try { .. }
                 | TypedExpr::NegateInt { .. }
                 | TypedExpr::Invalid { .. } => None,
             };
@@ -6983,6 +6986,7 @@ impl<'ast> ast::visit::Visit<'ast> for GenerateFunction<'ast> {
                 | TypedExpr::RecordUpdate { .. }
                 | TypedExpr::NegateBool { .. }
                 | TypedExpr::Await { .. }
+                | TypedExpr::Try { .. }
                 | TypedExpr::NegateInt { .. }
                 | TypedExpr::Invalid { .. } => {}
             }
@@ -7740,6 +7744,7 @@ impl NameGenerator {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -9285,6 +9290,7 @@ impl<'ast> ast::visit::Visit<'ast> for WrapInBlock<'ast> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 self.selected_expression = Some(assignment.value.location());
@@ -9857,6 +9863,7 @@ impl<'ast> ast::visit::Visit<'ast> for RemoveBlock<'ast> {
                     | TypedExpr::RecordUpdate { .. }
                     | TypedExpr::NegateBool { .. }
                     | TypedExpr::Await { .. }
+                    | TypedExpr::Try { .. }
                     | TypedExpr::NegateInt { .. }
                     | TypedExpr::Invalid { .. } => {
                         self.block_span = Some(*location);
@@ -10411,6 +10418,7 @@ fn single_expression(expression: &TypedExpr) -> Option<&TypedExpr> {
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => Some(expression),
     }
@@ -11793,6 +11801,7 @@ impl<'a> ExtractFunction<'a> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => !completely_within(selected_range, expression_range),
         }

@@ -1930,6 +1930,7 @@ impl CallArg<TypedExpr> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }
@@ -2514,6 +2515,7 @@ fn pattern_and_expression_are_the_same(pattern: &TypedPattern, expression: &Type
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         },

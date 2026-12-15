@@ -930,7 +930,9 @@ impl<'a, 'generator> FunctionGenerator<'a, 'generator> {
             //
             // The Erlang target is disabled, so this can't be reached. It is
             // deleted with the rest of the Erlang code in phase 7.
-            TypedExpr::Await { value, .. } => self.expression(builder, value),
+            TypedExpr::Await { value, .. } | TypedExpr::Try { value, .. } => {
+                self.expression(builder, value)
+            }
 
             TypedExpr::NegateBool {
                 value, location, ..
@@ -1693,6 +1695,7 @@ impl<'a, 'generator> FunctionGenerator<'a, 'generator> {
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
+            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 let case = builder.start_case(*location);
@@ -3589,6 +3592,7 @@ fn how_to_call<'a>(function: &'a TypedExpr) -> FunctionCall<'a> {
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => FunctionCall::DirectCall,
     }
@@ -3772,6 +3776,7 @@ fn produces_literal_string(value: &TypedExpr) -> bool {
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => false,
     }
@@ -3935,6 +3940,7 @@ fn needs_begin_end_wrapping(expression: &TypedExpr) -> bool {
         | TypedExpr::BitArray { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => false,
     }

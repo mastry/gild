@@ -98,6 +98,7 @@ pub fn for_expression(expr: &TypedExpr, module: &Module) -> Option<SignatureHelp
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
         | TypedExpr::Await { .. }
+        | TypedExpr::Try { .. }
         | TypedExpr::NegateInt { .. } => signature_help("fn".into(), fun, arguments, None, module),
     }
 }

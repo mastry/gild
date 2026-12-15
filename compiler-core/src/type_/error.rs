@@ -556,10 +556,25 @@ pub enum Error {
         location: SrcSpan,
     },
 
-    /// `value?` was used, but type checking it isn't implemented yet.
-    /// Temporary: removed when `?` is type checked.
-    TryNotYetSupported {
+    /// `value?` where `value` isn't a `Result`.
+    TryNonResult {
         location: SrcSpan,
+        type_: Arc<Type>,
+    },
+
+    /// `?` in a function whose body doesn't have a `Result` type, so it has
+    /// no way to return the error.
+    TryInNonResultFunction {
+        location: SrcSpan,
+        return_type: Arc<Type>,
+    },
+
+    /// `?` on a `Result` whose error type differs from the enclosing
+    /// function's error type.
+    TryErrorTypeMismatch {
+        location: SrcSpan,
+        expected: Arc<Type>,
+        given: Arc<Type>,
     },
 
     /// When the function to the right hand side of `<-` in a `use` expression
@@ -1526,7 +1541,9 @@ impl Error {
             | Error::AwaitJsPromise { location }
             | Error::AwaitNonPromise { location, .. }
             | Error::AsyncExternalFunction { location }
-            | Error::TryNotYetSupported { location }
+            | Error::TryNonResult { location, .. }
+            | Error::TryInNonResultFunction { location, .. }
+            | Error::TryErrorTypeMismatch { location, .. }
             | Error::UseCallbackIncorrectArity {
                 pattern_location: location,
                 ..

@@ -1,0 +1,31 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub fn main(r: Result(Int, Nil)) {\n  let x = r?\n  Error(\"x\")\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main(r: Result(Int, Nil)) {
+  let x = r?
+  Error("x")
+}
+
+
+----- ERROR
+error: Error type mismatch
+  ┌─ /src/one/two.gleam:3:11
+  │
+3 │   let x = r?
+  │           ^^
+
+The error type of this `Result` doesn't match the error type of the
+enclosing function.
+
+The function's error type:
+
+    String
+
+This value's error type:
+
+    Nil
+
+Hint: Convert the error first, for example with `result.map_error`.
