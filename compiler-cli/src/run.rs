@@ -135,13 +135,7 @@ pub fn setup(
 
     // Get the command to run the project.
     match target {
-        Target::Erlang => match runtime {
-            Some(r) => Err(Error::InvalidRuntime {
-                target: Target::Erlang,
-                invalid_runtime: r,
-            }),
-            _ => run_erlang_command(paths, &root_config.name, &module, arguments),
-        },
+        Target::Erlang => Err(Error::UnsupportedTarget { target }),
         Target::JavaScript => match runtime.unwrap_or(mod_config.javascript.runtime) {
             Runtime::Deno => run_javascript_deno_command(
                 paths,
@@ -158,46 +152,6 @@ pub fn setup(
             }
         },
     }
-}
-
-fn run_erlang_command(
-    paths: &ProjectPaths,
-    package: &str,
-    module: &str,
-    arguments: Vec<String>,
-) -> Result<Command, Error> {
-    let mut args = vec![];
-
-    // Specify locations of Erlang applications
-    let packages = paths.build_directory_for_target(Mode::Dev, Target::Erlang);
-
-    for entry in crate::fs::read_dir(packages)?.filter_map(Result::ok) {
-        args.push("-pa".into());
-        args.push(entry.path().join("ebin").into());
-    }
-
-    // gleam modules are separated by `/`. Erlang modules are separated by `@`.
-    let module = module.replace('/', "@");
-
-    args.push("-eval".into());
-    args.push(format!("{package}@@main:run({module})"));
-
-    // Don't run the Erlang shell
-    args.push("-noshell".into());
-
-    // Tell the BEAM that any following argument are for the program
-    args.push("-extra".into());
-    for argument in arguments.into_iter() {
-        args.push(argument);
-    }
-
-    Ok(Command {
-        program: "erl".to_string(),
-        args,
-        env: vec![],
-        cwd: None,
-        stdio: Stdio::Inherit,
-    })
 }
 
 fn run_javascript_bun_command(

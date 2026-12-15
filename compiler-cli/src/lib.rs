@@ -80,7 +80,6 @@ mod panic;
 mod publish;
 mod remove;
 pub mod run;
-mod shell;
 mod text_layout;
 
 use config::root_config;
@@ -323,9 +322,6 @@ pub enum Command {
     /// Rewrite deprecated Gleam code
     Fix,
 
-    /// Start an Erlang REPL with the Gleam code loaded
-    Shell,
-
     /// Run the project
     ///
     /// This command runs the `main` function from the `<PROJECT_NAME>` module.
@@ -530,10 +526,6 @@ impl Command {
 
             Self::Hex(Hex::Authenticate) => hex::authenticate().map(|()| 0),
             Self::New(options) => new::create(options, COMPILER_VERSION).map(|()| 0),
-            Self::Shell => {
-                let paths = find_project_paths(directory)?;
-                shell::command(&paths).map(|()| 0)
-            }
 
             Self::Run {
                 target,
@@ -647,14 +639,6 @@ impl Command {
             }
 
             Self::LanguageServer => lsp::main().map(|()| 0),
-            Self::Export(ExportTarget::ErlangShipment) => {
-                let paths = find_project_paths(directory)?;
-                export::erlang_shipment(&paths).map(|()| 0)
-            }
-            Self::Export(ExportTarget::Escript) => {
-                let paths = find_project_paths(directory)?;
-                export::escript(&paths).map(|()| 0)
-            }
             Self::Export(ExportTarget::HexTarball) => {
                 let paths = find_project_paths(directory)?;
                 export::hex_tarball(&paths).map(|()| 0)
@@ -696,10 +680,6 @@ fn runtime_doc() -> &'static str {
 
 #[derive(Subcommand, Debug, Clone)]
 pub enum ExportTarget {
-    /// Precompiled Erlang in a single file, suitable for CLIs
-    Escript,
-    /// Precompiled Erlang, suitable for deployment
-    ErlangShipment,
     /// The package bundled into a tarball, suitable for publishing to Hex
     HexTarball,
     /// The JavaScript prelude module

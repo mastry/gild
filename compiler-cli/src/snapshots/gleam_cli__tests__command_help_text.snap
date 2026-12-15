@@ -26,7 +26,6 @@ Commands:
   publish          Publish the project to the Hex package repository
   remove           Remove project dependencies
   run              Run the project
-  shell            Start an Erlang REPL with the Gleam code loaded
   test             Run the project tests
   update           Update dependency packages to their latest versions
 
@@ -330,17 +329,6 @@ Options:
           Print help
 
 
-=== Subcommand shell ===
-
-Start an Erlang REPL with the Gleam code loaded
-
-Usage: shell
-
-Options:
-  -h, --help
-          Print help
-
-
 === Subcommand run ===
 
 Run the project
@@ -567,8 +555,6 @@ Export something useful from the Gleam project
 Usage: export <COMMAND>
 
 Commands:
-  escript              Precompiled Erlang in a single file, suitable for CLIs
-  erlang-shipment      Precompiled Erlang, suitable for deployment
   hex-tarball          The package bundled into a tarball, suitable for publishing to Hex
   javascript-prelude   The JavaScript prelude module
   typescript-prelude   The TypeScript prelude module

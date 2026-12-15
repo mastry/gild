@@ -522,27 +522,6 @@ pub fn priv_directory_files(dir: &Utf8Path) -> impl Iterator<Item = Utf8PathBuf>
         .map(|path| Utf8PathBuf::from_path_buf(path).expect("Non Utf-8 Path"))
 }
 
-/// Walks through all `.erl` and `.hrl` files in the directory, even if ignored.
-pub fn erlang_files(dir: &Utf8Path) -> impl Iterator<Item = Utf8PathBuf> + '_ {
-    ignore::WalkBuilder::new(dir)
-        .follow_links(true)
-        .standard_filters(false)
-        .build()
-        .filter_map(Result::ok)
-        .filter(|entry| {
-            entry
-                .file_type()
-                .map(|type_| type_.is_file())
-                .unwrap_or(false)
-        })
-        .map(ignore::DirEntry::into_path)
-        .map(|path| Utf8PathBuf::from_path_buf(path).expect("Non Utf-8 Path"))
-        .filter(|path| {
-            let extension = path.extension().unwrap_or_default();
-            extension == "erl" || extension == "hrl"
-        })
-}
-
 pub fn create_tar_archive(outputs: Vec<OutputFile>) -> Result<Vec<u8>, Error> {
     tracing::debug!("creating_tar_archive");
 
@@ -913,56 +892,5 @@ pub fn get_git_repository_root(mut path: Utf8PathBuf) -> Option<Utf8PathBuf> {
             let path = path.parent()?;
             path.into()
         }
-    }
-}
-
-#[derive(Debug)]
-pub struct ZipArchive<W: Write + io::Seek> {
-    zip: zip::ZipWriter<W>,
-}
-
-impl<W: Write + io::Seek> ZipArchive<W> {
-    pub fn new(writer: W) -> Self {
-        Self {
-            zip: zip::ZipWriter::new(writer),
-        }
-    }
-
-    pub fn finish(self) -> Result<W> {
-        self.zip
-            .finish()
-            .map_err(|error| Error::ZipFinish(error.to_string()))
-    }
-
-    pub fn add_file_from_disc(
-        &mut self,
-        disc_path: impl AsRef<Utf8Path>,
-        zip_path: impl Into<String>,
-    ) -> Result<()> {
-        let disc_path = disc_path.as_ref();
-        let zip_path = zip_path.into();
-        self.zip
-            .start_file(zip_path.clone(), self.options())
-            .map_err(|error| Error::ZipAdd {
-                path: zip_path,
-                error: error.to_string(),
-            })?;
-        let mut file = File::open(disc_path).map_err(|error| Error::FileIo {
-            kind: FileKind::File,
-            action: FileIoAction::Open,
-            path: disc_path.to_path_buf(),
-            cause: FileIoCause::std_io(error),
-        })?;
-        let _: u64 = io::copy(&mut file, &mut self.zip).map_err(|error| Error::FileIo {
-            kind: FileKind::File,
-            action: FileIoAction::Copy(None),
-            path: disc_path.to_path_buf(),
-            cause: FileIoCause::std_io(error),
-        })?;
-        Ok(())
-    }
-
-    fn options(&self) -> zip::write::FileOptions<'static, 'static, ()> {
-        zip::write::SimpleFileOptions::default()
     }
 }

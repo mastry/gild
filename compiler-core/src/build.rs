@@ -315,25 +315,6 @@ impl<'a> DocumentableDefinition<'a> {
 }
 
 impl Module {
-    pub fn erlang_name(&self) -> EcoString {
-        module_erlang_name(&self.name)
-    }
-
-    /// This is where the compiled binary `.abstr` file can be found.
-    pub fn compiled_erlang_path(&self) -> Utf8PathBuf {
-        let mut path = Utf8PathBuf::from(&module_erlang_name(&self.name));
-        assert!(path.set_extension("abstr"), "Couldn't set file extension");
-        path
-    }
-
-    /// If compiling to textual Erlang files, this is where the compiled `.erl`
-    /// file can be found.
-    pub fn compiled_textual_erlang_path(&self) -> Utf8PathBuf {
-        let mut path = Utf8PathBuf::from(&module_erlang_name(&self.name));
-        assert!(path.set_extension("erl"), "Couldn't set file extension");
-        path
-    }
-
     pub fn find_node(&self, byte_index: u32) -> Option<Located<'_>> {
         self.ast.find_node(byte_index)
     }
@@ -411,10 +392,6 @@ impl Module {
             }
         }
     }
-}
-
-pub fn module_erlang_name(gleam_name: &EcoString) -> EcoString {
-    gleam_name.replace("/", "@")
 }
 
 #[derive(Debug, Clone, PartialEq)]

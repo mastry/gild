@@ -17,7 +17,7 @@ pub use self::constant::{Constant, TypedConstant, UntypedConstant};
 use crate::analyse::Inferred;
 use crate::ast::typed::pairwise_all;
 use crate::bit_array;
-use crate::build::{ExpressionPosition, Located, Target, module_erlang_name};
+use crate::build::{ExpressionPosition, Located, Target};
 use crate::exhaustiveness::CompiledCase;
 use crate::parse::{LiteralFloatValue, SpannedString};
 use crate::reference::LabelSyntax;
@@ -67,12 +67,6 @@ pub struct Module<Info, Definitions> {
     /// The source byte locations of definition that are unused.
     /// This is used in code generation to know when definitions can be safely omitted.
     pub unused_definition_positions: HashSet<u32>,
-}
-
-impl<Info, Definitions> Module<Info, Definitions> {
-    pub fn erlang_name(&self) -> EcoString {
-        module_erlang_name(&self.name)
-    }
 }
 
 impl TypedModule {

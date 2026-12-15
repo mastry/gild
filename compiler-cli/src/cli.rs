@@ -138,10 +138,6 @@ fn print_compiling(text: &str) {
     print_colourful_prefix("Compiling", text);
 }
 
-pub(crate) fn print_exported(text: &str) {
-    print_colourful_prefix("Exported", text);
-}
-
 pub(crate) fn print_checking(text: &str) {
     print_colourful_prefix("Checking", text);
 }

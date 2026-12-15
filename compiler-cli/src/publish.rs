@@ -8,7 +8,7 @@ use gleam_core::{
     Error, Result,
     analyse::TargetSupport,
     ast::{CallArg, Statement, TypedExpr, TypedFunction},
-    build::{Codegen, Compile, Mode, Options, Package, Target},
+    build::{Codegen, Compile, Mode, Options, Package},
     config::{GleamVersion, PackageConfig, SpdxLicense},
     dependency::PackageFetcher as _,
     docs::{Dependency, DependencyKind, DocContext},
@@ -16,7 +16,7 @@ use gleam_core::{
     hex,
     io::HttpClient as _,
     manifest::ManifestPackageSource,
-    paths::{self, ProjectPaths},
+    paths::ProjectPaths,
     requirement::Requirement,
     type_::ModuleInterface,
     version_bump::{VersionBump, VersionChanges, detect_changes, show_diffs},
@@ -49,7 +49,6 @@ pub fn command(paths: &ProjectPaths, replace: bool, i_am_sure: bool) -> Result<(
         cached_modules,
         data: package_tarball,
         src_files_added,
-        generated_files_added,
         dependencies,
     } = do_build_hex_tarball(paths, &mut config)?;
 
@@ -77,12 +76,6 @@ pub fn command(paths: &ProjectPaths, replace: bool, i_am_sure: bool) -> Result<(
     }
 
     // Ask user if this is correct
-    if !generated_files_added.is_empty() {
-        println!("\nGenerated files:");
-        for file in generated_files_added.iter().sorted() {
-            println!("  - {}", file.0);
-        }
-    }
     println!("\nSource files:");
     for file in src_files_added.iter().sorted() {
         println!("  - {file}");
@@ -532,7 +525,6 @@ struct Tarball {
     cached_modules: imbl::HashMap<EcoString, ModuleInterface>,
     data: Vec<u8>,
     src_files_added: Vec<Utf8PathBuf>,
-    generated_files_added: Vec<(Utf8PathBuf, String)>,
     dependencies: HashMap<EcoString, Dependency>,
 }
 
@@ -679,19 +671,10 @@ fn do_build_hex_tarball(paths: &ProjectPaths, config: &mut PackageConfig) -> Res
     // context: https://discord.com/channels/768594524158427167/768594524158427170/1227250677734969386
 
     // Collect all the files we want to include in the tarball
-    let generated_files = match target {
-        Target::Erlang => generated_erlang_files(paths, &built.root_package)?,
-        Target::JavaScript => vec![],
-    };
     let src_files = project_files(Utf8Path::new(""))?;
-    let contents_tar_gz = contents_tarball(paths, &src_files, &generated_files)?;
+    let contents_tar_gz = contents_tarball(paths, &src_files)?;
     let version = "3";
-    let metadata = metadata_config(
-        &built.root_package.config,
-        &hex_to_otp_app,
-        &src_files,
-        &generated_files,
-    )?;
+    let metadata = metadata_config(&built.root_package.config, &hex_to_otp_app, &src_files)?;
 
     // Calculate checksum
     let mut hasher = sha2::Sha256::new();
@@ -717,7 +700,6 @@ fn do_build_hex_tarball(paths: &ProjectPaths, config: &mut PackageConfig) -> Res
         cached_modules: built.module_interfaces,
         data: tarball,
         src_files_added: src_files,
-        generated_files_added: generated_files,
         dependencies,
     })
 }
@@ -739,7 +721,6 @@ fn metadata_config<'a>(
     config: &'a PackageConfig,
     hex_to_otp_app: &'a HashMap<EcoString, EcoString>,
     source_files: &[Utf8PathBuf],
-    generated_files: &[(Utf8PathBuf, String)],
 ) -> Result<String> {
     let repo_url = http::Uri::try_from(
         config
@@ -771,7 +752,6 @@ fn metadata_config<'a>(
         version: &config.version,
         description: &config.description,
         source_files,
-        generated_files,
         licenses: &config.licences,
         links: config
             .links
@@ -787,20 +767,13 @@ fn metadata_config<'a>(
     Ok(metadata)
 }
 
-fn contents_tarball(
-    paths: &ProjectPaths,
-    files: &[Utf8PathBuf],
-    data_files: &[(Utf8PathBuf, String)],
-) -> Result<Vec<u8>, Error> {
+fn contents_tarball(paths: &ProjectPaths, files: &[Utf8PathBuf]) -> Result<Vec<u8>, Error> {
     let mut contents_tar_gz = Vec::new();
     {
         let mut tarball =
             tar::Builder::new(GzEncoder::new(&mut contents_tar_gz, Compression::default()));
         for path in files {
             add_to_tar_from_file_system(&mut tarball, paths, path)?;
-        }
-        for (path, contents) in data_files {
-            add_to_tar_from_memory(&mut tarball, path, contents.as_bytes())?;
         }
         tarball.finish().map_err(Error::finish_tar)?;
     }
@@ -835,48 +808,6 @@ fn project_files(base_path: &Utf8Path) -> Result<Vec<Utf8PathBuf>> {
     add("NOTICE");
     add("NOTICE.md");
     add("NOTICE.txt");
-    Ok(files)
-}
-
-// TODO: test
-fn generated_erlang_files(
-    paths: &ProjectPaths,
-    package: &Package,
-) -> Result<Vec<(Utf8PathBuf, String)>> {
-    let mut files = vec![];
-
-    let dir = paths.build_directory_for_package(Mode::Prod, Target::Erlang, &package.config.name);
-    let ebin = dir.join("ebin");
-    let build = dir.join(paths::ARTEFACT_DIRECTORY_NAME);
-    let include = dir.join("include");
-
-    let tar_src = Utf8Path::new("src");
-    let tar_include = Utf8Path::new("include");
-
-    // Erlang modules
-    for module in &package.modules {
-        // Do not publish test/ and dev/ code
-        if !module.origin.is_src() {
-            continue;
-        }
-
-        let name = module.compiled_textual_erlang_path();
-        files.push((tar_src.join(&name), fs::read(build.join(name))?));
-    }
-
-    // Erlang headers
-    if include.is_dir() {
-        for file in fs::erlang_files(&include) {
-            let name = file.file_name().expect("generated_files include file name");
-            files.push((tar_include.join(name), fs::read(file)?));
-        }
-    }
-
-    // src/package.app.src file
-    let app = format!("{}.app", package.config.name);
-    let appsrc = format!("{}.src", app);
-    files.push((tar_src.join(appsrc), fs::read(ebin.join(app))?));
-
     Ok(files)
 }
 
@@ -987,7 +918,6 @@ pub struct ReleaseMetadata<'a> {
     version: &'a Version,
     description: &'a str,
     source_files: &'a [Utf8PathBuf],
-    generated_files: &'a [(Utf8PathBuf, String)],
     licenses: &'a Vec<SpdxLicense>,
     links: Vec<(&'a str, http::Uri)>,
     requirements: Vec<ReleaseRequirement<'a>>,
@@ -1032,13 +962,7 @@ impl ReleaseMetadata<'_> {
             name = self.name,
             version = self.version,
             description = self.description,
-            files = self
-                .source_files
-                .iter()
-                .chain(self.generated_files.iter().map(|(p, _)| p))
-                .map(file)
-                .sorted()
-                .join(","),
+            files = self.source_files.iter().map(file).sorted().join(","),
             links = self.links.iter().map(link).join(","),
             licenses = self.licenses.iter().map(|l| quotes(l.as_ref())).join(", "),
             build_tools = self.build_tools.iter().map(|l| quotes(l)).join(", "),
@@ -1101,11 +1025,6 @@ fn release_metadata_as_erlang() {
             src.join("thingy.gleam"),
             src.join("whatever.gleam"),
         ],
-        generated_files: &[
-            (src.join("myapp.app"), "".into()),
-            (src.join("thingy.erl"), "".into()),
-            (src.join("whatever.erl"), "".into()),
-        ],
         licenses: &licences,
         links: vec![("homepage", homepage), ("github", github)],
         requirements: vec![
@@ -1159,10 +1078,7 @@ fn release_metadata_as_erlang() {
 ]}.
 {<<"files">>, [
   <<"gleam.toml"/utf8>>,
-  <<"src/myapp.app"/utf8>>,
-  <<"src/thingy.erl"/utf8>>,
   <<"src/thingy.gleam"/utf8>>,
-  <<"src/whatever.erl"/utf8>>,
   <<"src/whatever.gleam"/utf8>>
 ]}.
 "#
@@ -1189,7 +1105,7 @@ fn prevent_publish_local_dependency() {
         ..PackageConfig::default()
     };
     assert_eq!(
-        metadata_config(&config, &HashMap::new(), &[], &[]),
+        metadata_config(&config, &HashMap::new(), &[]),
         Err(Error::PublishNonHexDependencies {
             package: "provided".into()
         })
@@ -1202,7 +1118,7 @@ fn prevent_publish_local_dependency_error_message() {
         dependencies: [("provided".into(), Requirement::path("./path/to/package"))].into(),
         ..PackageConfig::default()
     };
-    let result = metadata_config(&config, &HashMap::new(), &[], &[]);
+    let result = metadata_config(&config, &HashMap::new(), &[]);
     insta::assert_snapshot!(
         insta::internals::AutoName,
         result.unwrap_err().pretty_string()
@@ -1220,7 +1136,7 @@ fn prevent_publish_git_dependency() {
         ..PackageConfig::default()
     };
     assert_eq!(
-        metadata_config(&config, &HashMap::new(), &[], &[]),
+        metadata_config(&config, &HashMap::new(), &[]),
         Err(Error::PublishNonHexDependencies {
             package: "provided".into()
         })
@@ -1237,7 +1153,7 @@ fn prevent_publish_git_dependency_error_message() {
         .into(),
         ..PackageConfig::default()
     };
-    let result = metadata_config(&config, &HashMap::new(), &[], &[]);
+    let result = metadata_config(&config, &HashMap::new(), &[]);
     insta::assert_snapshot!(
         insta::internals::AutoName,
         result.unwrap_err().pretty_string()

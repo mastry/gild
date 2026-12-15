@@ -216,13 +216,6 @@ pub enum Error {
 
     TarFinish(String),
 
-    ZipAdd {
-        path: String,
-        error: String,
-    },
-
-    ZipFinish(String),
-
     Gzip(String),
 
     ShellProgramNotFound {
@@ -1893,41 +1886,6 @@ This was error from the tar library:
                 }]
             }
 
-            Error::ZipAdd { path, error: err } => {
-                let text = wrap_format!(
-                    "There was a problem when attempting to add the file {path} \
-to a zip archive.
-
-This was error from the zip library:
-
-    {err}"
-                );
-                vec![Diagnostic {
-                    title: "Failure creating zip archive".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
-            Error::ZipFinish(detail) => {
-                let text = format!(
-                    "There was a problem when creating a zip archive.
-
-This was error from the zip library:
-
-    {detail}"
-                );
-                vec![Diagnostic {
-                    title: "Failure creating zip archive".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
             Error::Hex(detail) => {
                 let text = format!(
                     "There was a problem when using the Hex API.
@@ -2919,8 +2877,6 @@ not be found in the Hex package repository."
             Error::ExpandTar { error } => EcoString::from(error.to_string()),
             Error::AddTar { err, .. } => EcoString::from(err.to_string()),
             Error::TarFinish(error) => EcoString::from(error.to_string()),
-            Error::ZipAdd { error, .. } => EcoString::from(error.to_string()),
-            Error::ZipFinish(error) => EcoString::from(error.to_string()),
             Error::Gzip(error) => EcoString::from(error.to_string()),
             Error::ShellProgramNotFound { program, .. } => {
                 eco_format!("shell program `{program}` not found")
