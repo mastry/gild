@@ -404,9 +404,17 @@ jobs:
         run: make clean nodejs
         working-directory: ./test/language
 
-      - name: stdlib
+      - name: stdlib gleam_stdlib
         run: gleam test
-        working-directory: ./stdlib
+        working-directory: ./stdlib/gleam_stdlib
+
+      - name: stdlib gleam_javascript
+        run: gleam test
+        working-directory: ./stdlib/gleam_javascript
+
+      - name: stdlib rscript_stdlib
+        run: gleam test
+        working-directory: ./stdlib/rscript_stdlib
 
       - name: test/language JavaScript with Deno
         run: make clean deno

@@ -1,0 +1,14 @@
+name = "gleam_javascript"
+version = "1.0.1"
+licences = ["Apache-2.0"]
+description = "Work with JavaScript types and values in Gleam, including promises!"
+target = "javascript"
+
+[javascript]
+typescript_declarations = true
+
+[dependencies]
+gleam_stdlib = ">= 0.19.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = ">= 1.0.0"

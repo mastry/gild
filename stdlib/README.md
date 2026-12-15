@@ -1,0 +1,24 @@
+# stdlib
+
+Packages bundled with the compiler.
+
+| Package            | Upstream                                   | Version | Commit    |
+| ------------------ | ------------------------------------------ | ------- | --------- |
+| `gleam_stdlib`     | https://github.com/gleam-lang/stdlib       | 1.3.2   | `38bd7a1` |
+| `gleam_javascript` | https://github.com/gleam-lang/javascript   | 1.0.1   | `b51b436` |
+| `rscript_stdlib`   | (this repository)                          | 0.1.0   |           |
+
+The upstream packages are Apache-2.0 licensed; their licence files are kept.
+
+Changes from upstream:
+
+- `.erl` files removed.
+- `@external(erlang, ...)` annotations and `@target(erlang)` items removed;
+  `@target(javascript)` annotations dropped.
+- Gleam bodies of functions that have a JavaScript external removed, since
+  they are only used on Erlang. Private items left unused by this were deleted.
+- `gleam.toml`: `gleam` version constraint, repository and links removed;
+  `target = "javascript"` added.
+- `gleam_stdlib/test/gleeunit.gleam` reduced to the JavaScript runner.
+
+Run each package's tests with `gleam test` in its directory.
