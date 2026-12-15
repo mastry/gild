@@ -340,6 +340,10 @@ pub enum Error {
         source_2: String,
     },
 
+    UnknownBundledPackage {
+        package: EcoString,
+    },
+
     GitDependencyPathNotFound {
         package: String,
         path: String,
@@ -2445,6 +2449,23 @@ manifest.toml and a version range specified in gleam.toml:
                 }]
             }
 
+            Error::UnknownBundledPackage { package } => {
+                let text = wrap_format!(
+                    "The manifest says the package `{package}` is bundled with the \
+compiler, but this version of the compiler doesn't bundle it.",
+                );
+                vec![Diagnostic {
+                    title: "Unknown bundled package".into(),
+                    text,
+                    hint: Some(
+                        "Delete `manifest.toml` and build again to resolve the dependencies again."
+                            .into(),
+                    ),
+                    location: None,
+                    level: Level::Error,
+                }]
+            }
+
             Error::ProvidedDependencyConflict {
                 package,
                 source_1,
@@ -2871,6 +2892,9 @@ not be found in the Hex package repository."
                 found,
             } => {
                 eco_format!("Expected package {expected} at path {path} but found {found} instead")
+            }
+            Error::UnknownBundledPackage { package } => {
+                eco_format!("The package {package} is not bundled with this compiler")
             }
             Error::ProvidedDependencyConflict {
                 package,

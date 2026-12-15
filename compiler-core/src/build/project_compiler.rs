@@ -358,10 +358,10 @@ where
             ManifestPackageSource::Local { path } => path.clone(),
 
             // Hex and Git packages are downloaded into the project's build
-            // directory.
-            ManifestPackageSource::Git { .. } | ManifestPackageSource::Hex { .. } => {
-                self.paths.build_packages_package(&package.name)
-            }
+            // directory, and bundled packages are written there.
+            ManifestPackageSource::Git { .. }
+            | ManifestPackageSource::Hex { .. }
+            | ManifestPackageSource::Bundled => self.paths.build_packages_package(&package.name),
         };
         let config_path = package_root.join("gleam.toml");
         let config = PackageConfig::read(config_path, &self.io)?;

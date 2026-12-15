@@ -107,6 +107,9 @@ impl Manifest {
                         &make_relative(root_path, path).as_str().replace('\\', "/"),
                     );
                 }
+                ManifestPackageSource::Bundled => {
+                    buffer.push_str(r#", source = "bundled""#);
+                }
             }
 
             buffer.push_str(" },\n");
@@ -217,6 +220,11 @@ impl ManifestPackage {
     }
 
     #[inline]
+    pub fn is_bundled(&self) -> bool {
+        matches!(self.source, ManifestPackageSource::Bundled)
+    }
+
+    #[inline]
     pub fn is_git(&self) -> bool {
         matches!(self.source, ManifestPackageSource::Git { .. })
     }
@@ -256,6 +264,9 @@ pub enum ManifestPackageSource {
     },
     #[serde(rename = "local")]
     Local { path: Utf8PathBuf }, // should be the canonical path
+    /// Bundled with the compiler and written to the build directory.
+    #[serde(rename = "bundled")]
+    Bundled,
 }
 
 impl ManifestPackageSource {
@@ -264,6 +275,7 @@ impl ManifestPackageSource {
             ManifestPackageSource::Hex { .. } => ManifestPackageSourceKind::Hex,
             ManifestPackageSource::Git { .. } => ManifestPackageSourceKind::Git,
             ManifestPackageSource::Local { .. } => ManifestPackageSourceKind::Local,
+            ManifestPackageSource::Bundled => ManifestPackageSourceKind::Bundled,
         }
     }
 }
@@ -273,6 +285,7 @@ pub enum ManifestPackageSourceKind {
     Hex,
     Git,
     Local,
+    Bundled,
 }
 
 fn sorted_vec<S, T>(value: &[T], serializer: S) -> Result<S::Ok, S::Error>
@@ -744,7 +757,8 @@ impl PackageChanges {
                     (
                         ManifestPackageSource::Hex { .. }
                         | ManifestPackageSource::Local { .. }
-                        | ManifestPackageSource::Git { .. },
+                        | ManifestPackageSource::Git { .. }
+                        | ManifestPackageSource::Bundled,
                         _,
                     ) => {}
                 },
@@ -857,6 +871,25 @@ mod manifest_update_tests {
             changes.removed,
             vec![EcoString::from("removed1"), EcoString::from("removed2")]
         );
+    }
+
+    #[test]
+    fn bundled_source_round_trips() {
+        let manifest = Manifest {
+            requirements: HashMap::new(),
+            packages: vec![ManifestPackage {
+                name: "gleam_stdlib".into(),
+                version: Version::new(1, 3, 2),
+                build_tools: vec!["gleam".into()],
+                otp_app: None,
+                requirements: vec![],
+                source: ManifestPackageSource::Bundled,
+            }],
+        };
+        let toml = manifest.to_toml("/home".into());
+        assert!(toml.contains(r#"source = "bundled" }"#), "{toml}");
+        let parsed: Manifest = toml::from_str(&toml).unwrap();
+        assert_eq!(parsed, manifest);
     }
 
     #[test]

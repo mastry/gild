@@ -395,7 +395,9 @@ impl Downloader {
 fn hex_outer_checksum(package: &ManifestPackage) -> &Base16Checksum {
     match &package.source {
         ManifestPackageSource::Hex { outer_checksum } => outer_checksum,
-        ManifestPackageSource::Git { .. } | ManifestPackageSource::Local { .. } => {
+        ManifestPackageSource::Git { .. }
+        | ManifestPackageSource::Local { .. }
+        | ManifestPackageSource::Bundled => {
             panic!("Attempt to download non-hex package from hex")
         }
     }

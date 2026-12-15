@@ -43,7 +43,7 @@ mod tests;
 use crate::{
     TreeOptions,
     build_lock::{BuildLock, Guard},
-    cli,
+    bundled, cli,
     fs::{self, ProjectIO},
     http::HttpClient,
     text_layout::space_table,
@@ -662,6 +662,8 @@ impl LocalPackages {
             .filter(|p| p.name != root)
             // We don't need to download local packages because we use the linked source directly
             .filter(|p| !p.is_local())
+            // Bundled packages are written by `bundled::write_packages` instead
+            .filter(|p| !p.is_bundled())
             // We don't need to download packages which we already have on disc. For
             // git packages this means the same commit and path.
             .filter(|p| !self.has_fresh(p))
@@ -674,7 +676,9 @@ impl LocalPackages {
                 Some(state) => &state.commit == commit && &state.path == path,
                 None => false,
             },
-            ManifestPackageSource::Hex { .. } | ManifestPackageSource::Local { .. } => {
+            ManifestPackageSource::Hex { .. }
+            | ManifestPackageSource::Local { .. }
+            | ManifestPackageSource::Bundled => {
                 self.packages.get(package.name.as_str()) == Some(&package.version)
             }
         }
@@ -720,7 +724,9 @@ impl LocalPackages {
                         path: path.clone(),
                     },
                 )),
-                ManifestPackageSource::Hex { .. } | ManifestPackageSource::Local { .. } => None,
+                ManifestPackageSource::Hex { .. }
+                | ManifestPackageSource::Local { .. }
+                | ManifestPackageSource::Bundled => None,
             })
             .collect();
 
@@ -887,6 +893,7 @@ enum ProvidedPackageSource {
     Local {
         path: Utf8PathBuf,
     },
+    Bundled,
 }
 
 impl ProvidedPackage {
@@ -944,6 +951,7 @@ impl ProvidedPackageSource {
                 path: path.clone(),
             },
             Self::Local { path } => ManifestPackageSource::Local { path: path.clone() },
+            Self::Bundled => ManifestPackageSource::Bundled,
         }
     }
 
@@ -958,6 +966,7 @@ impl ProvidedPackageSource {
             Self::Local { path } => {
                 format!(r#"{{ path: "{path}" }}"#)
             }
+            Self::Bundled => "the copy bundled with the compiler".into(),
         }
     }
 }
@@ -982,9 +991,11 @@ impl PartialEq for ProvidedPackageSource {
                 },
             ) => own_repo == other_repo && own_commit == other_commit && own_path == other_path,
 
-            (Self::Git { .. }, Self::Local { .. }) | (Self::Local { .. }, Self::Git { .. }) => {
-                false
-            }
+            (Self::Bundled, Self::Bundled) => true,
+
+            (Self::Git { .. } | Self::Bundled, Self::Local { .. })
+            | (Self::Local { .. } | Self::Bundled, Self::Git { .. })
+            | (Self::Git { .. } | Self::Local { .. }, Self::Bundled) => false,
         }
     }
 }
@@ -1577,6 +1588,8 @@ fn provide_package(
                     )?
                 }
             },
+            // A git requirement on a bundled package uses the bundled copy.
+            Requirement::Git { .. } if bundled::is_bundled(&name) => any_version(),
             Requirement::Git { git, ref_, path } => provide_git_package(
                 name.clone(),
                 &git,
@@ -1603,6 +1616,80 @@ fn provide_package(
     );
     // Return the version
     Ok(version)
+}
+
+/// A version range every version satisfies.
+pub(crate) fn any_version() -> hexpm::version::Range {
+    hexpm::version::Range::new(">= 0.0.0".into()).expect(">= 0.0.0 is a valid range")
+}
+
+/// Add every bundled package to `provided`, except the root package and any
+/// package already provided by a path dependency. Returns the names added.
+fn provide_bundled_packages(
+    root_name: &str,
+    provided: &mut HashMap<EcoString, ProvidedPackage>,
+) -> Result<HashSet<EcoString>> {
+    let mut added = HashSet::new();
+    for package in bundled::PACKAGES {
+        if package.name == root_name || provided.contains_key(package.name) {
+            continue;
+        }
+        let config = package.config()?;
+        let requirements = config
+            .dependencies
+            .into_iter()
+            .map(|(name, requirement)| {
+                let range = match requirement {
+                    Requirement::Hex { version } if !bundled::is_bundled(&name) => version,
+                    Requirement::Hex { .. }
+                    | Requirement::Path { .. }
+                    | Requirement::Git { .. } => any_version(),
+                };
+                (name, range)
+            })
+            .collect();
+        let _ = provided.insert(
+            package.name(),
+            ProvidedPackage {
+                version: config.version,
+                source: ProvidedPackageSource::Bundled,
+                requirements,
+            },
+        );
+        let _ = added.insert(package.name());
+    }
+    Ok(added)
+}
+
+/// Wraps a package fetcher so that any requirement on a bundled package is
+/// satisfied by whatever version is bundled.
+struct BundledAwareFetcher<'a, P> {
+    inner: &'a P,
+    bundled: &'a HashSet<EcoString>,
+}
+
+impl<P: dependency::PackageFetcher> dependency::PackageFetcher for BundledAwareFetcher<'_, P> {
+    fn get_package(&self, package: &str) -> Result<Rc<hexpm::Package>, Error> {
+        let fetched = self.inner.get_package(package)?;
+        let needs_rewrite = fetched.releases.iter().any(|release| {
+            release
+                .requirements
+                .keys()
+                .any(|name| self.bundled.contains(name.as_str()))
+        });
+        if !needs_rewrite {
+            return Ok(fetched);
+        }
+        let mut package = (*fetched).clone();
+        for release in &mut package.releases {
+            for (name, dependency) in &mut release.requirements {
+                if self.bundled.contains(name.as_str()) {
+                    dependency.requirement = any_version();
+                }
+            }
+        }
+        Ok(Rc::new(package))
+    }
 }
 
 /// Unlocks specified packages and their unique dependencies.

@@ -49,9 +49,9 @@ fn package_root(package: &ManifestPackage, project_paths: &ProjectPaths) -> Utf8
     match &package.source {
         ManifestPackageSource::Local { path } => project_paths.root().join(path),
 
-        ManifestPackageSource::Hex { .. } | ManifestPackageSource::Git { .. } => {
-            project_paths.build_packages_package(&package.name)
-        }
+        ManifestPackageSource::Hex { .. }
+        | ManifestPackageSource::Git { .. }
+        | ManifestPackageSource::Bundled => project_paths.build_packages_package(&package.name),
     }
 }
 

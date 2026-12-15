@@ -164,7 +164,8 @@ where
                 }
 
                 gleam_core::manifest::ManifestPackageSource::Git { .. }
-                | gleam_core::manifest::ManifestPackageSource::Local { .. } => None,
+                | gleam_core::manifest::ManifestPackageSource::Local { .. }
+                | gleam_core::manifest::ManifestPackageSource::Bundled => None,
             })
             .collect();
 

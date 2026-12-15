@@ -24,11 +24,38 @@ use crate::{
 };
 
 use super::{
-    CheckMajorVersions, LocalPackages, UseManifest, add_missing_packages, hex_downloader,
-    is_same_requirements, path_dependency_configs_unchanged, provide_git_package,
-    provide_local_package, read_manifest_from_disc, remove_extra_packages, unlock_packages,
-    verified_releases,
+    BundledAwareFetcher, CheckMajorVersions, LocalPackages, UseManifest, add_missing_packages,
+    any_version, hex_downloader, is_same_requirements, path_dependency_configs_unchanged,
+    provide_bundled_packages, provide_git_package, provide_local_package, read_manifest_from_disc,
+    remove_extra_packages, unlock_packages, verified_releases,
 };
+
+/// Whether the manifest's bundled packages are the ones this compiler bundles.
+/// It is not if it locks a bundled package's name to some other source (a
+/// manifest from before the package was bundled), if a bundled version has
+/// changed, or if it lists a bundled package this compiler doesn't have. A
+/// package provided by a path dependency is left alone.
+fn bundled_packages_unchanged(manifest: &Manifest, root_name: &str) -> Result<bool> {
+    for package in &manifest.packages {
+        if package.name == root_name {
+            continue;
+        }
+        match (&package.source, crate::bundled::get(&package.name)) {
+            (ManifestPackageSource::Local { .. }, _) => (),
+            (ManifestPackageSource::Bundled, Some(bundled)) => {
+                if bundled.config()?.version != package.version {
+                    return Ok(false);
+                }
+            }
+            (ManifestPackageSource::Bundled, None)
+            | (ManifestPackageSource::Hex { .. } | ManifestPackageSource::Git { .. }, Some(_)) => {
+                return Ok(false);
+            }
+            (ManifestPackageSource::Hex { .. } | ManifestPackageSource::Git { .. }, None) => (),
+        }
+    }
+    Ok(true)
+}
 
 /// Verifies that all specified packages exist in the manifest.
 pub fn ensure_packages_exist_locally(manifest: &Manifest, packages: &[EcoString]) -> Result<()> {
@@ -126,6 +153,7 @@ where
                 if packages_to_update.is_empty()
                     && same_requirements
                     && path_dependency_configs_unchanged(&config_dependencies, paths)?
+                    && bundled_packages_unchanged(&existing_manifest, &config.name)?
                 {
                     return Ok(Resolved::no_change(existing_manifest));
                 }
@@ -282,6 +310,8 @@ where
         // Remove any packages that are no longer required due to gleam.toml changes
         remove_extra_packages(paths, &local, &resolved.manifest, &self.telemetry)?;
 
+        crate::bundled::write_packages(paths, &resolved.manifest)?;
+
         // Download them from Hex to the local cache
         if num_to_download > 0 {
             self.telemetry.downloading_package("packages");
@@ -370,6 +400,9 @@ where
         self.telemetry.resolving_package_versions();
         let dependencies = config.dependencies_for(self.mode)?;
         let mut locked = config.locked(locked_manifest)?;
+        // Bundled packages have one version, so a version locked for one of
+        // them is never kept.
+        locked.retain(|name, _| !crate::bundled::is_bundled(name));
 
         if !packages_to_update.is_empty() {
             unlock_packages(&mut locked, &packages_to_update, locked_manifest)?;
@@ -383,6 +416,13 @@ where
         // Populate the provided_packages and root_requirements maps
         for (name, requirement) in dependencies.into_iter() {
             let version = match requirement {
+                // A Hex or git requirement on a bundled package uses the
+                // bundled copy, whatever version it asks for.
+                Requirement::Hex { .. } | Requirement::Git { .. }
+                    if crate::bundled::is_bundled(&name) =>
+                {
+                    any_version()
+                }
                 Requirement::Hex { version } => version,
                 Requirement::Path { path } => provide_local_package(
                     name.clone(),
@@ -425,14 +465,32 @@ where
             let _ = root_requirements.insert(name, version);
         }
 
-        // Convert provided packages into hex packages for pub-grub resolve
+        let bundled = provide_bundled_packages(&config.name, &mut provided_packages)?;
+
+        // Convert provided packages into hex packages for pub-grub resolve.
+        // A requirement on a bundled package accepts the bundled version.
         let provided_hex_packages = provided_packages
             .iter()
-            .map(|(name, package)| (name.clone(), package.to_hex_package(name)))
+            .map(|(name, package)| {
+                let mut package = package.to_hex_package(name);
+                for release in &mut package.releases {
+                    for (name, dependency) in &mut release.requirements {
+                        if bundled.contains(name.as_str()) {
+                            dependency.requirement = any_version();
+                        }
+                    }
+                }
+                (name.clone(), package)
+            })
             .collect();
 
+        let fetcher = BundledAwareFetcher {
+            inner: &self.package_fetcher,
+            bundled: &bundled,
+        };
+
         let resolved = dependency::resolve_versions(
-            &self.package_fetcher,
+            &fetcher,
             provided_hex_packages,
             config.name.clone(),
             root_requirements.into_iter(),

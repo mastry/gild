@@ -62,6 +62,7 @@ extern crate pretty_assertions;
 mod add;
 mod build;
 mod build_lock;
+mod bundled;
 mod cli;
 mod compile_package;
 mod config;

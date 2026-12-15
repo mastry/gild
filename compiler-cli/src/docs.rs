@@ -80,6 +80,7 @@ pub fn build(paths: &ProjectPaths, options: BuildOptions) -> Result<()> {
                         ManifestPackageSource::Hex { .. } => DependencyKind::Hex,
                         ManifestPackageSource::Git { .. } => DependencyKind::Git,
                         ManifestPackageSource::Local { .. } => DependencyKind::Path,
+                        ManifestPackageSource::Bundled => DependencyKind::Path,
                     },
                 },
             )
@@ -205,6 +206,7 @@ pub fn publish(paths: &ProjectPaths) -> Result<()> {
                         ManifestPackageSource::Hex { .. } => DependencyKind::Hex,
                         ManifestPackageSource::Git { .. } => DependencyKind::Git,
                         ManifestPackageSource::Local { .. } => DependencyKind::Path,
+                        ManifestPackageSource::Bundled => DependencyKind::Path,
                     },
                 },
             )

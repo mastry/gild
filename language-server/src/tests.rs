@@ -321,9 +321,11 @@ fn add_package_from_manifest<B>(
     _ = compiler.config.dependencies.insert(
         package.name.clone(),
         match package.source {
-            ManifestPackageSource::Hex { .. } => Requirement::Hex {
-                version: Range::new("1.0.0".into()).unwrap(),
-            },
+            ManifestPackageSource::Hex { .. } | ManifestPackageSource::Bundled => {
+                Requirement::Hex {
+                    version: Range::new("1.0.0".into()).unwrap(),
+                }
+            }
             ManifestPackageSource::Local { ref path } => Requirement::Path { path: path.into() },
             ManifestPackageSource::Git {
                 ref repo,
@@ -348,9 +350,11 @@ fn add_dev_package_from_manifest<B>(
     _ = compiler.config.dev_dependencies.insert(
         package.name.clone(),
         match package.source {
-            ManifestPackageSource::Hex { .. } => Requirement::Hex {
-                version: Range::new("1.0.0".into()).unwrap(),
-            },
+            ManifestPackageSource::Hex { .. } | ManifestPackageSource::Bundled => {
+                Requirement::Hex {
+                    version: Range::new("1.0.0".into()).unwrap(),
+                }
+            }
             ManifestPackageSource::Local { ref path } => Requirement::Path { path: path.into() },
             ManifestPackageSource::Git {
                 ref repo,

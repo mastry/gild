@@ -550,7 +550,11 @@ fn do_build_hex_tarball(paths: &ProjectPaths, config: &mut PackageConfig) -> Res
                 Dependency {
                     version: package.version.clone(),
                     kind: match &package.source {
-                        ManifestPackageSource::Hex { .. } => DependencyKind::Hex,
+                        // A bundled package is published as a requirement on
+                        // the Hex package it replaces.
+                        ManifestPackageSource::Hex { .. } | ManifestPackageSource::Bundled => {
+                            DependencyKind::Hex
+                        }
                         ManifestPackageSource::Git { .. } => DependencyKind::Git,
                         ManifestPackageSource::Local { .. } => DependencyKind::Path,
                     },
