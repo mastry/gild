@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2019 The Gleam contributors
+
+name = "gleam_http"
+version = "4.5.0"
+licences = ["Apache-2.0"]
+target = "javascript"
+description = "Types and functions for Gleam HTTP clients and servers"
+
+[dependencies]
+gleam_stdlib = ">= 0.45.0 and < 2.0.0"
+splitter = ">= 1.2.0 and < 2.0.0"
+
+[dev-dependencies]
+gleeunit = "~> 1.0"

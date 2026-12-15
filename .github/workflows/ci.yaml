@@ -412,6 +412,14 @@ jobs:
         run: gleam test
         working-directory: ./stdlib/gleam_javascript
 
+      - name: stdlib gleam_http
+        run: gleam test
+        working-directory: ./stdlib/gleam_http
+
+      - name: stdlib splitter
+        run: gleam test
+        working-directory: ./stdlib/splitter
+
       - name: stdlib rscript_stdlib
         run: gleam test
         working-directory: ./stdlib/rscript_stdlib
