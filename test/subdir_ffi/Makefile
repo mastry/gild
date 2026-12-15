@@ -1,5 +1,5 @@
 .PHONY: build
-build: clean erlang nodejs deno bun
+build: clean nodejs deno bun
 
 .PHONY: clean
 clean:

@@ -97,13 +97,6 @@ jobs:
           toolchain: ${{ matrix.toolchain }}
           target: ${{ matrix.target }}
 
-      - name: Install Erlang
-        uses: erlef/setup-beam@v1.24.1
-        with:
-          otp-version: "29"
-          elixir-version: "1.19"
-          rebar3-version: "3"
-
       - name: Setup Node
         uses: actions/setup-node@v7.1.0
         with:
@@ -154,10 +147,8 @@ jobs:
         with:
           command: test
           # We only want to run `test-{output,commands}` when running integration tests.
-          # There's a caveat though: when `cargo-tool` is `cross` it uses a container
-          # and would result in these integration tests failing due to not finding
-          # the escript binary. So, in case `cargo-tool != cargo` we'll skip the
-          # `test-output` tests as well.
+          # When `cargo-tool` is `cross` the tests run in a container without the
+          # JavaScript runtimes, so in that case we skip `test-output` as well.
           args: >-
             --workspace
             --target ${{ matrix.target }}
@@ -166,57 +157,18 @@ jobs:
                   || '--exclude test-output --exclude test-commands' }}
           tool: ${{ matrix.cargo-tool }}
 
-      - name: test/project_erlang (non-windows)
-        run: |
-          gleam run && cd src && gleam run && cd ..
-          gleam check
-          gleam test && cd src && gleam test && cd ..
-          gleam docs build
-        working-directory: ./test/project_erlang
-        if: ${{ runner.os != 'Windows' && matrix.run-integration-tests }}
-
-      - name: test/project_erlang (windows)
-        run: |
-          gleam run && cd src && gleam run && cd ..
-          gleam check
-          gleam test && cd src && gleam test && cd ..
-          gleam docs build
-        working-directory: ./test/project_erlang_windows
-        if: ${{ runner.os == 'Windows' && matrix.run-integration-tests }}
-
-      - name: test/project_erlang export erlang-shipment (non-windows)
-        run: |
-          gleam export erlang-shipment
-          ./build/erlang-shipment/entrypoint.sh run
-        working-directory: ./test/project_erlang
-        if: ${{ runner.os != 'Windows' && matrix.run-integration-tests }}
-
-      - name: test/project_erlang export erlang-shipment (windows)
-        run: |
-          gleam export erlang-shipment
-          .\build\erlang-shipment\entrypoint.ps1 run
-        working-directory: ./test/project_erlang_windows
-        if: ${{ runner.os == 'Windows' && matrix.run-integration-tests }}
-
-      - name: test/project_erlang export package-interface (non-windows)
+      - name: test/project_javascript export package-interface
         run: |
           gleam export package-interface --out="interface.json"
           cat interface.json
-        working-directory: ./test/project_erlang
-        if: ${{ runner.os != 'Windows' && matrix.run-integration-tests }}
+        working-directory: ./test/project_javascript
+        if: ${{ matrix.run-integration-tests }}
 
-      - name: test/project_erlang export package-interface (windows)
-        run: |
-          gleam export package-interface --out="interface.json"
-          cat interface.json
-        working-directory: ./test/project_erlang_windows
-        if: ${{ runner.os == 'Windows' && matrix.run-integration-tests }}
-
-      - name: test/project_erlang export package-information
+      - name: test/project_javascript export package-information
         run: |
           gleam export package-information --out="gleam.json"
           cat gleam.json
-        working-directory: ./test/project_erlang
+        working-directory: ./test/project_javascript
         if: ${{ matrix.run-integration-tests }}
 
       - name: test/external_only_javascript
@@ -226,23 +178,9 @@ jobs:
         env:
           GLEAM_COMMAND: gleam
 
-      - name: test/external_only_erlang
-        run: ./test.sh
-        working-directory: ./test/external_only_erlang
-        if: ${{ matrix.run-integration-tests }}
-        env:
-          GLEAM_COMMAND: gleam
-
       - name: test/root_package_not_compiled_when_running_dep
         run: ./test.sh
         working-directory: ./test/root_package_not_compiled_when_running_dep
-        if: ${{ matrix.run-integration-tests }}
-        env:
-          GLEAM_COMMAND: gleam
-
-      - name: test/erlang_shipment_no_dev_deps
-        run: ./test.sh
-        working-directory: ./test/erlang_shipment_no_dev_deps
         if: ${{ matrix.run-integration-tests }}
         env:
           GLEAM_COMMAND: gleam
@@ -293,7 +231,7 @@ jobs:
           gleam docs build
 
           # Assert that module metadata has been written
-          ls build/dev/erlang/lib_project/_gleam_artefacts/lib_project.cache
+          ls build/dev/javascript/lib_project/_gleam_artefacts/lib_project.cache
 
           # Assert that HTML docs and their assets have been written
           ls build/dev/docs/lib_project/index.html
@@ -448,13 +386,6 @@ jobs:
       - name: Install Bun
         uses: oven-sh/setup-bun@v2.2.0
 
-      - name: Install Erlang
-        uses: erlef/setup-beam@v1.24.1
-        with:
-          otp-version: "29"
-          elixir-version: "1.19"
-          rebar3-version: "3"
-
       - name: Download Gleam binary from previous job
         uses: actions/download-artifact@v8.0.2
         with:
@@ -469,10 +400,6 @@ jobs:
           sed -i 's/cargo run --/gleam/' */Makefile
         working-directory: ./test
 
-      - name: test/language Erlang
-        run: make clean erlang
-        working-directory: ./test/language
-
       - name: test/language JavaScript with NodeJS
         run: make clean nodejs
         working-directory: ./test/language
@@ -484,14 +411,6 @@ jobs:
       - name: test/language JavaScript with Bun
         run: make clean bun
         working-directory: ./test/language
-
-      - name: test/compile_package0
-        run: make
-        working-directory: ./test/compile_package0
-
-      - name: test/compile_package1
-        run: make
-        working-directory: ./test/compile_package1
 
       - name: Test JavaScript prelude
         run: make

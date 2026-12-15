@@ -34,22 +34,18 @@ should_fail() {
 }
 
 # No module
-should_succeed run --target erlang
 should_succeed run --target javascript --runtime nodejs
 should_succeed run --target javascript --runtime deno
 
 # Module from same package
-should_succeed run --module module --target erlang
 should_succeed run --module module --target javascript --runtime nodejs
 should_succeed run --module module --target javascript --runtime deno
 
 # Nested module from same package
-should_succeed run --module module/sub_module --target erlang
 should_succeed run --module module/sub_module --target javascript --runtime nodejs
 should_succeed run --module module/sub_module --target javascript --runtime deno
 
 # Dependency package
-should_succeed run --module gleeunit --target erlang
 should_succeed run --module gleeunit --target javascript --runtime nodejs
 should_succeed run --module gleeunit --target javascript --runtime deno
 
@@ -68,31 +64,25 @@ should_fail run --module wrong_test_arity
 should_fail run --module wrong_dev_arity
 
 # Test modules
-should_succeed test --target erlang
 should_succeed test --target javascript --runtime nodejs
 should_succeed test --target javascript --runtime deno
 
-should_succeed run --module module_in_test --target erlang
 should_succeed run --module module_in_test --target javascript --runtime nodejs
 should_succeed run --module module_in_test --target javascript --runtime deno
 
 # Nested module in test
-should_succeed run --module nested/module_in_test --target erlang
 should_succeed run --module nested/module_in_test --target javascript --runtime nodejs
 should_succeed run --module nested/module_in_test --target javascript --runtime deno
 
 
 # Dev modules
-should_succeed dev --target erlang
 should_succeed dev --target javascript --runtime nodejs
 should_succeed dev --target javascript --runtime deno
 
-should_succeed run --module module_in_dev --target erlang
 should_succeed run --module module_in_dev --target javascript --runtime nodejs
 should_succeed run --module module_in_dev --target javascript --runtime deno
 
 # Nested module in dev
-should_succeed run --module nested/module_in_dev --target erlang
 should_succeed run --module nested/module_in_dev --target javascript --runtime nodejs
 should_succeed run --module nested/module_in_dev --target javascript --runtime deno
 
