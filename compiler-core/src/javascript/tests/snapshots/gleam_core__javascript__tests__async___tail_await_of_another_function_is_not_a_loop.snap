@@ -1,0 +1,23 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nasync fn other(n) { n }\n\npub async fn main(n) {\n  await other(n)\n}\n"
+---
+----- SOURCE CODE
+
+async fn other(n) { n }
+
+pub async fn main(n) {
+  await other(n)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+async function other(n) {
+  return $PromiseLayer.wrap(n);
+}
+
+export async function main(n) {
+  return $PromiseLayer.wrap($PromiseLayer.unwrap(await other(n)));
+}

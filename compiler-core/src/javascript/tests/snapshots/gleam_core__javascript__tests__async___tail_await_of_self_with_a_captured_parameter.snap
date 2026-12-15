@@ -1,0 +1,28 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub async fn loop(n, read) {\n  case n {\n    0 -> read()\n    _ -> await loop(n - 1, fn() { n })\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn loop(n, read) {
+  case n {
+    0 -> read()
+    _ -> await loop(n - 1, fn() { n })
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+export async function loop(loop$n, read) {
+  while (true) {
+    let n = loop$n;
+    if (n === 0) {
+      return $PromiseLayer.wrap(read());
+    } else {
+      loop$n = n - 1;
+      read = () => { return n; };
+    }
+  }
+}

@@ -1,0 +1,38 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nasync fn tick() { Nil }\n\npub async fn count_down(n, total) {\n  case n {\n    0 -> total\n    _ -> {\n      await tick()\n      await count_down(n - 1, total + n)\n    }\n  }\n}\n"
+---
+----- SOURCE CODE
+
+async fn tick() { Nil }
+
+pub async fn count_down(n, total) {
+  case n {
+    0 -> total
+    _ -> {
+      await tick()
+      await count_down(n - 1, total + n)
+    }
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+async function tick() {
+  return $PromiseLayer.wrap(undefined);
+}
+
+export async function count_down(loop$n, total) {
+  while (true) {
+    let n = loop$n;
+    if (n === 0) {
+      return $PromiseLayer.wrap(total);
+    } else {
+      $PromiseLayer.unwrap(await tick());
+      loop$n = n - 1;
+      total = total + n;
+    }
+  }
+}

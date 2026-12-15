@@ -81,8 +81,46 @@ async fn count_down(n: Int) -> Int {
   }
 }
 
-pub async fn async_recursion_test() {
-  assert await count_down(1000) == 0
+pub async fn deep_tail_await_recursion_test() {
+  // A tail `await count_down(..)` becomes a loop, so this doesn't overflow
+  // the stack.
+  assert await count_down(100_000) == 0
+}
+
+async fn sum_down(n: Int, total: Int) -> Int {
+  case n {
+    0 -> total
+    _ -> {
+      await sleep(0)
+      await sum_down(n - 1, total + n)
+    }
+  }
+}
+
+pub async fn tail_await_recursion_with_awaits_in_the_body_test() {
+  assert await sum_down(100, 0) == 5050
+}
+
+async fn last_reader(n: Int, read: fn() -> Int) -> Int {
+  case n {
+    0 -> read()
+    _ -> await last_reader(n - 1, fn() { n })
+  }
+}
+
+pub async fn tail_await_recursion_with_a_captured_parameter_test() {
+  assert await last_reader(3, fn() { 0 }) == 1
+}
+
+async fn non_tail_sum(n: Int) -> Int {
+  case n {
+    0 -> 0
+    _ -> n + await non_tail_sum(n - 1)
+  }
+}
+
+pub async fn non_tail_await_recursion_test() {
+  assert await non_tail_sum(1000) == 500_500
 }
 
 async fn crash() -> Int {

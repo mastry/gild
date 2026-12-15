@@ -164,3 +164,80 @@ pub fn make() { async fn(x: Int) { x } }
 "
     );
 }
+
+#[test]
+fn tail_await_of_self_becomes_a_loop() {
+    assert_js!(
+        "
+async fn tick() { Nil }
+
+pub async fn count_down(n, total) {
+  case n {
+    0 -> total
+    _ -> {
+      await tick()
+      await count_down(n - 1, total + n)
+    }
+  }
+}
+"
+    );
+}
+
+#[test]
+fn tail_await_of_self_with_a_captured_parameter() {
+    assert_js!(
+        "
+pub async fn loop(n, read) {
+  case n {
+    0 -> read()
+    _ -> await loop(n - 1, fn() { n })
+  }
+}
+"
+    );
+}
+
+#[test]
+fn non_tail_await_of_self_is_not_a_loop() {
+    assert_js!(
+        "
+pub async fn sum(n) {
+  case n {
+    0 -> 0
+    _ -> n + await sum(n - 1)
+  }
+}
+"
+    );
+}
+
+#[test]
+fn tail_await_of_another_function_is_not_a_loop() {
+    assert_js!(
+        "
+async fn other(n) { n }
+
+pub async fn main(n) {
+  await other(n)
+}
+"
+    );
+}
+
+#[test]
+fn tail_await_of_self_inside_an_anonymous_function_is_not_a_loop() {
+    assert_js!(
+        "
+pub async fn main(n) {
+  case n {
+    0 -> 0
+    _ -> {
+      let f = async fn() { await main(n - 1) }
+      await f()
+    }
+  }
+}
+"
+    );
+}

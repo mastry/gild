@@ -744,19 +744,33 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
     /// `await value` becomes `$PromiseLayer.unwrap(await value)`, which
     /// unboxes a promise that was returned from an async function.
+    ///
+    /// `await f(..)` in tail position of the async function `f` returns the
+    /// same value as running `f` again with the new arguments, so it becomes
+    /// the next iteration of a loop, like a synchronous tail call. Without
+    /// this, each level of recursion adds a stack frame before the first
+    /// `await` suspends, and deep recursion overflows the stack.
     fn await_(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         value: &'a TypedExpr,
     ) -> Document<'a, 'doc> {
+        if let TypedExpr::Call { fun, arguments, .. } = value
+            && self.in_async_function
+            && self.is_tail_call(fun)
+        {
+            return self.tail_call(arena, arguments);
+        }
+
         self.tracker.promise_layer_used = true;
         let awaited = self.negate_with(arena, AWAIT_SPACE_DOCUMENT, value);
-        docvec![
+        let document = docvec![
             arena,
             "$PromiseLayer.unwrap(".to_doc(arena),
             awaited,
             CLOSE_PAREN_DOCUMENT
-        ]
+        ];
+        self.wrap_return(arena, document)
     }
 
     fn negate_with(
@@ -2058,18 +2072,23 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         })
     }
 
+    /// Whether calling `fun` here is a self-recursive call in tail position,
+    /// which can be turned into the next iteration of a loop.
+    fn is_tail_call(&self, fun: &TypedExpr) -> bool {
+        matches!(fun, TypedExpr::Var { name, .. }
+            if self.function_name == *name
+                && self.current_function.can_recurse()
+                && self.function_position.is_tail()
+                && self.current_scope.counter(name) == Some(0))
+    }
+
     fn call(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         fun: &'a TypedExpr,
         arguments: &'a [TypedCallArg],
     ) -> Document<'a, 'doc> {
-        if let TypedExpr::Var { name, .. } = fun
-            && self.function_name == *name
-            && self.current_function.can_recurse()
-            && self.function_position.is_tail()
-            && self.current_scope.counter(name) == Some(0)
-        {
+        if self.is_tail_call(fun) {
             return self.tail_call(arena, arguments);
         }
 
@@ -4116,6 +4135,7 @@ impl TypedExpr {
             | TypedExpr::Block { .. }
             | TypedExpr::Echo { .. }
             | TypedExpr::Pipeline { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::RecordUpdate { .. } => true,
 
             TypedExpr::Int { .. }
@@ -4132,7 +4152,6 @@ impl TypedExpr {
             | TypedExpr::TupleIndex { .. }
             | TypedExpr::BitArray { .. }
             | TypedExpr::NegateBool { .. }
-            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }

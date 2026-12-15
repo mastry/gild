@@ -1,0 +1,30 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub async fn main(n) {\n  case n {\n    0 -> 0\n    _ -> {\n      let f = async fn() { await main(n - 1) }\n      await f()\n    }\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn main(n) {
+  case n {
+    0 -> 0
+    _ -> {
+      let f = async fn() { await main(n - 1) }
+      await f()
+    }
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+export async function main(n) {
+  if (n === 0) {
+    return $PromiseLayer.wrap(n);
+  } else {
+    let f = async () => {
+      return $PromiseLayer.wrap($PromiseLayer.unwrap(await main(n - 1)));
+    };
+    return $PromiseLayer.wrap($PromiseLayer.unwrap(await f()));
+  }
+}

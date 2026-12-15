@@ -1,0 +1,24 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub async fn sum(n) {\n  case n {\n    0 -> 0\n    _ -> n + await sum(n - 1)\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn sum(n) {
+  case n {
+    0 -> 0
+    _ -> n + await sum(n - 1)
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+export async function sum(n) {
+  if (n === 0) {
+    return $PromiseLayer.wrap(n);
+  } else {
+    return $PromiseLayer.wrap(n + $PromiseLayer.unwrap(await sum(n - 1)));
+  }
+}
