@@ -35,7 +35,7 @@ pub fn command(
     which: Which,
     no_print_progress: bool,
 ) -> Result<(), Error> {
-    // Don't exit on ctrl+c as it is used by child Erlang shell
+    // Don't exit on ctrl+c; the child JavaScript runtime handles it
     ctrlc::set_handler(move || {}).expect("Error setting Ctrl-C handler");
     let command = setup(
         paths,
@@ -101,7 +101,12 @@ pub fn setup(
         Which::Dev => format!("{}_dev", root_config.name),
     });
 
-    let target = target.unwrap_or(mod_config.target);
+    let target = match (target, &package_kind) {
+        (Some(target), _) => target,
+        (None, PackageKind::Root) => mod_config.root_target()?,
+        // A dependency's `target` may name Erlang; it is run on JavaScript.
+        (None, PackageKind::Dependency) => Target::JavaScript,
+    };
 
     let options = Options {
         warnings_as_errors: false,
@@ -135,7 +140,6 @@ pub fn setup(
 
     // Get the command to run the project.
     match target {
-        Target::Erlang => Err(Error::UnsupportedTarget { target }),
         Target::JavaScript => match runtime.unwrap_or(mod_config.javascript.runtime) {
             Runtime::Deno => run_javascript_deno_command(
                 paths,

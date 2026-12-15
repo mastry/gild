@@ -1079,16 +1079,13 @@ impl<'a> VersionChecker<'a> {
         old_implementations: &ImplementationsInterface,
         new_implementations: &Implementations,
     ) -> VersionBump {
-        // Removing support for any target is a major change
-        if (old_implementations.can_run_on_javascript && !new_implementations.can_run_on_javascript)
-            || (old_implementations.can_run_on_erlang && !new_implementations.can_run_on_erlang)
-        {
+        // Removing JavaScript support is a major change
+        if old_implementations.can_run_on_javascript && !new_implementations.can_run_on_javascript {
             VersionBump::Major
-        } else if (new_implementations.can_run_on_javascript
-            && !old_implementations.can_run_on_javascript)
-            || (new_implementations.can_run_on_erlang && !old_implementations.can_run_on_erlang)
+        } else if new_implementations.can_run_on_javascript
+            && !old_implementations.can_run_on_javascript
         {
-            // Adding support for a new target is a minor change
+            // Adding JavaScript support is a minor change
             VersionBump::Minor
         } else {
             VersionBump::Patch
@@ -1661,27 +1658,15 @@ fn diff_target_support(
         }
     };
 
-    let old_targets =
-        if old_implementations.can_run_on_erlang && old_implementations.can_run_on_javascript {
-            "Erlang, JavaScript"
-        } else if old_implementations.can_run_on_erlang {
-            "Erlang"
-        } else if old_implementations.can_run_on_javascript {
+    let targets = |can_run_on_javascript| {
+        if can_run_on_javascript {
             "JavaScript"
         } else {
-            return None;
-        };
-
-    let new_targets =
-        if new_implementations.can_run_on_erlang && new_implementations.can_run_on_javascript {
-            "Erlang, JavaScript"
-        } else if new_implementations.can_run_on_erlang {
-            "Erlang"
-        } else if new_implementations.can_run_on_javascript {
-            "JavaScript"
-        } else {
-            return None;
-        };
+            "none"
+        }
+    };
+    let old_targets = targets(old_implementations.can_run_on_javascript);
+    let new_targets = targets(new_implementations.can_run_on_javascript);
 
     Some(eco_format!(
         "The target support for {name} has changed:

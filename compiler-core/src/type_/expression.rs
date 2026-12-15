@@ -16,7 +16,6 @@ use crate::{
         UntypedMultiPattern, UntypedStatement, UntypedUse, UntypedUseAssignment, Use,
         UseAssignment,
     },
-    build::Target,
     exhaustiveness::{self, CompileCaseResult, CompiledCase, Reachability},
     parse::{LiteralFloatValue, PatternPosition},
     reference::{LabelOwner, LabelSyntax, ReferenceKind},
@@ -35,25 +34,18 @@ use vec1::{Vec1, vec1};
 pub struct Implementations {
     /// Whether the function has a pure-gleam implementation.
     ///
-    /// It's important to notice that, even if all individual targets are
-    /// supported, it would not be the same as being pure Gleam.
-    /// Imagine this scenario:
+    /// This is not the same as being able to run on JavaScript. This function
+    /// runs on JavaScript but is not pure Gleam:
     ///
     /// ```gleam
     /// @external(javascript, "wibble", "wobble")
-    /// @external(erlang, "wibble", "wobble")
     /// pub fn func() -> Int
     /// ```
-    ///
-    /// `func` supports all _current_ Gleam targets; however, if a new target
-    /// is added - say a WASM target - `func` wouldn't support it! On the other
-    /// hand, a pure Gleam function will support all future targets.
     pub gleam: bool,
-    pub can_run_on_erlang: bool,
+    /// Whether the function can run on JavaScript. A function with only an
+    /// Erlang external, and no body, can't. Defining one is fine; using it is
+    /// an error.
     pub can_run_on_javascript: bool,
-    /// Whether the function has an implementation that uses external Erlang
-    /// code.
-    pub uses_erlang_externals: bool,
     /// Whether the function has an implementation that uses external javascript
     /// code.
     pub uses_javascript_externals: bool,
@@ -63,10 +55,8 @@ impl Implementations {
     pub fn supporting_all() -> Self {
         Self {
             gleam: true,
-            can_run_on_erlang: true,
             can_run_on_javascript: true,
             uses_javascript_externals: false,
-            uses_erlang_externals: false,
         }
     }
 }
@@ -154,24 +144,13 @@ impl Purity {
 /// Tracking whether the function being currently type checked has externals
 /// implementations or not.
 /// This is used to determine whether an error should be raised in the case when
-/// a value is used that does not have an implementation for the current target.
+/// a value is used that does not have a JavaScript implementation.
 #[derive(Clone, Copy, Debug)]
 pub struct FunctionDefinition {
     /// The function has { ... } after the function head
     pub has_body: bool,
-    /// The function has @external(erlang, "...", "...")
-    pub has_erlang_external: bool,
-    /// The function has @external(JavaScript, "...", "...")
+    /// The function has @external(javascript, "...", "...")
     pub has_javascript_external: bool,
-}
-
-impl FunctionDefinition {
-    pub fn has_external_for_target(&self, target: Target) -> bool {
-        match target {
-            Target::Erlang => self.has_erlang_external,
-            Target::JavaScript => self.has_javascript_external,
-        }
-    }
 }
 
 impl Implementations {
@@ -183,18 +162,13 @@ impl Implementations {
         implementations: &Implementations,
         current_function_definition: &FunctionDefinition,
     ) {
-        // With this pattern matching we won't forget to deal with new targets
-        // when those are added :)
         let Implementations {
             gleam,
-            uses_erlang_externals: other_uses_erlang_externals,
             uses_javascript_externals: other_uses_javascript_externals,
-            can_run_on_erlang: other_can_run_on_erlang,
             can_run_on_javascript: other_can_run_on_javascript,
         } = implementations;
         let FunctionDefinition {
             has_body: _,
-            has_erlang_external,
             has_javascript_external,
         } = current_function_definition;
 
@@ -202,46 +176,20 @@ impl Implementations {
         // Gleam implementation, then it's no longer pure-Gleam.
         self.gleam = self.gleam && *gleam;
 
-        // A function can run on a target if the code that it uses can run on on
-        // the same target,
-        self.can_run_on_erlang = *has_erlang_external
-            || (self.can_run_on_erlang && (*gleam || *other_can_run_on_erlang));
+        // A function can run on JavaScript if the code that it uses can.
         self.can_run_on_javascript = *has_javascript_external
             || (self.can_run_on_javascript && (*gleam || *other_can_run_on_javascript));
 
-        // If a function uses a function that relies on external code (be it
-        // JavaScript or Erlang) then it's considered as using external code as
-        // well.
-        //
-        // For example:
-        // ```gleam
-        // @external(erlang, "wibble", "wobble")
-        // pub fn erlang_only_with_pure_gleam_default() -> Int {
-        //   1 + 1
-        // }
-        //
-        // pub fn main() { erlang_only_with_pure_gleam_default() }
-        // ```
-        // Both functions will end up using external Erlang code and have the
-        // following implementations:
-        // `Implementations { gleam: true, uses_erlang_externals: true, uses_javascript_externals: false}`.
-        // They have a pure gleam implementation and an Erlang specific external
-        // implementation.
-        self.uses_erlang_externals = self.uses_erlang_externals || *other_uses_erlang_externals;
+        // If a function uses a function that relies on external JavaScript
+        // code then it's considered as using external code as well.
         self.uses_javascript_externals =
             self.uses_javascript_externals || *other_uses_javascript_externals;
     }
 
-    /// Returns true if the current target is supported by the given
-    /// implementations.
-    /// If something has a pure gleam implementation then it supports all
-    /// targets automatically.
-    pub fn supports(&self, target: Target) -> bool {
-        self.gleam
-            || match target {
-                Target::Erlang => self.can_run_on_erlang,
-                Target::JavaScript => self.can_run_on_javascript,
-            }
+    /// Returns true if these implementations can run on JavaScript.
+    /// Something with a pure gleam implementation can run anywhere.
+    pub fn supports_javascript(&self) -> bool {
+        self.gleam || self.can_run_on_javascript
     }
 }
 
@@ -325,18 +273,13 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         let implementations = Implementations {
             // We start assuming the function is pure Gleam and narrow it down
             // if we run into functions/constants that have only external
-            // implementations for some of the targets.
+            // implementations.
             gleam: definition.has_body,
-            can_run_on_erlang: definition.has_body || definition.has_erlang_external,
             can_run_on_javascript: definition.has_body || definition.has_javascript_external,
-            uses_erlang_externals: definition.has_erlang_external,
             uses_javascript_externals: definition.has_javascript_external,
         };
 
-        let uses_externals = match environment.target {
-            Target::Erlang => implementations.uses_erlang_externals,
-            Target::JavaScript => implementations.uses_javascript_externals,
-        };
+        let uses_externals = implementations.uses_javascript_externals;
 
         let purity = if is_trusted_pure_module(environment) {
             // The standard library uses a lot of FFI, but as we are the
@@ -460,9 +403,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 int_value,
                 ..
             } => {
-                if self.environment.target == Target::JavaScript
-                    && !self.current_function_definition.has_javascript_external
-                {
+                if !self.current_function_definition.has_javascript_external {
                     check_javascript_int_safety(&int_value, location, self.problems);
                 }
 
@@ -1628,13 +1569,10 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             .update_from_use(variant_implementations, &self.current_function_definition);
 
         if self.environment.target_support.is_enforced()
-            // If the value used doesn't have an implementation that can be used
-            // for the current target...
-            && !variant_implementations.supports(self.environment.target)
+            // If the value used can't run on JavaScript...
+            && !variant_implementations.supports_javascript()
             // ... and there is not an external implementation for it
-            && !self
-                    .current_function_definition
-                    .has_external_for_target(self.environment.target)
+            && !self.current_function_definition.has_javascript_external
         {
             Err(Error::UnsupportedExpressionTarget {
                 target: self.environment.target,
@@ -2047,9 +1985,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
         // Track usage of the unaligned bit arrays feature on JavaScript so that
         // warnings can be emitted if the Gleam version constraint is too low
-        if self.environment.target == Target::JavaScript
-            && !self.current_function_definition.has_javascript_external
-        {
+        if !self.current_function_definition.has_javascript_external {
             for option in options.iter() {
                 if let BitArrayOption::<TypedValue>::Size {
                     value, location, ..

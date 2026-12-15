@@ -145,7 +145,6 @@ where
             warnings,
             codegen_required,
             &artefact_directory,
-            self.target.target(),
             &self.config.name,
             stale_modules,
             already_defined_modules,

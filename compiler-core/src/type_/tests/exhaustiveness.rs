@@ -1984,7 +1984,7 @@ fn compiler_does_not_crash_when_matching_on_utfcodepoint() {
             "gleam_stdlib",
             "gleam/string",
             r#"
-@external(erlang, "gleam_stdlib", "identity")
+@external(javascript, "./gleam_stdlib.mjs", "identity")
 fn unsafe_int_to_utf_codepoint(a: Int) -> UtfCodepoint
 
 pub fn utf_codepoint(value: Int) -> Result(UtfCodepoint, Nil) {

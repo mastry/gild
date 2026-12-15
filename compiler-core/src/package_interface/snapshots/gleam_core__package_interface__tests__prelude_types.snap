@@ -17,9 +17,7 @@ expression: "\npub const float = 1.1\npub const string = \"\"\npub const int = 1
           "deprecation": null,
           "implementations": {
             "gleam": true,
-            "uses-erlang-externals": false,
             "uses-javascript-externals": false,
-            "can-run-on-erlang": true,
             "can-run-on-javascript": true
           },
           "type": {
@@ -35,9 +33,7 @@ expression: "\npub const float = 1.1\npub const string = \"\"\npub const int = 1
           "deprecation": null,
           "implementations": {
             "gleam": true,
-            "uses-erlang-externals": false,
             "uses-javascript-externals": false,
-            "can-run-on-erlang": true,
             "can-run-on-javascript": true
           },
           "type": {
@@ -53,9 +49,7 @@ expression: "\npub const float = 1.1\npub const string = \"\"\npub const int = 1
           "deprecation": null,
           "implementations": {
             "gleam": true,
-            "uses-erlang-externals": false,
             "uses-javascript-externals": false,
-            "can-run-on-erlang": true,
             "can-run-on-javascript": true
           },
           "type": {
@@ -71,9 +65,7 @@ expression: "\npub const float = 1.1\npub const string = \"\"\npub const int = 1
           "deprecation": null,
           "implementations": {
             "gleam": true,
-            "uses-erlang-externals": false,
             "uses-javascript-externals": false,
-            "can-run-on-erlang": true,
             "can-run-on-javascript": true
           },
           "type": {

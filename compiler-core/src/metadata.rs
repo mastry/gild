@@ -246,7 +246,6 @@ impl RemapIds {
                 location,
                 documentation,
                 implementations,
-                external_erlang,
                 external_javascript,
                 purity,
             } => ValueConstructorVariant::ModuleFn {
@@ -257,7 +256,6 @@ impl RemapIds {
                 location,
                 documentation,
                 implementations,
-                external_erlang,
                 external_javascript,
                 purity,
             },

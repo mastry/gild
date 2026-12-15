@@ -61,7 +61,7 @@ pub fn build(paths: &ProjectPaths, options: BuildOptions) -> Result<()> {
     // documentation for our package.
     crate::fs::delete_directory(&paths.build_directory_for_package(
         Mode::Prod,
-        options.target.unwrap_or(config.target),
+        options.target.unwrap_or(Target::JavaScript),
         &config.name,
     ))?;
 
@@ -93,8 +93,7 @@ pub fn build(paths: &ProjectPaths, options: BuildOptions) -> Result<()> {
             mode: Mode::Prod,
             target: options.target,
             // Code generation is not needed when building docs, this can speed
-            // up the docs building process quite drastically, especially on the
-            // Erlang target where we can avoid calling erlc.
+            // up the docs building process.
             codegen: Codegen::None,
             compile: Compile::All,
             warnings_as_errors: false,
@@ -191,7 +190,9 @@ pub fn publish(paths: &ProjectPaths) -> Result<()> {
         .get_or_create_api_credentials()?;
 
     // Reset the build directory so we know the state of the project
-    crate::fs::delete_directory(&paths.build_directory_for_target(Mode::Prod, config.target))?;
+    crate::fs::delete_directory(
+        &paths.build_directory_for_target(Mode::Prod, config.root_target()?),
+    )?;
 
     let manifest = crate::build::download_dependencies(paths, cli::Reporter::new())?;
     let dependencies = manifest

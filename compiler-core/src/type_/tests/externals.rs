@@ -7,7 +7,7 @@ use crate::{
 
 // https://github.com/gleam-lang/gleam/issues/2324
 #[test]
-fn javascript_only_function_used_by_erlang_module() {
+fn javascript_only_function_used() {
     let module = r#"@external(javascript, "one", "two")
 fn js_only() -> Int
 
@@ -15,7 +15,6 @@ pub fn main() {
   js_only()
 }
 "#;
-    assert_module_error!(module);
     assert_js_module_infer!(module, vec![("main", "fn() -> Int")]);
 }
 
@@ -29,21 +28,6 @@ pub fn main() {
 }
 "#;
     assert_js_module_error!(module);
-    assert_module_infer!(module, vec![("main", "fn() -> Int")]);
-}
-
-#[test]
-fn unused_javascript_only_function_is_not_rejected_on_erlang_target() {
-    assert_module_infer!(
-        r#"@external(javascript, "one", "two")
-fn js_only() -> Int
-
-pub fn main() {
-  10
-}
-"#,
-        vec![("main", "fn() -> Int")]
-    );
 }
 
 #[test]
@@ -76,10 +60,7 @@ pub fn main() {
 }
     "#;
 
-    let expected = vec![("main", "fn() -> Int")];
-
-    assert_module_infer!(module, expected.clone());
-    assert_js_module_infer!(module, expected);
+    assert_js_module_infer!(module, vec![("main", "fn() -> Int")]);
 }
 
 #[test]
@@ -98,10 +79,7 @@ pub fn main() {
 }
     "#;
 
-    let expected = vec![("main", "fn() -> Int")];
-
-    assert_module_infer!(module, expected.clone());
-    assert_js_module_infer!(module, expected);
+    assert_js_module_infer!(module, vec![("main", "fn() -> Int")]);
 }
 
 #[test]
@@ -115,7 +93,6 @@ pub fn uh_oh() -> Int {
 }
 "#;
     assert_js_module_infer!(module, vec![("uh_oh", "fn() -> Int")]);
-    assert_module_error!(module);
 }
 
 #[test]
@@ -129,11 +106,10 @@ pub fn uh_oh() -> Int {
 }
 "#;
     assert_js_module_error!(module);
-    assert_module_infer!(module, vec![("uh_oh", "fn() -> Int")]);
 }
 
 #[test]
-fn erlang_targeted_function_cant_contain_javascript_only_function() {
+fn erlang_targeted_function_is_not_compiled() {
     let module = r#"@target(erlang)
 pub fn erlang_only() -> Int {
   javascript_only()
@@ -143,7 +119,6 @@ pub fn erlang_only() -> Int {
 fn javascript_only() -> Int
     "#;
     assert_js_module_infer!(module, vec![]);
-    assert_module_error!(module);
 }
 
 #[test]
@@ -156,39 +131,38 @@ pub fn javascript_only() -> Int {
 @external(erlang, "one", "two")
 fn erlang_only() -> Int
     "#;
-    assert_module_infer!(module, vec![]);
     assert_js_module_error!(module);
 }
 
 #[test]
-fn imported_javascript_only_function() {
+fn imported_erlang_only_function() {
     assert_module_error!(
         (
             "module",
-            r#"@external(javascript, "one", "two")
-pub fn javascript_only() -> Int"#
+            r#"@external(erlang, "one", "two")
+pub fn erlang_only() -> Int"#
         ),
         "import module
 pub fn main() {
-  module.javascript_only()
+  module.erlang_only()
 }",
     );
 }
 
 #[test]
-fn javascript_only_constant() {
+fn erlang_only_constant() {
     assert_module_error!(
         (
             "module",
-            r#"@external(javascript, "one", "two")
-fn javascript_only() -> Int
-const constant = javascript_only
-pub const javascript_only_constant = constant
+            r#"@external(erlang, "one", "two")
+fn erlang_only() -> Int
+const constant = erlang_only
+pub const erlang_only_constant = constant
 "#
         ),
         "import module
 pub fn main() {
-  module.javascript_only_constant()
+  module.erlang_only_constant()
 }",
     );
 }
@@ -198,7 +172,6 @@ fn public_javascript_external() {
     let module = r#"@external(javascript, "one", "two")
 pub fn main() -> Int
 "#;
-    assert_module_error!(module);
     assert_js_module_infer!(module, vec![("main", "fn() -> Int")]);
 }
 
@@ -207,18 +180,17 @@ fn public_erlang_external() {
     let module = r#"@external(erlang, "one", "two")
 pub fn main() -> Int
 "#;
-    assert_module_infer!(module, vec![("main", "fn() -> Int")]);
     assert_js_module_error!(module);
 }
 
 #[test]
 fn unsupported_target_for_unused_import() {
-    // If we import a function which doesn't support the current target,
-    // even if we don't use it, the compiler should error
+    // If we import a function which doesn't support JavaScript, even if we
+    // don't use it, the compiler should error
     assert_module_error!(
         (
             "mod",
-            r#"@external(javascript, "wibble", "wobble") pub fn wobble()"#
+            r#"@external(erlang, "wibble", "wobble") pub fn wobble()"#
         ),
         "import mod.{wobble}"
     );
@@ -229,7 +201,7 @@ fn supported_target_for_imported_value() {
     assert_module_infer!(
         (
             "mod",
-            r#"@external(erlang, "wibble", "wobble") pub fn wobble() -> Int"#
+            r#"@external(javascript, "wibble", "wobble") pub fn wobble() -> Int"#
         ),
         "import mod.{wobble}
 pub const wobble = wobble",

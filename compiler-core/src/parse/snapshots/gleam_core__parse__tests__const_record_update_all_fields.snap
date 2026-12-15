@@ -233,9 +233,7 @@ Parsed {
                         deprecation: NotDeprecated,
                         implementations: Implementations {
                             gleam: true,
-                            can_run_on_erlang: true,
                             can_run_on_javascript: true,
-                            uses_erlang_externals: false,
                             uses_javascript_externals: false,
                         },
                     },
@@ -336,9 +334,7 @@ Parsed {
                         deprecation: NotDeprecated,
                         implementations: Implementations {
                             gleam: true,
-                            can_run_on_erlang: true,
                             can_run_on_javascript: true,
-                            uses_erlang_externals: false,
                             uses_javascript_externals: false,
                         },
                     },

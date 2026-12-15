@@ -54,7 +54,7 @@ where
         io: IO,
         locker: Box<dyn Locker>,
     ) -> Result<Self> {
-        let target = config.target.ensure_supported()?;
+        let target = config.root_target()?;
         let name = config.name.clone();
         let warnings = Rc::new(VectorWarningEmitterIO::default());
 

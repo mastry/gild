@@ -96,10 +96,6 @@ impl ProjectPaths {
         self.build_directory().join(mode.to_string())
     }
 
-    pub fn erlang_shipment_directory(&self) -> Utf8PathBuf {
-        self.build_directory().join("erlang-shipment")
-    }
-
     pub fn build_documentation_directory(&self, package: &str) -> Utf8PathBuf {
         self.build_directory_for_mode(Mode::Dev)
             .join("docs")
@@ -108,7 +104,6 @@ impl ProjectPaths {
 
     pub fn build_directory_for_target(&self, mode: Mode, target: Target) -> Utf8PathBuf {
         let target = match target {
-            Target::Erlang => "erlang",
             Target::JavaScript => "javascript",
         };
         self.build_directory_for_mode(mode).join(target)

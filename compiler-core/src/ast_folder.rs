@@ -15,7 +15,7 @@ use crate::{
         UntypedRecordUpdateArg, UntypedStatement, UntypedTailPattern, UntypedTypeAlias, UntypedUse,
         UntypedUseAssignment, Use, UseAssignment,
     },
-    build::Target,
+    build::TargetName,
     parse::LiteralFloatValue,
     type_::error::VariableOrigin,
 };
@@ -133,7 +133,7 @@ pub trait UntypedModuleFolder: TypeAstFolder + UntypedExprFolder {
     fn fold_function_definition(
         &mut self,
         function: UntypedFunction,
-        _target: Option<Target>,
+        _target: Option<TargetName>,
     ) -> UntypedFunction {
         function
     }
@@ -141,7 +141,7 @@ pub trait UntypedModuleFolder: TypeAstFolder + UntypedExprFolder {
     fn fold_type_alias(
         &mut self,
         function: UntypedTypeAlias,
-        _target: Option<Target>,
+        _target: Option<TargetName>,
     ) -> UntypedTypeAlias {
         function
     }
@@ -149,19 +149,19 @@ pub trait UntypedModuleFolder: TypeAstFolder + UntypedExprFolder {
     fn fold_custom_type(
         &mut self,
         custom_type: UntypedCustomType,
-        _target: Option<Target>,
+        _target: Option<TargetName>,
     ) -> UntypedCustomType {
         custom_type
     }
 
-    fn fold_import(&mut self, import: UntypedImport, _target: Option<Target>) -> UntypedImport {
+    fn fold_import(&mut self, import: UntypedImport, _target: Option<TargetName>) -> UntypedImport {
         import
     }
 
     fn fold_module_constant(
         &mut self,
         constant: UntypedModuleConstant,
-        _target: Option<Target>,
+        _target: Option<TargetName>,
     ) -> UntypedModuleConstant {
         constant
     }

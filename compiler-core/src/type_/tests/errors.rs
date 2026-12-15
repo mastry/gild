@@ -45,7 +45,7 @@ fn bit_array_binary() {
 
 #[test]
 fn bit_array_guard() {
-    assert_error!("case <<1>> { <<a:utf16_codepoint>> if a == \"test\" -> 1 _ -> 2 }");
+    assert_error!("case <<1>> { <<a:int>> if a == \"test\" -> 1 _ -> 2 }");
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn bit_array_segment_conflicting_endianness1() {
 
 #[test]
 fn bit_array_segment_conflicting_endianness2() {
-    assert_error!("case <<1>> { <<1:native-big>> -> 1 }");
+    assert_error!("case <<1>> { <<1:little-big>> -> 1 }");
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn bit_array_segment_type_does_not_allow_unit_codepoint_utf16() {
 
 #[test]
 fn bit_array_segment_type_does_not_allow_unit_codepoint_utf32() {
-    assert_error!("case <<1>> { <<1:utf32_codepoint-unit(2)>> -> 1 }");
+    assert_error!("let x = <<1:utf32_codepoint-unit(2)>> x");
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn bit_array_segment_type_does_not_allow_unit_codepoint_utf16_2() {
 
 #[test]
 fn bit_array_segment_type_does_not_allow_unit_codepoint_utf32_2() {
-    assert_error!("case <<1>> { <<1:utf32_codepoint-size(5)>> -> 1 }");
+    assert_error!("let x = <<1:utf32_codepoint-size(5)>> x");
 }
 
 #[test]
@@ -846,7 +846,7 @@ fn module_private_type_leak_1() {
     assert_module_error!(
         r#"type PrivateType
 
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 pub fn leak_type() -> PrivateType
 "#
     );
@@ -857,7 +857,7 @@ fn module_private_type_leak_2() {
     assert_module_error!(
         r#"type PrivateType
 
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 fn go() -> PrivateType
 
 pub fn leak_type() { go() }"#
@@ -868,7 +868,7 @@ pub fn leak_type() { go() }"#
 fn module_private_type_leak_3() {
     assert_module_error!(
         r#"type PrivateType
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 fn go() -> PrivateType
 pub fn leak_type() { [go()] }"#
     );
@@ -878,7 +878,7 @@ pub fn leak_type() { [go()] }"#
 fn module_private_type_leak_4() {
     assert_module_error!(
         r#"type PrivateType
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 pub fn go(x: PrivateType) -> Int"#
     );
 }

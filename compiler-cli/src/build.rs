@@ -47,10 +47,10 @@ pub(crate) fn main_with_warnings(
     } else {
         &cli::Reporter
     };
-    let target = options
-        .target
-        .unwrap_or(root_config.target)
-        .ensure_supported()?;
+    let target = match options.target {
+        Some(target) => target,
+        None => root_config.root_target()?,
+    };
     let io = fs::ProjectIO::new();
     let start = Instant::now();
     let lock = BuildLock::new_target(paths, options.mode, target)?;

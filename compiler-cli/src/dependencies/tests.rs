@@ -15,8 +15,8 @@ use pretty_assertions::assert_eq;
 
 use gleam_core::{
     Error,
-    build::Runtime,
-    config::{DenoConfig, DenoFlag, Docs, ErlangConfig, JavaScriptConfig},
+    build::{Runtime, TargetName},
+    config::{DenoConfig, DenoFlag, Docs, JavaScriptConfig},
     dependency::PackageFetcher,
     manifest::{Base16Checksum, Manifest, ManifestPackage, ManifestPackageSource},
     paths::ProjectPaths,
@@ -1771,11 +1771,6 @@ fn package_config(
         dev_dependencies,
         repository: None,
         links: vec![],
-        erlang: ErlangConfig {
-            application_start_module: None,
-            application_start_argument: None,
-            extra_applications: vec![],
-        },
         javascript: JavaScriptConfig {
             typescript_declarations: false,
             source_maps: false,
@@ -1794,7 +1789,7 @@ fn package_config(
                 location: None,
             },
         },
-        target: Target::Erlang,
+        target: TargetName::JavaScript,
         internal_modules: None,
     }
 }

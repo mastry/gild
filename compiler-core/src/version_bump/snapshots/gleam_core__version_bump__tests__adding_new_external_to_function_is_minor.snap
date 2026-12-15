@@ -19,5 +19,5 @@ pub fn wibble() -> Nil
 
 == the_module ==
 The target support for wibble has changed:
-- Erlang
-+ Erlang, JavaScript
+- none
++ JavaScript

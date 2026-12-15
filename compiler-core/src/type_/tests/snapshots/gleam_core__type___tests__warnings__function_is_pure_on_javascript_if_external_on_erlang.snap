@@ -1,10 +1,10 @@
 ---
 source: compiler-core/src/type_/tests/warnings.rs
-expression: "\n@external(javascript, \"./maths.mjs\", \"add\")\nfn add(a: Int, b: Int) -> Int { a + b }\n\npub fn main() {\n  add(1, 2)\n  Nil\n}\n"
+expression: "\n@external(erlang, \"maths\", \"add\")\nfn add(a: Int, b: Int) -> Int { a + b }\n\npub fn main() {\n  add(1, 2)\n  Nil\n}\n"
 ---
 ----- SOURCE CODE
 
-@external(javascript, "./maths.mjs", "add")
+@external(erlang, "maths", "add")
 fn add(a: Int, b: Int) -> Int { a + b }
 
 pub fn main() {

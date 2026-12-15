@@ -7,10 +7,10 @@ expression: "\nimport gleam/dict\n\npub fn main() {\n  dict.insert(dict.new(), 1
 
 pub type Dict(key, value)
 
-@external(erlang, "map", "new")
+@external(javascript, "./dict.mjs", "new")
 pub fn new() -> Dict(a, b)
 
-@external(erlang, "map", "insert")
+@external(javascript, "./dict.mjs", "insert")
 pub fn insert(dict: Dict(key, value), key: key, value: value) -> Dict(key, value)
 
 

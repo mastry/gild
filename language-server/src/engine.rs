@@ -140,7 +140,7 @@ where
         io: FileSystemProxy<IO>,
         paths: ProjectPaths,
     ) -> Result<Self> {
-        let locker = io.inner().make_locker(&paths, config.target)?;
+        let locker = io.inner().make_locker(&paths, config.root_target()?)?;
 
         // Download dependencies to ensure they are up-to-date for this new
         // configuration and new instance of the compiler

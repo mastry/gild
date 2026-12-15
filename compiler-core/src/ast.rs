@@ -17,7 +17,7 @@ pub use self::constant::{Constant, TypedConstant, UntypedConstant};
 use crate::analyse::Inferred;
 use crate::ast::typed::pairwise_all;
 use crate::bit_array;
-use crate::build::{ExpressionPosition, Located, Target};
+use crate::build::{ExpressionPosition, Located, TargetName};
 use crate::exhaustiveness::CompiledCase;
 use crate::parse::{LiteralFloatValue, SpannedString};
 use crate::reference::LabelSyntax;
@@ -169,7 +169,8 @@ impl<'a> TypedDefinition<'a> {
 }
 
 /// The `@target(erlang)` and `@target(javascript)` attributes can be used to
-/// mark a definition as only being for a specific target.
+/// mark a definition as only being for a specific target. Definitions for
+/// Erlang are kept so the formatter can print them, but are not compiled.
 ///
 /// ```gleam
 /// const x: Int = 1
@@ -181,18 +182,20 @@ impl<'a> TypedDefinition<'a> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetedDefinition {
     pub definition: UntypedDefinition,
-    pub target: Option<Target>,
+    pub target: Option<TargetName>,
 }
 
 impl TargetedDefinition {
-    pub fn is_for(&self, target: Target) -> bool {
-        self.target.map(|t| t == target).unwrap_or(true)
+    /// Whether the definition is compiled: it has no `@target` attribute, or
+    /// one naming JavaScript.
+    pub fn is_compiled(&self) -> bool {
+        self.target.is_none_or(|target| target.is_compiled())
     }
 }
 
 impl UntypedModule {
-    pub fn dependencies(&self, target: Target) -> Vec<(EcoString, SrcSpan)> {
-        self.iter_definitions(target)
+    pub fn dependencies(&self) -> Vec<(EcoString, SrcSpan)> {
+        self.iter_definitions()
             .flat_map(|definition| match definition {
                 Definition::Import(Import {
                     module, location, ..
@@ -205,17 +208,17 @@ impl UntypedModule {
             .collect()
     }
 
-    pub fn iter_definitions(&self, target: Target) -> impl Iterator<Item = &UntypedDefinition> {
+    pub fn iter_definitions(&self) -> impl Iterator<Item = &UntypedDefinition> {
         self.definitions
             .iter()
-            .filter(move |definition| definition.is_for(target))
+            .filter(|definition| definition.is_compiled())
             .map(|definition| &definition.definition)
     }
 
-    pub fn into_iter_definitions(self, target: Target) -> impl Iterator<Item = UntypedDefinition> {
+    pub fn into_iter_definitions(self) -> impl Iterator<Item = UntypedDefinition> {
         self.definitions
             .into_iter()
-            .filter(move |definition| definition.is_for(target))
+            .filter(|definition| definition.is_compiled())
             .map(|definition| definition.definition)
     }
 }
@@ -240,10 +243,10 @@ fn module_dependencies_test() {
     assert_eq!(
         vec![
             ("one".into(), SrcSpan::new(0, 10)),
-            ("two".into(), SrcSpan::new(45, 55)),
+            ("three".into(), SrcSpan::new(95, 107)),
             ("four".into(), SrcSpan::new(118, 129)),
         ],
-        module.dependencies(Target::Erlang)
+        module.dependencies()
     );
 }
 

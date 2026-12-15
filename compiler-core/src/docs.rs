@@ -312,20 +312,6 @@ pub fn generate_html<IO: FileSystemReader>(
     });
 
     files.push(OutputFile {
-        path: Utf8PathBuf::from("js/highlightjs-erlang.min.js"),
-        content: Content::Text(
-            std::include_str!("../templates/docs-js/highlightjs-erlang.min.js").to_string(),
-        ),
-    });
-
-    files.push(OutputFile {
-        path: Utf8PathBuf::from("js/highlightjs-elixir.min.js"),
-        content: Content::Text(
-            std::include_str!("../templates/docs-js/highlightjs-elixir.min.js").to_string(),
-        ),
-    });
-
-    files.push(OutputFile {
         path: Utf8PathBuf::from("js/highlightjs-javascript.min.js"),
         content: Content::Text(
             std::include_str!("../templates/docs-js/highlightjs-javascript.min.js").to_string(),

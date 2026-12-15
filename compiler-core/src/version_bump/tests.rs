@@ -47,13 +47,16 @@ fn get_bumps(old_modules: Vec<(&str, &str)>, new_modules: Vec<(&str, &str)>) -> 
         output.push_str("\n\n");
     }
 
-    let old_modules = compile_modules(old_modules)
+    // An old version may have been published by Gleam, with functions that
+    // only have Erlang implementations. A new version is built by this
+    // compiler, so it must support JavaScript.
+    let old_modules = compile_modules(old_modules, TargetSupport::NotEnforced)
         .into_iter()
         .filter(|(_, module)| !module.is_internal)
         .map(|(name, module)| (name, ModuleInterface::from_interface(&module)))
         .collect();
 
-    let new_modules = compile_modules(new_modules);
+    let new_modules = compile_modules(new_modules, TargetSupport::Enforced);
 
     let package_interface = PackageInterface {
         name: "thepackage".into(),
@@ -79,6 +82,7 @@ fn get_bumps(old_modules: Vec<(&str, &str)>, new_modules: Vec<(&str, &str)>) -> 
 
 fn compile_modules(
     modules: Vec<(&str, &str)>,
+    target_support: TargetSupport,
 ) -> imbl::HashMap<EcoString, crate::type_::ModuleInterface> {
     let ids = UniqueIdGenerator::new();
     let mut module_interfaces = imbl::HashMap::new();
@@ -96,14 +100,14 @@ fn compile_modules(
         config.name = "thepackage".into();
 
         let module = crate::analyse::ModuleAnalyzerConstructor::<()> {
-            target: Target::Erlang,
+            target: Target::JavaScript,
             ids: &ids,
             origin: Origin::Src,
             importable_modules: &module_interfaces,
             warnings: &TypeWarningEmitter::null(),
             direct_dependencies: &HashMap::new(),
             dev_dependencies: &HashSet::new(),
-            target_support: TargetSupport::Enforced,
+            target_support,
             package_config: &config,
         }
         .infer_module(ast, line_numbers, "".into())
@@ -1012,41 +1016,6 @@ fn wibble() -> Nil {
 }
 
 #[test]
-fn removing_target_support_from_constant_is_major() {
-    assert_bump!(
-        r#"
-pub const wobble = wibble
-
-@external(erlang, "wibble_ffi", "something")
-@external(javascript, "./wibble_ffi.mjs", "something")
-fn wibble() -> Nil"#,
-        r#"
-pub const wobble = wibble
-
-@external(erlang, "wibble_ffi", "something")
-fn wibble() -> Nil"#
-    );
-}
-
-#[test]
-fn removing_pure_gleam_implementation_from_external_constant_is_major() {
-    assert_bump!(
-        r#"
-pub const wobble = wibble
-
-@external(erlang, "wibble_ffi", "something")
-fn wibble() -> Nil {
-  Nil
-}"#,
-        r#"
-pub const wobble = wibble
-
-@external(erlang, "wibble_ffi", "something")
-fn wibble() -> Nil"#
-    );
-}
-
-#[test]
 fn adding_pure_gleam_implementation_to_external_constant_which_supports_both_targets_is_patch() {
     assert_bump!(
         r#"
@@ -1315,33 +1284,6 @@ pub fn wibble() -> Nil"#,
 pub fn wibble() -> Nil {
   Nil
 }"#
-    );
-}
-
-#[test]
-fn removing_target_support_from_function_is_major() {
-    assert_bump!(
-        r#"
-@external(erlang, "wibble_ffi", "something")
-@external(javascript, "./wibble_ffi.mjs", "something")
-pub fn wibble() -> Nil"#,
-        r#"
-@external(erlang, "wibble_ffi", "something")
-pub fn wibble() -> Nil"#
-    );
-}
-
-#[test]
-fn removing_pure_gleam_implementation_from_external_function_is_major() {
-    assert_bump!(
-        r#"
-@external(erlang, "wibble_ffi", "something")
-pub fn wibble() -> Nil {
-  Nil
-}"#,
-        r#"
-@external(erlang, "wibble_ffi", "something")
-pub fn wibble() -> Nil"#
     );
 }
 

@@ -71,7 +71,7 @@ use crate::ast::{
     UntypedPattern, UntypedRecordUpdateArg, UntypedStatement, UntypedUseAssignment, Use,
     UseAssignment,
 };
-use crate::build::Target;
+use crate::build::TargetName;
 use crate::error::wrap;
 use crate::exhaustiveness::CompiledCase;
 use crate::parse::error::IncorrectNamePosition;
@@ -128,7 +128,7 @@ enum InternalAttribute {
 
 #[derive(Debug, Default)]
 struct Attributes {
-    target: Option<Target>,
+    target: Option<TargetName>,
     deprecated: Deprecation,
     external_erlang: Option<(EcoString, EcoString, SrcSpan)>,
     external_javascript: Option<(EcoString, EcoString, SrcSpan)>,
@@ -140,17 +140,21 @@ impl Attributes {
         self.external_erlang.is_some() || self.external_javascript.is_some()
     }
 
-    fn has_external_for(&self, target: Target) -> bool {
+    fn has_external_for(&self, target: TargetName) -> bool {
         match target {
-            Target::Erlang => self.external_erlang.is_some(),
-            Target::JavaScript => self.external_javascript.is_some(),
+            TargetName::Erlang => self.external_erlang.is_some(),
+            TargetName::JavaScript => self.external_javascript.is_some(),
         }
     }
 
-    fn set_external_for(&mut self, target: Target, ext: Option<(EcoString, EcoString, SrcSpan)>) {
+    fn set_external_for(
+        &mut self,
+        target: TargetName,
+        ext: Option<(EcoString, EcoString, SrcSpan)>,
+    ) {
         match target {
-            Target::Erlang => self.external_erlang = ext,
-            Target::JavaScript => self.external_javascript = ext,
+            TargetName::Erlang => self.external_erlang = ext,
+            TargetName::JavaScript => self.external_javascript = ext,
         }
     }
 }
@@ -2408,9 +2412,7 @@ where
             external_javascript: attributes.external_javascript.take(),
             implementations: Implementations {
                 gleam: true,
-                can_run_on_erlang: true,
                 can_run_on_javascript: true,
-                uses_erlang_externals: false,
                 uses_javascript_externals: false,
             },
             purity: Purity::Pure,
@@ -3491,9 +3493,7 @@ where
                     deprecation: attributes.deprecated.clone(),
                     implementations: Implementations {
                         gleam: true,
-                        can_run_on_erlang: true,
                         can_run_on_javascript: true,
-                        uses_erlang_externals: false,
                         uses_javascript_externals: false,
                     },
                 })))
@@ -4578,7 +4578,7 @@ functions are declared separately from types.";
     // Expect a target name. e.g. `javascript` or `erlang`.
     // The location of the preceding left parenthesis is required
     // to give the correct error span in case the target name is missing.
-    fn expect_target(&mut self, paren_location: SrcSpan) -> Result<Target, ParseError> {
+    fn expect_target(&mut self, paren_location: SrcSpan) -> Result<TargetName, ParseError> {
         let (start, t, end) = match self.next_token() {
             Some(t) => t,
             None => {
@@ -4587,23 +4587,23 @@ functions are declared separately from types.";
         };
         if let Token::Name { name } = t {
             match name.as_str() {
-                "javascript" => Ok(Target::JavaScript),
-                "erlang" => Ok(Target::Erlang),
+                "javascript" => Ok(TargetName::JavaScript),
+                "erlang" => Ok(TargetName::Erlang),
                 "js" => {
                     self.warnings
                         .push(DeprecatedSyntaxWarning::DeprecatedTargetShorthand {
                             location: SrcSpan::new(start, end),
-                            target: Target::JavaScript,
+                            target: TargetName::JavaScript,
                         });
-                    Ok(Target::JavaScript)
+                    Ok(TargetName::JavaScript)
                 }
                 "erl" => {
                     self.warnings
                         .push(DeprecatedSyntaxWarning::DeprecatedTargetShorthand {
                             location: SrcSpan::new(start, end),
-                            target: Target::Erlang,
+                            target: TargetName::Erlang,
                         });
-                    Ok(Target::Erlang)
+                    Ok(TargetName::Erlang)
                 }
                 _ => parse_error(ParseErrorType::UnknownTarget, SrcSpan::new(start, end)),
             }
@@ -5040,8 +5040,8 @@ functions are declared separately from types.";
         let (_, target, _) = self.expect_name(IncorrectNamePosition::Target)?;
 
         let target = match target.as_str() {
-            "erlang" => Target::Erlang,
-            "javascript" => Target::JavaScript,
+            "erlang" => TargetName::Erlang,
+            "javascript" => TargetName::JavaScript,
             _ => return parse_error(ParseErrorType::UnknownTarget, SrcSpan::new(start, end)),
         };
 

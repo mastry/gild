@@ -11,8 +11,8 @@ use src_span::LineNumbers;
 
 use crate::{
     analyse::TargetSupport,
-    build::{Module, Origin, Package, Target},
-    config::{Docs, ErlangConfig, GleamVersion, JavaScriptConfig, PackageConfig},
+    build::{Module, Origin, Package, Target, TargetName},
+    config::{Docs, GleamVersion, JavaScriptConfig, PackageConfig},
     type_::PRELUDE_MODULE_NAME,
     uid::UniqueIdGenerator,
     warning::{TypeWarningEmitter, WarningEmitter},
@@ -85,7 +85,7 @@ pub fn compile_package(
         config.name = dep_package.into();
 
         let dep = crate::analyse::ModuleAnalyzerConstructor::<()> {
-            target: Target::Erlang,
+            target: Target::JavaScript,
             ids: &ids,
             origin: Origin::Src,
             importable_modules: &modules,
@@ -113,7 +113,7 @@ pub fn compile_package(
     let mut config = PackageConfig::default();
     config.name = "my_package".into();
     let ast = crate::analyse::ModuleAnalyzerConstructor {
-        target: Target::Erlang,
+        target: Target::JavaScript,
         ids: &ids,
         origin: Origin::Src,
         importable_modules: &modules,
@@ -169,9 +169,8 @@ fn package_from_module(module: Module) -> Package {
             dev_dependencies: std::collections::HashMap::new(),
             repository: None,
             links: vec![],
-            erlang: ErlangConfig::default(),
             javascript: JavaScriptConfig::default(),
-            target: Target::Erlang,
+            target: TargetName::JavaScript,
             internal_modules: Some(vec![
                 GlobBuilder::new("internals/*")
                     .build()

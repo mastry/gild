@@ -7,7 +7,7 @@ export * from "../prelude.mjs";
 
 
 //// with_dev_dep/build/lsp/javascript/fingerprint
-<gleam compiler version string> 0
+<gleam compiler version string> cache-format-1 0
 
 //// with_dev_dep/build/lsp/javascript/prelude.mjs
 <javascript prelude>

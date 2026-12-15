@@ -35,6 +35,12 @@ use super::{
 
 use camino::Utf8PathBuf;
 
+/// The version of the cached module metadata format. The compiler version
+/// doesn't change when this fork changes the format, so this is part of the
+/// build fingerprint too: changing it makes existing build directories be
+/// rebuilt instead of failing to read their caches.
+const CACHE_FORMAT: u32 = 1;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Options {
     pub mode: Mode,
@@ -138,7 +144,7 @@ where
     }
 
     pub fn target(&self) -> Target {
-        self.options.target.unwrap_or(self.config.target)
+        self.options.target.unwrap_or(Target::JavaScript)
     }
 
     pub fn reset_state_for_new_compile_run(&mut self) {
@@ -243,7 +249,10 @@ where
         flags.set(0, js && self.config.javascript.typescript_declarations);
         flags.set(1, js && self.config.javascript.source_maps);
 
-        let fingerprint = format!("{COMPILER_VERSION} {}", flags.bits);
+        let fingerprint = format!(
+            "{COMPILER_VERSION} cache-format-{CACHE_FORMAT} {}",
+            flags.bits
+        );
 
         if self.io.is_file(&path) {
             let previous = self.io.read(&path)?;

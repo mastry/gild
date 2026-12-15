@@ -8,7 +8,7 @@ use crate::{
     analyse::TargetSupport, assert_module_error, build::Target, type_::expression::Implementations,
 };
 
-use super::compile_module_with_opts;
+use super::{compile_module_with_opts, compile_module_with_root_target_support};
 
 macro_rules! assert_targets {
     ($src:expr, $implementations:expr $(,)?) => {
@@ -22,12 +22,13 @@ macro_rules! assert_targets {
 }
 
 pub fn implementations(src: &str) -> Vec<(EcoString, Implementations)> {
-    compile_module_with_opts(
+    compile_module_with_root_target_support(
         "test_module",
         src,
         None,
         vec![],
-        Target::Erlang,
+        Target::JavaScript,
+        TargetSupport::NotEnforced,
         TargetSupport::NotEnforced,
         None,
     )
@@ -52,9 +53,7 @@ pub fn pure_gleam_2() { pure_gleam_1() * 2 }
                 "pure_gleam_1",
                 Implementations {
                     gleam: true,
-                    uses_erlang_externals: false,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -62,9 +61,7 @@ pub fn pure_gleam_2() { pure_gleam_1() * 2 }
                 "pure_gleam_2",
                 Implementations {
                     gleam: true,
-                    uses_erlang_externals: false,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             )
@@ -86,9 +83,7 @@ pub fn erlang_only_2() { erlang_only_1() * 2 }
                 "erlang_only_1",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: false,
                 }
             ),
@@ -96,9 +91,7 @@ pub fn erlang_only_2() { erlang_only_1() * 2 }
                 "erlang_only_2",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: false,
                 }
             )
@@ -121,9 +114,7 @@ pub fn all_externals_2() { all_externals_1() * 2 }
                 "all_externals_1",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -131,9 +122,7 @@ pub fn all_externals_2() { all_externals_1() * 2 }
                 "all_externals_2",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             )
@@ -160,9 +149,7 @@ pub fn pure_gleam() {
                 "erlang_external_and_pure_body",
                 Implementations {
                     gleam: true,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -170,9 +157,7 @@ pub fn pure_gleam() {
                 "javascript_external_and_pure_body",
                 Implementations {
                     gleam: true,
-                    uses_erlang_externals: false,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -180,9 +165,7 @@ pub fn pure_gleam() {
                 "pure_gleam",
                 Implementations {
                     gleam: true,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             )
@@ -207,9 +190,7 @@ pub fn all_externals() -> Int { erlang_external_and_javascript_body() }
                 "all_externals",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -217,9 +198,7 @@ pub fn all_externals() -> Int { erlang_external_and_javascript_body() }
                 "erlang_external_and_javascript_body",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -227,9 +206,7 @@ pub fn all_externals() -> Int { erlang_external_and_javascript_body() }
                 "javascript_only",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: false,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: false,
                     can_run_on_javascript: true,
                 }
             )
@@ -254,9 +231,7 @@ pub fn all_externals() -> Int { javascript_external_and_erlang_body() }
                 "all_externals",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             ),
@@ -264,9 +239,7 @@ pub fn all_externals() -> Int { javascript_external_and_erlang_body() }
                 "erlang_only",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: false,
                 }
             ),
@@ -274,9 +247,7 @@ pub fn all_externals() -> Int { javascript_external_and_erlang_body() }
                 "javascript_external_and_erlang_body",
                 Implementations {
                     gleam: false,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: true,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 }
             )
@@ -300,33 +271,6 @@ pub fn main() {
 }
 "#
     );
-}
-
-#[test]
-pub fn invalid_both_and_one_called_from_erlang() {
-    let src = r#"
-@external(erlang, "wibble", "wobble")
-@external(javascript, "wibble", "wobble")
-fn both_external() -> Int
-
-@external(javascript, "wibble", "wobble")
-fn javascript_only() -> Int
-
-pub fn no_valid_erlang_impl() {
-  both_external()
-  javascript_only()
-}
-"#;
-    let out = compile_module_with_opts(
-        "test_module",
-        src,
-        None,
-        vec![],
-        Target::Erlang,
-        TargetSupport::Enforced,
-        None,
-    );
-    assert!(out.into_result().is_err());
 }
 
 #[test]
@@ -357,33 +301,6 @@ pub fn no_valid_javascript_impl() {
 }
 
 #[test]
-pub fn invalid_both_and_one_called_from_erlang_flipped() {
-    let src = r#"
-@external(erlang, "wibble", "wobble")
-@external(javascript, "wibble", "wobble")
-fn both_external() -> Int
-
-@external(javascript, "wibble", "wobble")
-fn javascript_only() -> Int
-
-pub fn no_valid_erlang_impl() {
-  javascript_only()
-  both_external()
-}
-"#;
-    let out = compile_module_with_opts(
-        "test_module",
-        src,
-        None,
-        vec![],
-        Target::Erlang,
-        TargetSupport::Enforced,
-        None,
-    );
-    assert!(out.into_result().is_err());
-}
-
-#[test]
 pub fn invalid_both_and_one_called_from_javascript_flipped() {
     let src = r#"
 @external(erlang, "wibble", "wobble")
@@ -404,29 +321,6 @@ pub fn no_valid_javascript_impl() {
         None,
         vec![],
         Target::JavaScript,
-        TargetSupport::Enforced,
-        None,
-    );
-    assert!(out.into_result().is_err());
-}
-
-#[test]
-pub fn invalid_erlang_with_external() {
-    let src = r#"
-@external(javascript, "wibble", "wobble")
-fn javascript_only() -> Int
-
-@external(javascript, "one", "two")
-pub fn no_valid_erlang_impl() {
-  javascript_only()
-}
-"#;
-    let out = compile_module_with_opts(
-        "test_module",
-        src,
-        None,
-        vec![],
-        Target::Erlang,
         TargetSupport::Enforced,
         None,
     );

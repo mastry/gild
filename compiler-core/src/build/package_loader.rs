@@ -32,7 +32,7 @@ use src_span::SrcSpan;
 use vec1::Vec1;
 
 use super::{
-    Mode, Target,
+    Mode,
     module_loader::read_source,
     package_compiler::{CachedModule, CachedWarnings, Input, Loaded, UncompiledModule},
 };
@@ -63,7 +63,6 @@ pub struct PackageLoader<'a, IO> {
     codegen: CodegenRequired,
     artefact_directory: &'a Utf8Path,
     package_name: &'a EcoString,
-    target: Target,
     stale_modules: &'a mut StaleTracker,
     already_defined_modules: &'a mut imbl::HashMap<EcoString, DefinedModuleOrigin>,
     incomplete_modules: &'a HashSet<EcoString>,
@@ -84,7 +83,6 @@ where
         warnings: &'a WarningEmitter,
         codegen: CodegenRequired,
         artefact_directory: &'a Utf8Path,
-        target: Target,
         package_name: &'a EcoString,
         stale_modules: &'a mut StaleTracker,
         already_defined_modules: &'a mut imbl::HashMap<EcoString, DefinedModuleOrigin>,
@@ -97,7 +95,6 @@ where
             paths: ProjectPaths::new(root.into()),
             warnings,
             codegen,
-            target,
             package_name,
             cached_warnings,
             artefact_directory,
@@ -220,7 +217,6 @@ where
             io: self.io.clone(),
             warnings: self.warnings,
             mode: self.mode,
-            target: self.target,
             codegen: self.codegen,
             package_name: self.package_name,
             artefact_directory: self.artefact_directory,
@@ -284,7 +280,6 @@ where
 
         read_source(
             self.io.clone(),
-            self.target,
             cached.origin,
             cached.source_path.clone(),
             cached.name.clone(),

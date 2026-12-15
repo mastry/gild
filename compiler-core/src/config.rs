@@ -25,14 +25,14 @@ use std::sync::OnceLock;
 #[cfg(test)]
 use crate::manifest::ManifestPackage;
 
-use crate::build::{Mode, Runtime, Target};
+use crate::build::{Mode, Runtime, Target, TargetName};
 
 fn default_version() -> Version {
     Version::parse("0.1.0").expect("default version")
 }
 
-fn default_target() -> Target {
-    Target::JavaScript
+fn default_target() -> TargetName {
+    TargetName::JavaScript
 }
 
 fn default_javascript_runtime() -> Runtime {
@@ -199,11 +199,11 @@ pub struct PackageConfig {
     #[serde(default)]
     pub links: Vec<Link>,
     #[serde(default)]
-    pub erlang: ErlangConfig,
-    #[serde(default)]
     pub javascript: JavaScriptConfig,
+    /// A Gleam package may name Erlang here. Only the root package's target
+    /// is checked; see `root_target`.
     #[serde(default = "default_target")]
-    pub target: Target,
+    pub target: TargetName,
     #[serde(default)]
     pub internal_modules: Option<Vec<Glob>>,
 }
@@ -235,6 +235,18 @@ where
 }
 
 impl PackageConfig {
+    /// The target to build this package for, when it is the root package.
+    /// A root package that names Erlang is rejected rather than silently
+    /// built for JavaScript. A dependency's `target` is not checked.
+    pub fn root_target(&self) -> Result<Target> {
+        match self.target {
+            TargetName::JavaScript => Ok(Target::JavaScript),
+            TargetName::Erlang => Err(Error::UnsupportedTarget {
+                target: self.target,
+            }),
+        }
+    }
+
     pub fn dependencies_for(&self, mode: Mode) -> Result<HashMap<EcoString, Requirement>> {
         match mode {
             Mode::Dev | Mode::Lsp => self.all_direct_dependencies(),
@@ -749,32 +761,15 @@ impl Default for PackageConfig {
             description: EcoString::new(),
             documentation: Docs::default(),
             dependencies: HashMap::new(),
-            erlang: ErlangConfig::default(),
             javascript: JavaScriptConfig::default(),
             repository: None,
             dev_dependencies: HashMap::new(),
             licences: vec![],
             links: vec![],
             internal_modules: None,
-            target: Target::JavaScript,
+            target: TargetName::JavaScript,
         }
     }
-}
-
-#[derive(Deserialize, Serialize, Debug, PartialEq, Eq, Default, Clone)]
-pub struct ErlangConfig {
-    /// An module that can be set in the `.app` file as the entrypoint for a stateful application
-    /// that defines a singleton supervision tree.
-    /// Erlang syntax.
-    #[serde(default)]
-    pub application_start_module: Option<EcoString>,
-    /// The argument for the start module start function. If not set then `[]` is used as the
-    /// default argument.
-    /// Erlang syntax.
-    #[serde(default)]
-    pub application_start_argument: Option<EcoString>,
-    #[serde(default)]
-    pub extra_applications: Vec<EcoString>,
 }
 
 #[derive(Deserialize, Serialize, Debug, PartialEq, Default, Clone)]

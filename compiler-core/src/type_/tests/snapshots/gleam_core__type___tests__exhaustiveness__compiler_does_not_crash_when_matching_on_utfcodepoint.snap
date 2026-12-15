@@ -5,7 +5,7 @@ expression: "\nimport gleam/string\n\npub fn main() {\n  let assert Ok(wibble) =
 ----- SOURCE CODE
 -- gleam/string.gleam
 
-@external(erlang, "gleam_stdlib", "identity")
+@external(javascript, "./gleam_stdlib.mjs", "identity")
 fn unsafe_int_to_utf_codepoint(a: Int) -> UtfCodepoint
 
 pub fn utf_codepoint(value: Int) -> Result(UtfCodepoint, Nil) {

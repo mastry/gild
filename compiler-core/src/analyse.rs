@@ -237,7 +237,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         }
         .build();
 
-        let definitions = GroupedDefinitions::new(module.into_iter_definitions(self.target));
+        let definitions = GroupedDefinitions::new(module.into_iter_definitions());
 
         // Register any modules, types, and values being imported
         // We process imports first so that anything imported can be referenced
@@ -448,7 +448,6 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
 
         let definition = FunctionDefinition {
             has_body: true,
-            has_erlang_external: false,
             has_javascript_external: false,
         };
         let mut expr_typer = ExprTyper::new(environment, definition, &mut self.problems);
@@ -579,9 +578,8 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         // the implementation for JS externals.
         self.assert_valid_javascript_external(&name, external_javascript.as_ref(), location);
 
-        // Find the external implementation for the current target, if one has been given.
-        let external =
-            target_function_implementation(target, &external_erlang, &external_javascript);
+        // The JavaScript external implementation, if one has been given.
+        let external = &external_javascript;
 
         // The function must have at least one implementation somewhere.
         let has_implementation = self.ensure_function_has_an_implementation(
@@ -602,7 +600,6 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         let has_body = !body.is_empty();
         let definition = FunctionDefinition {
             has_body,
-            has_erlang_external: external_erlang.is_some(),
             has_javascript_external: external_javascript.is_some(),
         };
 
@@ -781,7 +778,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         if has_implementation
             && publicity.is_importable()
             && environment.target_support.is_enforced()
-            && !implementations.supports(target)
+            && !implementations.supports_javascript()
             // We don't emit this error if there is a body
             // since this would be caught at the statement level
             && !has_body
@@ -796,9 +793,6 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         let variant = ValueConstructorVariant::ModuleFn {
             documentation: doc.as_ref().map(|(_, doc)| doc.clone()),
             name: name.clone(),
-            external_erlang: external_erlang
-                .as_ref()
-                .map(|(m, f, _)| (m.clone(), f.clone())),
             external_javascript: external_javascript
                 .as_ref()
                 .map(|(m, f, _)| (m.clone(), f.clone())),
@@ -1704,9 +1698,6 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             documentation: documentation.as_ref().map(|(_, doc)| doc.clone()),
             name: name.clone(),
             field_map,
-            external_erlang: external_erlang
-                .as_ref()
-                .map(|(m, f, _)| (m.clone(), f.clone())),
             external_javascript: external_javascript
                 .as_ref()
                 .map(|(m, f, _)| (m.clone(), f.clone())),
@@ -1803,17 +1794,6 @@ fn validate_module_name(name: &EcoString) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-fn target_function_implementation<'a>(
-    target: Target,
-    external_erlang: &'a Option<(EcoString, EcoString, SrcSpan)>,
-    external_javascript: &'a Option<(EcoString, EcoString, SrcSpan)>,
-) -> &'a Option<(EcoString, EcoString, SrcSpan)> {
-    match target {
-        Target::Erlang => external_erlang,
-        Target::JavaScript => external_javascript,
-    }
 }
 
 fn analyse_type_alias(t: UntypedTypeAlias, environment: &mut Environment<'_>) -> TypedTypeAlias {
@@ -1994,9 +1974,6 @@ fn generalise_function(
         documentation: doc.as_ref().map(|(_, doc)| doc.clone()),
         name: name.clone(),
         field_map,
-        external_erlang: external_erlang
-            .as_ref()
-            .map(|(m, f, _)| (m.clone(), f.clone())),
         external_javascript: external_javascript
             .as_ref()
             .map(|(m, f, _)| (m.clone(), f.clone())),

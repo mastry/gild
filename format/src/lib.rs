@@ -12,7 +12,7 @@ use gleam_core::{
         CustomType, Import, ModuleConstant, TypeAlias, TypeAstConstructor, TypeAstFn, TypeAstHole,
         TypeAstTuple, TypeAstVar, *,
     },
-    build::Target,
+    build::TargetName,
     io::Utf8Writer,
     parse::extra::{Comment, ModuleExtra},
     type_::Deprecation,
@@ -217,10 +217,10 @@ impl<'a, 'doc> Formatter<'a> {
         let document = self.documented_definition(arena, definition);
         let document = match target {
             None => document,
-            Some(Target::Erlang) => {
+            Some(TargetName::Erlang) => {
                 docvec![arena, "@target(erlang)", LINE_DOCUMENT, document]
             }
-            Some(Target::JavaScript) => {
+            Some(TargetName::JavaScript) => {
                 docvec![arena, "@target(javascript)", LINE_DOCUMENT, document]
             }
         };

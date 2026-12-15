@@ -771,7 +771,6 @@ pub enum ValueConstructorVariant {
         location: SrcSpan,
         documentation: Option<EcoString>,
         implementations: Implementations,
-        external_erlang: Option<(EcoString, EcoString)>,
         external_javascript: Option<(EcoString, EcoString)>,
         purity: Purity,
     },
@@ -830,7 +829,6 @@ impl ValueConstructorVariant {
             Self::LocalVariable { location, .. } => ModuleValueConstructor::Fn {
                 name: function_name.clone(),
                 module: module_name.clone(),
-                external_erlang: None,
                 external_javascript: None,
                 documentation: None,
                 location: *location,
@@ -844,7 +842,6 @@ impl ValueConstructorVariant {
                 location,
                 documentation,
                 field_map,
-                external_erlang,
                 external_javascript,
                 purity,
                 ..
@@ -852,7 +849,6 @@ impl ValueConstructorVariant {
                 name: name.clone(),
                 module: module.clone(),
                 documentation: documentation.clone(),
-                external_erlang: external_erlang.clone(),
                 external_javascript: external_javascript.clone(),
                 location: *location,
                 field_map: field_map.clone(),
@@ -903,13 +899,7 @@ impl ValueConstructorVariant {
     pub fn implementations(&self) -> Implementations {
         match self {
             ValueConstructorVariant::Record { .. }
-            | ValueConstructorVariant::LocalVariable { .. } => Implementations {
-                gleam: true,
-                can_run_on_erlang: true,
-                can_run_on_javascript: true,
-                uses_javascript_externals: false,
-                uses_erlang_externals: false,
-            },
+            | ValueConstructorVariant::LocalVariable { .. } => Implementations::supporting_all(),
 
             ValueConstructorVariant::ModuleFn {
                 implementations, ..
@@ -966,11 +956,10 @@ pub enum ModuleValueConstructor {
         ///     pub fn wibble() { Nil }
         ///
         /// This function has module "themodule" and name "wibble"
-        /// and Erlang external "other" and "whoop".
-        ///     @external(erlang, "other", "whoop")
+        /// and JavaScript external "./other.mjs" and "whoop".
+        ///     @external(javascript, "./other.mjs", "whoop")
         ///     pub fn wibble() -> Nil
         ///
-        external_erlang: Option<(EcoString, EcoString)>,
         external_javascript: Option<(EcoString, EcoString)>,
         field_map: Option<FieldMap>,
         documentation: Option<EcoString>,
@@ -1886,7 +1875,7 @@ fn assert_suitable_main_function(
     };
 
     // The target must be supported
-    if !implementations.supports(target) {
+    if !implementations.supports_javascript() {
         return Err(crate::Error::MainFunctionDoesNotSupportTarget {
             module: module_name.clone(),
             target,

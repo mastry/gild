@@ -1,11 +1,11 @@
 ---
 source: compiler-core/src/type_/tests/errors.rs
-expression: "type PrivateType\n\n@external(erlang, \"a\", \"b\")\npub fn leak_type() -> PrivateType\n"
+expression: "type PrivateType\n\n@external(javascript, \"a\", \"b\")\npub fn leak_type() -> PrivateType\n"
 ---
 ----- SOURCE CODE
 type PrivateType
 
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 pub fn leak_type() -> PrivateType
 
 

@@ -33,7 +33,6 @@ pub fn command(options: CompilePackage) -> Result<()> {
     } else {
         Mode::Dev
     };
-    let _ = options.target.ensure_supported()?;
     let target = TargetCodegenConfiguration::JavaScript {
         emit_typescript_definitions: false,
         emit_source_maps: false,

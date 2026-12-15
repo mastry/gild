@@ -1,0 +1,27 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "import module\npub fn main() {\n  module.erlang_only_constant()\n}"
+---
+----- SOURCE CODE
+-- module.gleam
+@external(erlang, "one", "two")
+fn erlang_only() -> Int
+const constant = erlang_only
+pub const erlang_only_constant = constant
+
+
+-- main.gleam
+import module
+pub fn main() {
+  module.erlang_only_constant()
+}
+
+----- ERROR
+error: Unsupported target
+  ┌─ /src/one/two.gleam:3:10
+  │
+3 │   module.erlang_only_constant()
+  │          ^^^^^^^^^^^^^^^^^^^^
+
+This value is not available as it is defined using externals, and there is
+no implementation for the JavaScript target.

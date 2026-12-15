@@ -498,10 +498,10 @@ pub enum Error {
     /// This is only raised when compiling a package with `TargetSupport::Enforced`, which is
     /// typically the root package, deps not being enforced.
     ///
-    /// For example, if compiling to Erlang:
+    /// For example:
     ///
     /// ```gleam
-    /// @external(javascript, "one", "two")
+    /// @external(erlang, "one", "two")
     /// pub fn wobble() -> Int
     /// ```
     UnsupportedPublicFunctionTarget {
@@ -2263,9 +2263,9 @@ pub fn check_javascript_int_safety(int_value: &BigInt, location: SrcSpan, proble
     }
 }
 
-/// When targeting Erlang, adds an error if the given Float value is outside the range
-/// -1.7976931348623157e308 to 1.7976931348623157e308 which is the allowed range for
-/// Erlang's floating point numbers
+/// Adds an error if the given Float value is outside the range
+/// -1.7976931348623157e308 to 1.7976931348623157e308, the finite range of a
+/// 64-bit float. A literal outside it would silently become `Infinity`.
 ///
 pub fn check_float_safety(value: LiteralFloatValue, location: SrcSpan, problems: &mut Problems) {
     let min_float = -1.7976931348623157e308f64;

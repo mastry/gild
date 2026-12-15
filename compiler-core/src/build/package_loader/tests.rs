@@ -98,7 +98,6 @@ fn run_loader_with_mode(
         codegen: CodegenRequired::Yes,
         artefact_directory: &artefact,
         package_name: &"my_package".into(),
-        target: Target::JavaScript,
         stale_modules: &mut StaleTracker::default(),
         already_defined_modules: &mut defined,
         incomplete_modules: &mut HashSet::new(),

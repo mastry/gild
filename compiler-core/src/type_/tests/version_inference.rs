@@ -63,7 +63,7 @@ fn javascript_external_module_with_at_requires_v1_2() {
     let version = infer_version(
         "
 @external(javascript, \"module@module\", \"func\")
-pub fn main() {}
+pub fn main() -> Nil { Nil }
 ",
     );
     assert_eq!(version, Version::new(1, 2, 0));
@@ -368,7 +368,7 @@ fn inference_picks_the_bigger_of_two_versions_2() {
     let version = infer_version(
         "
 @external(javascript, \"module@module\", \"func\")
-pub fn main() {
+pub fn main() -> Int {
   let tuple = #(1, #(1, 1))
   tuple.1.0
 }

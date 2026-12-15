@@ -25,5 +25,5 @@ pub fn wibble() -> Nil
 + pub fn wibble
 
 The target support for wobble has changed:
-- Erlang
-+ Erlang, JavaScript
+- none
++ JavaScript

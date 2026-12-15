@@ -225,7 +225,6 @@ fn make_loader<'a>(
         warnings,
         io: fs.clone(),
         mode: Mode::Dev,
-        target: Target::Erlang,
         codegen: CodegenRequired::No,
         package_name,
         artefact_directory: &artefact,

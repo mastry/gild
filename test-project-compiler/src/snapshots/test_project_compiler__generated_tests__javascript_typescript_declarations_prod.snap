@@ -12,7 +12,7 @@ export * from "../prelude.mjs";
 
 
 //// javascript_typescript_declarations/build/prod/javascript/fingerprint
-<gleam compiler version string> 1
+<gleam compiler version string> cache-format-1 1
 
 //// javascript_typescript_declarations/build/prod/javascript/prelude.d.mts
 <typescript prelude>

@@ -47,7 +47,7 @@ fn compile_module(src: &str) -> TypedModule {
     config.name = "thepackage".into();
 
     crate::analyse::ModuleAnalyzerConstructor::<()> {
-        target: Target::Erlang,
+        target: Target::JavaScript,
         ids: &ids,
         origin: Origin::Src,
         importable_modules: &modules,
@@ -98,7 +98,7 @@ fn compile_expression(src: &str) -> TypedStatement {
         current_package: "thepackage".into(),
         gleam_version: None,
         current_module: "mymod".into(),
-        target: Target::Erlang,
+        target: Target::JavaScript,
         importable_modules: &modules,
         target_support: TargetSupport::Enforced,
         current_origin: Origin::Src,
@@ -165,7 +165,6 @@ fn compile_expression(src: &str) -> TypedStatement {
         &mut environment,
         FunctionDefinition {
             has_body: true,
-            has_erlang_external: false,
             has_javascript_external: false,
         },
         &mut problems,
@@ -703,7 +702,6 @@ fn find_node_module_select() {
         constructor: ModuleValueConstructor::Fn {
             module: "module".into(),
             name: "function".into(),
-            external_erlang: None,
             external_javascript: None,
             location: SrcSpan { start: 1, end: 55 },
             documentation: None,

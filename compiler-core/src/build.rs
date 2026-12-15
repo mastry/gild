@@ -43,6 +43,7 @@ use std::time::SystemTime;
 use std::{collections::HashMap, iter::Peekable};
 use strum::{Display, EnumIter, EnumString, VariantNames};
 
+/// The target code is compiled to. JavaScript is the only one.
 #[derive(
     Debug,
     Serialize,
@@ -60,15 +61,6 @@ use strum::{Display, EnumIter, EnumString, VariantNames};
 #[clap(rename_all = "lower")]
 #[serde(rename_all = "lowercase")]
 pub enum Target {
-    /// Erlang is not a compilation target. This variant remains so that
-    /// `@target(erlang)` and Erlang `@external`s in dependencies can be
-    /// parsed and skipped. It cannot be chosen with `--target`. A
-    /// dependency's `gleam.toml` may still say `target = "erlang"`, but a
-    /// root package that does is rejected by `ensure_supported`.
-    #[strum(disabled)]
-    #[serde(alias = "erl")]
-    #[value(skip)]
-    Erlang,
     #[strum(serialize = "js")]
     #[serde(alias = "js")]
     #[clap(alias = "js")]
@@ -78,7 +70,6 @@ pub enum Target {
 impl Target {
     pub fn as_presentable_str(&self) -> &str {
         match self {
-            Target::Erlang => "Erlang",
             Target::JavaScript => "JavaScript",
         }
     }
@@ -94,22 +85,44 @@ impl Target {
     pub fn is_javascript(&self) -> bool {
         matches!(self, Self::JavaScript)
     }
+}
 
-    /// Returns `true` if the target is [`Erlang`].
-    ///
-    /// [`Erlang`]: Target::Erlang
-    #[must_use]
-    pub fn is_erlang(&self) -> bool {
-        matches!(self, Self::Erlang)
+/// A target as named in source code, in `@target(..)` and `@external(..)`,
+/// or in a package's `gleam.toml`.
+///
+/// Gleam packages may name Erlang. Code for Erlang is parsed and kept for the
+/// formatter, but never compiled: `@target(erlang)` definitions are skipped,
+/// and `@external(erlang, ..)` gives a function no JavaScript implementation.
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum TargetName {
+    #[serde(alias = "erl")]
+    Erlang,
+    #[serde(alias = "js")]
+    JavaScript,
+}
+
+impl TargetName {
+    /// The name as written in source code.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TargetName::Erlang => "erlang",
+            TargetName::JavaScript => "javascript",
+        }
     }
 
-    /// Returns the target if this compiler can build for it.
-    /// JavaScript is the only supported target. The Erlang code paths are
-    /// kept for now but are unreachable from the CLI and language server.
-    pub fn ensure_supported(self) -> Result<Self, crate::Error> {
+    pub fn as_presentable_str(&self) -> &'static str {
         match self {
-            Self::JavaScript => Ok(self),
-            Self::Erlang => Err(crate::Error::UnsupportedTarget { target: self }),
+            TargetName::Erlang => "Erlang",
+            TargetName::JavaScript => "JavaScript",
+        }
+    }
+
+    /// Whether code for this target is compiled.
+    pub fn is_compiled(&self) -> bool {
+        match self {
+            TargetName::Erlang => false,
+            TargetName::JavaScript => true,
         }
     }
 }

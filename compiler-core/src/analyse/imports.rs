@@ -182,7 +182,7 @@ impl<'context, 'problems> Importer<'context, 'problems> {
                 let implementations = value.variant.implementations();
                 // Check the target support of the imported value
                 if self.environment.target_support.is_enforced()
-                    && !implementations.supports(self.environment.target)
+                    && !implementations.supports_javascript()
                 {
                     self.problems.error(Error::UnsupportedExpressionTarget {
                         target: self.environment.target,

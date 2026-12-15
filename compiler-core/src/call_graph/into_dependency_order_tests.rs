@@ -49,9 +49,7 @@ fn parse_and_order(
             external_javascript: None,
             implementations: Implementations {
                 gleam: true,
-                uses_erlang_externals: true,
                 uses_javascript_externals: false,
-                can_run_on_erlang: true,
                 can_run_on_javascript: true,
             },
             purity: Purity::Impure,
@@ -72,9 +70,7 @@ fn parse_and_order(
                 value: Box::from(const_value),
                 implementations: Implementations {
                     gleam: true,
-                    uses_erlang_externals: true,
                     uses_javascript_externals: false,
-                    can_run_on_erlang: true,
                     can_run_on_javascript: true,
                 },
                 type_: (),

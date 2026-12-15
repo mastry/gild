@@ -13,7 +13,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use crate::ast::{Import, *};
-use crate::build::Target;
 use crate::build::package_compiler::StdlibPackage;
 use crate::codegen::TypeScriptDeclarations;
 use crate::type_::{PRELUDE_MODULE_NAME, RecordAccessor};
@@ -1192,7 +1191,7 @@ impl<'a, 'doc> Generator<'a> {
 
         // If the function does not support JavaScript then we don't need to generate
         // a function definition.
-        if !function.implementations.supports(Target::JavaScript) {
+        if !function.implementations.supports_javascript() {
             return None;
         }
         let function_source_mapping = self.source_map_tracker(arena, function.location.start);

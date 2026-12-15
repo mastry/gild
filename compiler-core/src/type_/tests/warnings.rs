@@ -3421,7 +3421,7 @@ pub fn main() {
 fn function_is_impure_if_external() {
     assert_no_warnings!(
         r#"
-@external(erlang, "maths", "add")
+@external(javascript, "./maths.mjs", "add")
 fn add(a: Int, b: Int) -> Int
 
 pub fn main() {
@@ -3573,7 +3573,7 @@ pub fn main() {
 fn function_is_impure_if_call_impure_function() {
     assert_no_warnings!(
         r#"
-@external(erlang, "erlang", "something")
+@external(javascript, "./ffi.mjs", "something")
 fn impure() -> Nil
 
 fn add(a: Int, b: Int) -> Int {
@@ -3661,10 +3661,10 @@ pub fn main() {
 }
 
 #[test]
-fn function_is_pure_on_erlang_if_external_on_js() {
+fn function_is_pure_on_javascript_if_external_on_erlang() {
     assert_warning!(
         r#"
-@external(javascript, "./maths.mjs", "add")
+@external(erlang, "maths", "add")
 fn add(a: Int, b: Int) -> Int { a + b }
 
 pub fn main() {
@@ -3684,10 +3684,10 @@ fn pure_standard_library_function() {
             r#"
 pub type Dict(key, value)
 
-@external(erlang, "map", "new")
+@external(javascript, "./dict.mjs", "new")
 pub fn new() -> Dict(a, b)
 
-@external(erlang, "map", "insert")
+@external(javascript, "./dict.mjs", "insert")
 pub fn insert(dict: Dict(key, value), key: key, value: value) -> Dict(key, value)
 "#
         ),
@@ -4037,7 +4037,7 @@ pub fn main() {
 fn no_assert_warning_for_bit_array_with_variable() {
     assert_no_warnings!(
         r#"
-@external(erlang, "gleam@function", "identity")
+@external(javascript, "./ffi.mjs", "identity")
 fn codepoint(value: Int) -> UtfCodepoint
 
 pub fn main() {
@@ -4180,21 +4180,6 @@ pub fn go(x) {
 }
 
 #[test]
-fn pattern_matching_on_64_float_plus_infinity_still_reachable() {
-    assert_no_warnings!(
-        r#"
-pub fn go(x) {
-  case x {
-    <<_:64-float>> -> "Float"
-    <<0x7ff0000000000000:64>> -> "+Infinity"
-    _ -> "Other"
-  }
-}
-"#
-    );
-}
-
-#[test]
 fn pattern_matching_on_64_float_plus_infinity_still_reachable_2() {
     assert_no_warnings!(
         r#"
@@ -4210,21 +4195,6 @@ pub fn go(x) {
 }
 
 #[test]
-fn pattern_matching_on_64_float_minus_infinity_still_reachable() {
-    assert_no_warnings!(
-        r#"
-pub fn go(x) {
-  case x {
-    <<_:64-float>> -> "Float"
-    <<0xfff0000000000000:64>> -> "-Infinity"
-    _ -> "Other"
-  }
-}
-"#
-    );
-}
-
-#[test]
 fn pattern_matching_on_64_float_minus_infinity_still_reachable_2() {
     assert_no_warnings!(
         r#"
@@ -4232,21 +4202,6 @@ pub fn go(x) {
   case x {
     <<_:64-float>> -> "Float"
     <<0xfff00000:32, 0x00000000:32>> -> "-Infinity"
-    _ -> "Other"
-  }
-}
-"#
-    );
-}
-
-#[test]
-fn pattern_matching_on_64_float_nan_still_reachable() {
-    assert_no_warnings!(
-        r#"
-pub fn go(x) {
-  case x {
-    <<_:64-float>> -> "Float"
-    <<0x7ff8000000000000:64>> -> "NaN"
     _ -> "Other"
   }
 }

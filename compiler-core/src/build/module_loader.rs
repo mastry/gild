@@ -11,7 +11,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use ecow::EcoString;
 
 use super::{
-    Mode, Origin, SourceFingerprint, Target,
+    Mode, Origin, SourceFingerprint,
     package_compiler::{CacheMetadata, CachedModule, Input, UncompiledModule},
     package_loader::{CodegenRequired, GleamFile},
 };
@@ -27,7 +27,6 @@ pub(crate) struct ModuleLoader<'a, IO> {
     pub io: IO,
     pub warnings: &'a WarningEmitter,
     pub mode: Mode,
-    pub target: Target,
     pub codegen: CodegenRequired,
     pub package_name: &'a EcoString,
     pub artefact_directory: &'a Utf8Path,
@@ -126,7 +125,6 @@ where
     ) -> Result<UncompiledModule, Error> {
         read_source(
             self.io.clone(),
-            self.target,
             self.origin,
             path,
             name,
@@ -146,10 +144,8 @@ where
     }
 }
 
-#[expect(clippy::too_many_arguments)]
 pub(crate) fn read_source<IO>(
     io: IO,
-    target: Target,
     origin: Origin,
     path: Utf8PathBuf,
     name: EcoString,
@@ -171,7 +167,7 @@ where
     })?;
     let mut ast = parsed.module;
     let extra = parsed.extra;
-    let dependencies = ast.dependencies(target);
+    let dependencies = ast.dependencies();
 
     ast.name = name.clone();
     let module = UncompiledModule {

@@ -16,11 +16,6 @@ expression: contents
     "dev_dependencies": {},
     "repository": null,
     "links": [],
-    "erlang": {
-      "application_start_module": null,
-      "application_start_argument": null,
-      "extra_applications": []
-    },
     "javascript": {
       "typescript_declarations": false,
       "source_maps": false,

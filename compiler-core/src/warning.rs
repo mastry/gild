@@ -3,7 +3,7 @@
 
 use crate::{
     ast::{BitArraySegmentTruncation, TodoKind},
-    build::Target,
+    build::TargetName,
     diagnostic::{self, Diagnostic, ExtraLabel, Location},
     error::wrap,
     exhaustiveness::ImpossibleBitArraySegmentPattern,
@@ -192,9 +192,7 @@ pub enum Warning {
 pub enum DeprecatedSyntaxWarning {
     /// If someone uses the deprecated syntax to append to a list:
     /// `["a"..rest]`, notice how there's no comma!
-    DeprecatedListPrepend {
-        location: SrcSpan,
-    },
+    DeprecatedListPrepend { location: SrcSpan },
 
     /// If someone uses the deprecated syntax to pattern match on a list:
     /// ```gleam
@@ -205,9 +203,7 @@ pub enum DeprecatedSyntaxWarning {
     /// }
     /// ```
     ///
-    DeprecatedListPattern {
-        location: SrcSpan,
-    },
+    DeprecatedListPattern { location: SrcSpan },
 
     /// If someone uses the deprecated syntax to match on all lists instead of
     /// a common `_`:
@@ -219,9 +215,7 @@ pub enum DeprecatedSyntaxWarning {
     /// }
     /// ```
     ///
-    DeprecatedListCatchAllPattern {
-        location: SrcSpan,
-    },
+    DeprecatedListCatchAllPattern { location: SrcSpan },
 
     /// If someone uses the deprecated syntax to bind an entire list to a
     /// variable with a spread, instead of using the variable directly:
@@ -233,10 +227,7 @@ pub enum DeprecatedSyntaxWarning {
     /// }
     /// ```
     ///
-    DeprecatedListSpreadAsVariablePattern {
-        location: SrcSpan,
-        name: EcoString,
-    },
+    DeprecatedListSpreadAsVariablePattern { location: SrcSpan, name: EcoString },
 
     /// If a record pattern has a spread that is not preceded by a comma:
     /// ```gleam
@@ -246,9 +237,7 @@ pub enum DeprecatedSyntaxWarning {
     /// }
     /// ```
     ///
-    DeprecatedRecordSpreadPattern {
-        location: SrcSpan,
-    },
+    DeprecatedRecordSpreadPattern { location: SrcSpan },
 
     /// If a guard has an empty clause :
     /// ```gleam
@@ -257,12 +246,10 @@ pub enum DeprecatedSyntaxWarning {
     ///         ^^ This can be removed.
     /// }
     /// ```
-    DeprecatedEmptyClauseGuard {
-        location: SrcSpan,
-    },
+    DeprecatedEmptyClauseGuard { location: SrcSpan },
 
     DeprecatedTargetShorthand {
-        target: Target,
+        target: TargetName,
         location: SrcSpan,
     },
 }
@@ -426,10 +413,7 @@ To have a clause without a guard, remove this.",
                 src,
                 warning: DeprecatedSyntaxWarning::DeprecatedTargetShorthand { location, target },
             } => {
-                let full_name = match target {
-                    Target::Erlang => "erlang",
-                    Target::JavaScript => "javascript",
-                };
+                let full_name = target.as_str();
 
                 Diagnostic {
                     title: "Deprecated target shorthand syntax".into(),

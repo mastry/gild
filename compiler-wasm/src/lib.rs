@@ -9,9 +9,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use gleam_core::{
     Error,
     analyse::TargetSupport,
-    build::{
-        Mode, NullTelemetry, PackageCompiler, StaleTracker, Target, TargetCodegenConfiguration,
-    },
+    build::{Mode, NullTelemetry, PackageCompiler, StaleTracker, TargetCodegenConfiguration},
     config::PackageConfig,
     io::{FileSystemReader, FileSystemWriter},
     uid::UniqueIdGenerator,
@@ -116,15 +114,15 @@ pub fn read_file_bytes(project_id: usize, path: &str) -> Option<Vec<u8>> {
 ///
 #[wasm_bindgen]
 pub fn compile_package(project_id: usize, target: &str) -> Result<(), String> {
-    let target = match target.to_lowercase().as_str() {
-        "js" | "javascript" => Target::JavaScript,
+    match target.to_lowercase().as_str() {
+        "js" | "javascript" => (),
         _ => {
             let msg = format!("Unknown target `{target}`, expected `javascript`");
             return Err(msg);
         }
     };
 
-    do_compile_package(get_project(project_id), target).map_err(|error| error.pretty_string())
+    do_compile_package(get_project(project_id)).map_err(|error| error.pretty_string())
 }
 
 /// Get the compiled JavaScript output for a given module.
@@ -135,20 +133,6 @@ pub fn compile_package(project_id: usize, target: &str) -> Result<(), String> {
 pub fn read_compiled_javascript(project_id: usize, module_name: &str) -> Option<String> {
     let fs = get_filesystem(project_id);
     let path = format!("/build/{module_name}.mjs");
-    fs.read(&Utf8PathBuf::from(path)).ok()
-}
-
-/// Get the compiled Erlang output for a given module.
-///
-/// You need to call `compile_package` before calling this function.
-///
-#[wasm_bindgen]
-pub fn read_compiled_erlang(project_id: usize, module_name: &str) -> Option<String> {
-    let fs = get_filesystem(project_id);
-    let path = format!(
-        "/build/_gleam_artefacts/{}.erl",
-        module_name.replace('/', "@")
-    );
     fs.read(&Utf8PathBuf::from(path)).ok()
 }
 
@@ -176,7 +160,7 @@ pub fn format_source(source: &str) -> Result<String, String> {
     Ok(output)
 }
 
-fn do_compile_package(project: Project, target: Target) -> Result<(), Error> {
+fn do_compile_package(project: Project) -> Result<(), Error> {
     let ids = UniqueIdGenerator::new();
     let mut type_manifests = imbl::HashMap::new();
     let mut defined_modules = imbl::HashMap::new();
@@ -184,7 +168,6 @@ fn do_compile_package(project: Project, target: Target) -> Result<(), Error> {
     let config = PackageConfig {
         name: "library".into(),
         version: Version::new(1, 0, 0),
-        target,
         ..PackageConfig::default()
     };
 

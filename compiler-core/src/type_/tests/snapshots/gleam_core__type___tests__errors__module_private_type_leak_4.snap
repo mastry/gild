@@ -1,10 +1,10 @@
 ---
 source: compiler-core/src/type_/tests/errors.rs
-expression: "type PrivateType\n@external(erlang, \"a\", \"b\")\npub fn go(x: PrivateType) -> Int"
+expression: "type PrivateType\n@external(javascript, \"a\", \"b\")\npub fn go(x: PrivateType) -> Int"
 ---
 ----- SOURCE CODE
 type PrivateType
-@external(erlang, "a", "b")
+@external(javascript, "a", "b")
 pub fn go(x: PrivateType) -> Int
 
 ----- ERROR

@@ -111,9 +111,6 @@ macro_rules! assert_output {
                 assert_output!(&snapshot_name, Some($target), Some(Runtime::Deno), $project_name);
                 assert_output!(&snapshot_name, Some($target), Some(Runtime::NodeJs), $project_name);
             },
-            // The Erlang target is disabled. Erlang-only tests are marked
-            // `#[ignore]`; mixed tests only check the JavaScript output.
-            Target::Erlang => {}
         }
     };
 
@@ -127,7 +124,6 @@ macro_rules! assert_output {
 
 fn snapshot_name(target: Option<Target>, runtime: Option<Runtime>, suffix: &str) -> String {
     let show_target = |target: Target| match target {
-        Target::Erlang => "erlang",
         Target::JavaScript => "javascript",
     };
     let show_runtime = |runtime: Runtime| match runtime {
@@ -149,7 +145,6 @@ fn snapshot_name(target: Option<Target>, runtime: Option<Runtime>, suffix: &str)
 #[test]
 fn echo_bitarray() {
     assert_output!(Target::JavaScript, "echo_bitarray");
-    assert_output!(Target::Erlang, "echo_bitarray");
 }
 
 #[test]
@@ -164,7 +159,6 @@ fn echo_charlist() {
 
 #[test]
 fn echo_custom_type() {
-    assert_output!(Target::Erlang, "echo_custom_type");
     assert_output!(Target::JavaScript, "echo_custom_type");
 }
 
@@ -175,7 +169,6 @@ fn echo_dict() {
 
 #[test]
 fn echo_float() {
-    assert_output!(Target::Erlang, "echo_float");
     assert_output!(Target::JavaScript, "echo_float");
 }
 

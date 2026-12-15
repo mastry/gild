@@ -534,7 +534,7 @@ pub fn build_hex_tarball(paths: &ProjectPaths, config: &mut PackageConfig) -> Re
 }
 
 fn do_build_hex_tarball(paths: &ProjectPaths, config: &mut PackageConfig) -> Result<Tarball> {
-    let target = config.target;
+    let target = config.root_target()?;
     check_config_for_publishing(config)?;
 
     // Reset the build directory so we know the state of the project

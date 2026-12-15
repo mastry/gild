@@ -4,7 +4,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 use crate::ast::{self};
 use crate::bit_array::UnsupportedOption;
-use crate::build::{Origin, Outcome, Target};
+use crate::build::{Origin, Outcome, Target, TargetName};
 use crate::dependency::{PackageFetcher, ResolutionError, ResolutionFailure};
 use crate::derivation_tree::DerivationTreePrinter;
 use crate::diagnostic::{Diagnostic, ExtraLabel, Label, Location};
@@ -304,7 +304,7 @@ pub enum Error {
     },
 
     UnsupportedTarget {
-        target: Target,
+        target: TargetName,
     },
 
     FailedToDownloadPackageVersionFromHex {
@@ -5015,11 +5015,10 @@ The missing patterns are:\n",
 and there is no implementation for the {} target.",
                 current_target.as_presentable_str()
             );
-            let hint = wrap("Did you mean to build for a different target?");
             Diagnostic {
                 title: "Unsupported target".into(),
                 text,
-                hint: Some(hint),
+                hint: None,
                 level: Level::Error,
                 location: Some(Location {
                     path: path.clone(),

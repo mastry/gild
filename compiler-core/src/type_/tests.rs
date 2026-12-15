@@ -241,7 +241,7 @@ fn print_warnings(warnings: Vec<crate::warning::Warning>) -> String {
 #[macro_export]
 macro_rules! assert_warning {
     ($src:expr) => {
-        let warning = $crate::type_::tests::get_printed_warnings($src, vec![], crate::build::Target::Erlang, None);
+        let warning = $crate::type_::tests::get_printed_warnings($src, vec![], crate::build::Target::JavaScript, None);
         assert!(!warning.is_empty());
         let output = format!("----- SOURCE CODE\n{}\n\n----- WARNING\n{}", $src, warning);
         insta::assert_snapshot!(insta::internals::AutoName, output, $src);
@@ -253,7 +253,7 @@ macro_rules! assert_warning {
             vec![
                 $(("thepackage", $name, $module_src)),*
             ],
-            crate::build::Target::Erlang,
+            crate::build::Target::JavaScript,
             None
         );
         assert!(!warning.is_empty());
@@ -278,7 +278,7 @@ macro_rules! assert_warning {
         let warning = $crate::type_::tests::get_printed_warnings(
             $src,
             vec![$(($package, $name, $module_src)),*],
-            crate::build::Target::Erlang,
+            crate::build::Target::JavaScript,
             None
         );
         assert!(!warning.is_empty());
@@ -334,7 +334,7 @@ macro_rules! assert_warnings_with_gleam_version {
         let warning = $crate::type_::tests::get_printed_warnings(
             $src,
             vec![],
-            crate::build::Target::Erlang,
+            crate::build::Target::JavaScript,
             Some($gleam_version),
         );
         assert!(!warning.is_empty());
@@ -374,14 +374,14 @@ macro_rules! assert_js_no_warnings_with_gleam_version {
 #[macro_export]
 macro_rules! assert_no_warnings {
     ($src:expr $(,)?) => {
-        let warnings = $crate::type_::tests::get_warnings($src, vec![], crate::build::Target::Erlang, None);
+        let warnings = $crate::type_::tests::get_warnings($src, vec![], crate::build::Target::JavaScript, None);
         assert_eq!(warnings, vec![]);
     };
     ($(($name:expr, $module_src:literal)),+, $src:literal $(,)?) => {
         let warnings = $crate::type_::tests::get_warnings(
             $src,
             vec![$(("thepackage", $name, $module_src)),*],
-            crate::build::Target::Erlang,
+            crate::build::Target::JavaScript,
             None,
         );
         assert_eq!(warnings, vec![]);
@@ -390,7 +390,7 @@ macro_rules! assert_no_warnings {
         let warnings = $crate::type_::tests::get_warnings(
             $src,
             vec![$(($package, $name, $module_src)),*],
-            crate::build::Target::Erlang,
+            crate::build::Target::JavaScript,
             None,
         );
         assert_eq!(warnings, vec![]);
@@ -415,7 +415,7 @@ fn compile_statement_sequence(
         current_package: "thepackage".into(),
         gleam_version: None,
         current_module: "themodule".into(),
-        target: Target::Erlang,
+        target: Target::JavaScript,
         importable_modules: &modules,
         target_support: TargetSupport::Enforced,
         current_origin: Origin::Src,
@@ -426,7 +426,6 @@ fn compile_statement_sequence(
         &mut environment,
         FunctionDefinition {
             has_body: true,
-            has_erlang_external: false,
             has_javascript_external: false,
         },
         &mut problems,
@@ -460,7 +459,7 @@ pub fn stringify_tuple_strs(module: Vec<(&str, &str)>) -> Vec<(EcoString, String
 type DependencyModule<'a> = (&'a str, &'a str, &'a str);
 
 pub fn infer_module(src: &str, dep: Vec<DependencyModule<'_>>) -> Vec<(EcoString, String)> {
-    infer_module_with_target("test_module", src, dep, Target::Erlang)
+    infer_module_with_target("test_module", src, dep, Target::JavaScript)
 }
 
 pub fn infer_module_with_target(
@@ -502,7 +501,7 @@ pub fn compile_module(
         src,
         warnings,
         dep,
-        Target::Erlang,
+        Target::JavaScript,
         TargetSupport::NotEnforced,
         None,
     )
@@ -515,6 +514,32 @@ pub fn compile_module_with_opts(
     dep: Vec<DependencyModule<'_>>,
     target: Target,
     target_support: TargetSupport,
+    gleam_version: Option<Range<Version>>,
+) -> Outcome<TypedModule, Vec1<super::Error>> {
+    compile_module_with_root_target_support(
+        module_name,
+        src,
+        warnings,
+        dep,
+        target,
+        target_support,
+        TargetSupport::Enforced,
+        gleam_version,
+    )
+}
+
+/// Like `compile_module_with_opts`, but also choosing whether the module
+/// itself must be able to run on JavaScript. `target_support` applies to the
+/// dependencies.
+#[expect(clippy::too_many_arguments)]
+pub fn compile_module_with_root_target_support(
+    module_name: &str,
+    src: &str,
+    warnings: Option<Rc<dyn WarningEmitterIO>>,
+    dep: Vec<DependencyModule<'_>>,
+    target: Target,
+    target_support: TargetSupport,
+    root_target_support: TargetSupport,
     gleam_version: Option<Range<Version>>,
 ) -> Outcome<TypedModule, Vec1<super::Error>> {
     let ids = UniqueIdGenerator::new();
@@ -576,14 +601,14 @@ pub fn compile_module_with_opts(
         warnings: &warnings,
         direct_dependencies: &direct_dependencies,
         dev_dependencies: &HashSet::from_iter(["dev_dependency".into()]),
-        target_support: TargetSupport::Enforced,
+        target_support: root_target_support,
         package_config: &config,
     }
     .infer_module(ast, LineNumbers::new(src), "".into())
 }
 
 pub fn module_error(src: &str, deps: Vec<DependencyModule<'_>>) -> String {
-    module_error_with_target(src, deps, Target::Erlang)
+    module_error_with_target(src, deps, Target::JavaScript)
 }
 
 pub fn module_error_with_target(
@@ -623,7 +648,7 @@ pub fn module_error_with_target(
 }
 
 pub fn internal_module_error(src: &str, deps: Vec<DependencyModule<'_>>) -> String {
-    internal_module_error_with_target(src, deps, Target::Erlang)
+    internal_module_error_with_target(src, deps, Target::JavaScript)
 }
 
 pub fn internal_module_error_with_target(
@@ -828,7 +853,7 @@ fn infer_module_type_retention_test() {
     config.name = "thepackage".into();
 
     let module = crate::analyse::ModuleAnalyzerConstructor::<()> {
-        target: Target::Erlang,
+        target: Target::JavaScript,
         ids: &ids,
         origin: Origin::Src,
         importable_modules: &modules,
@@ -1166,30 +1191,6 @@ fn bit_array7() {
 }
 
 #[test]
-fn bit_array8() {
-    assert_infer!(
-        "let assert <<x:utf8_codepoint>> = <<128013:32>> x",
-        "UtfCodepoint"
-    );
-}
-
-#[test]
-fn bit_array9() {
-    assert_infer!(
-        "let assert <<x:utf16_codepoint>> = <<128013:32>> x",
-        "UtfCodepoint"
-    );
-}
-
-#[test]
-fn bit_array10() {
-    assert_infer!(
-        "let assert <<x:utf32_codepoint>> = <<128013:32>> x",
-        "UtfCodepoint"
-    );
-}
-
-#[test]
 fn bit_array11() {
     assert_infer!(
         "let a = <<1>> let assert <<x:bits>> = <<1, a:2-bits>> x",
@@ -1314,7 +1315,7 @@ fn infer_module_test9() {
 fn infer_module_test10() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: String) -> String
 ",
         vec![("go", "fn(String) -> String")],
@@ -1325,7 +1326,7 @@ pub fn go(x: String) -> String
 fn infer_module_test11() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: Int) -> Float
 ",
         vec![("go", "fn(Int) -> Float")],
@@ -1336,7 +1337,7 @@ pub fn go(x: Int) -> Float
 fn infer_module_test12() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: Int) -> Int
 ",
         vec![("go", "fn(Int) -> Int")],
@@ -1347,7 +1348,7 @@ pub fn go(x: Int) -> Int
 fn infer_module_test13() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn ok() -> fn(Int) -> Int
 ",
         vec![("ok", "fn() -> fn(Int) -> Int")],
@@ -1358,7 +1359,7 @@ pub fn ok() -> fn(Int) -> Int
 fn infer_module_test14() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: Int) -> b
 ",
         vec![("go", "fn(Int) -> a")],
@@ -1369,7 +1370,7 @@ pub fn go(x: Int) -> b
 fn infer_module_test15() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: Bool) -> b
 ",
         vec![("go", "fn(Bool) -> a")],
@@ -1380,7 +1381,7 @@ pub fn go(x: Bool) -> b
 fn infer_module_test16() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(x: List(a)) -> a
 ",
         vec![("go", "fn(List(a)) -> a")],
@@ -1391,7 +1392,7 @@ pub fn go(x: List(a)) -> a
 fn infer_module_test17() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 fn go(x: Int) -> b
         pub fn x() { go(1) }",
         vec![("x", "fn() -> a")],
@@ -1401,7 +1402,7 @@ fn go(x: Int) -> b
 #[test]
 fn infer_module_test18() {
     assert_module_infer!(
-        "@external(erlang, \"\", \"\")
+        "@external(javascript, \"./ffi.mjs\", \"f\")
         fn id(a: a) -> a
         pub fn i(x) { id(x) }
         pub fn a() { id(1) }
@@ -1418,7 +1419,7 @@ fn infer_module_test18() {
 fn infer_module_test19() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn len(a: List(a)) -> Int
 ",
         vec![("len", "fn(List(a)) -> Int")],
@@ -1429,7 +1430,7 @@ pub fn len(a: List(a)) -> Int
 fn infer_module_test20() {
     assert_module_infer!(
         "pub type Connection\n
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn is_open(x: Connection) -> Bool
 ",
         vec![("is_open", "fn(Connection) -> Bool")],
@@ -1440,7 +1441,7 @@ pub fn is_open(x: Connection) -> Bool
 fn infer_module_test21() {
     assert_module_infer!(
         "pub type Pair(a, b)\n
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn pair(x: a) -> Pair(a, a)
 ",
         vec![("pair", "fn(a) -> Pair(a, a)")],
@@ -1529,7 +1530,7 @@ fn infer_module_test27() {
 fn infer_module_test28() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn ok(a: Int) -> #(Int, Int)
 ",
         vec![("ok", "fn(Int) -> #(Int, Int)")],
@@ -1540,7 +1541,7 @@ pub fn ok(a: Int) -> #(Int, Int)
 fn infer_module_test29() {
     assert_module_infer!(
         "
-@external(erlang, \"\", \"\")
+@external(javascript, \"./ffi.mjs\", \"f\")
 pub fn go(a: #(a, c)) -> c
 ",
         vec![("go", "fn(#(a, b)) -> b")],
@@ -2983,16 +2984,14 @@ fn assert_suitable_main_function_not_module_function() {
             }),
             implementations: Implementations {
                 gleam: true,
-                uses_erlang_externals: false,
                 uses_javascript_externals: false,
-                can_run_on_erlang: true,
                 can_run_on_javascript: true,
             },
             name: "main".into(),
         },
     };
     assert!(
-        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::Erlang)
+        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::JavaScript)
             .is_err(),
     );
 }
@@ -3010,20 +3009,17 @@ fn assert_suitable_main_function_wrong_arity() {
             documentation: None,
             location: SrcSpan::default(),
             module: "module".into(),
-            external_erlang: None,
             external_javascript: None,
             implementations: Implementations {
                 gleam: true,
-                uses_erlang_externals: false,
                 uses_javascript_externals: false,
-                can_run_on_erlang: true,
                 can_run_on_javascript: true,
             },
             purity: Purity::Pure,
         },
     };
     assert!(
-        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::Erlang)
+        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::JavaScript)
             .is_err(),
     );
 }
@@ -3041,52 +3037,18 @@ fn assert_suitable_main_function_ok() {
             documentation: None,
             location: SrcSpan::default(),
             module: "module".into(),
-            external_erlang: None,
             external_javascript: None,
             implementations: Implementations {
                 gleam: true,
-                uses_erlang_externals: false,
                 uses_javascript_externals: false,
-                can_run_on_erlang: true,
                 can_run_on_javascript: true,
             },
             purity: Purity::Pure,
         },
     };
     assert!(
-        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::Erlang)
+        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::JavaScript)
             .is_ok(),
-    );
-}
-
-#[test]
-fn assert_suitable_main_function_erlang_not_supported() {
-    let value = ValueConstructor {
-        publicity: Publicity::Public,
-        deprecation: Deprecation::NotDeprecated,
-        type_: fn_(vec![], int()),
-        variant: ValueConstructorVariant::ModuleFn {
-            name: "name".into(),
-            field_map: None,
-            arity: 0,
-            documentation: None,
-            location: SrcSpan::default(),
-            module: "module".into(),
-            external_erlang: Some(("wibble".into(), "wobble".into())),
-            external_javascript: Some(("wobble".into(), "wibble".into())),
-            implementations: Implementations {
-                gleam: false,
-                uses_erlang_externals: true,
-                uses_javascript_externals: true,
-                can_run_on_erlang: false,
-                can_run_on_javascript: true,
-            },
-            purity: Purity::Impure,
-        },
-    };
-    assert!(
-        assert_suitable_main_function(&value, &"module".into(), Origin::Src, Target::Erlang)
-            .is_err(),
     );
 }
 
@@ -3103,13 +3065,10 @@ fn assert_suitable_main_function_javascript_not_supported() {
             documentation: None,
             location: SrcSpan::default(),
             module: "module".into(),
-            external_erlang: Some(("wibble".into(), "wobble".into())),
             external_javascript: Some(("wobble".into(), "wibble".into())),
             implementations: Implementations {
                 gleam: false,
-                uses_erlang_externals: true,
                 uses_javascript_externals: true,
-                can_run_on_erlang: true,
                 can_run_on_javascript: false,
             },
             purity: Purity::Impure,
