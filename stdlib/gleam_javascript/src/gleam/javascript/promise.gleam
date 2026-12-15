@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
+import gleam
 import gleam/dynamic.{type Dynamic}
 import gleam/javascript/array.{type Array}
 
@@ -19,10 +20,14 @@ import gleam/javascript/array.{type Array}
 /// If you want to represent success and failure with promises use a Gleam
 /// `Result` inside of a promise.
 ///
+/// This is the built-in `Promise` type, so the functions here work on the
+/// promises that `async` functions return and that `await` takes.
+///
 /// For further information view the MDN documentation:
 /// <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise>
 ///
-pub type Promise(value)
+pub type Promise(value) =
+  gleam.Promise(value)
 
 /// Create a new promise from a callback function. The callback function itself
 /// takes a second function as an argument, and when that second function is

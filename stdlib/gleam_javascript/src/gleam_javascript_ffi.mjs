@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
-import { Result$Ok, Result$Error } from "./gleam.mjs";
+// The prelude's `PromiseLayer` boxes a promise that resolves to another
+// promise, so that `Promise(Promise(a))` doesn't collapse into `Promise(a)`.
+// Compiled `await` and `async` code uses the same class.
+import { Result$Ok, Result$Error, PromiseLayer } from "./gleam.mjs";
 export function toArray(list) {
   return list.toArray();
 }
@@ -40,22 +43,6 @@ export function symbol_description(symbol) {
   const description = symbol.description;
   if (symbol.description === undefined) return Result$Error(undefined);
   return Result$Ok(description);
-}
-
-// A wrapper around a promise to prevent `Promise<Promise<T>>` collapsing into
-// `Promise<T>`.
-class PromiseLayer {
-  constructor(promise) {
-    this.promise = promise;
-  }
-
-  static wrap(value) {
-    return value instanceof Promise ? new PromiseLayer(value) : value;
-  }
-
-  static unwrap(value) {
-    return value instanceof PromiseLayer ? value.promise : value;
-  }
 }
 
 export function newPromise(executor) {
