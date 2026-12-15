@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The rscript contributors
+
+//! Runtime behaviour of `async fn` and `await`. gleeunit awaits test
+//! functions that return a promise.
+
+@external(javascript, "./async_ffi.mjs", "sleep")
+fn sleep(ms: Int) -> Promise(Nil)
+
+@external(javascript, "./async_ffi.mjs", "isRejected")
+fn is_rejected(promise: Promise(a)) -> Promise(Bool)
+
+@external(javascript, "./async_ffi.mjs", "record")
+fn record(entry: String) -> Nil
+
+@external(javascript, "./async_ffi.mjs", "takeLog")
+fn take_log() -> String
+
+async fn delayed(value: a) -> a {
+  await sleep(1)
+  value
+}
+
+async fn identity(value: a) -> a {
+  value
+}
+
+fn side(entry: String, value: a) -> a {
+  record(entry)
+  value
+}
+
+pub async fn await_a_value_test() {
+  assert await delayed(1) == 1
+}
+
+pub async fn nested_promises_are_not_flattened_test() {
+  let outer: Promise(Promise(Int)) = identity(delayed(2))
+  let inner = await outer
+  assert await inner == 2
+}
+
+pub async fn async_anonymous_function_test() {
+  let add = async fn(x) { await delayed(x) + 1 }
+  assert await add(1) == 2
+}
+
+pub async fn evaluation_order_with_await_in_arguments_test() {
+  let _ = take_log()
+  let result = #(side("a", 1), await delayed(side("b", 2)), side("c", 3))
+  assert result == #(1, 2, 3)
+  assert take_log() == "a,b,c"
+}
+
+pub async fn evaluation_order_with_await_in_a_block_test() {
+  let _ = take_log()
+  let result = #(
+    side("a", 1),
+    {
+      let x = await delayed(2)
+      side("b", x)
+    },
+    side("c", 3),
+  )
+  assert result == #(1, 2, 3)
+  assert take_log() == "a,b,c"
+}
+
+pub async fn await_in_case_test() {
+  let result = case await delayed(1) {
+    1 -> await delayed("one")
+    _ -> "other"
+  }
+  assert result == "one"
+}
+
+async fn count_down(n: Int) -> Int {
+  case n {
+    0 -> 0
+    _ -> await count_down(n - 1)
+  }
+}
+
+pub async fn async_recursion_test() {
+  assert await count_down(1000) == 0
+}
+
+async fn crash() -> Int {
+  await sleep(1)
+  panic as "crash"
+}
+
+pub async fn crash_rejects_the_promise_test() {
+  assert await is_rejected(crash())
+  assert !{ await is_rejected(delayed(1)) }
+}
+
+pub async fn plain_closure_inside_async_function_test() {
+  let x = await delayed(1)
+  let add = fn(y) { x + y }
+  assert add(2) == 3
+}

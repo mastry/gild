@@ -1,0 +1,30 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nasync fn one() { 1 }\n\nfn double(x) { x * 2 }\n\npub async fn main() {\n  await one() |> double\n}\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+fn double(x) { x * 2 }
+
+pub async fn main() {
+  await one() |> double
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+async function one() {
+  return $PromiseLayer.wrap(1);
+}
+
+function double(x) {
+  return x * 2;
+}
+
+export async function main() {
+  let _pipe = $PromiseLayer.unwrap(await one());
+  return $PromiseLayer.wrap(double(_pipe));
+}

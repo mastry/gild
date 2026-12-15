@@ -439,6 +439,11 @@ pub(crate) struct Generator<'module, 'ast, 'doc> {
     /// in the same block!
     pub let_assert_always_panics: bool,
 
+    /// Whether the JavaScript function being generated is async. Its returns
+    /// box promises with `PromiseLayer.wrap` so they aren't flattened. Set by
+    /// the module function, anonymous functions and IIFEs.
+    pub in_async_function: bool,
+
     pub source_map_builder: Option<Rc<RefCell<DebugIgnore<sourcemap::SourceMapBuilder>>>>,
 }
 
@@ -481,6 +486,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             scope_position: Position::Tail,
             statement_level: Vec::new(),
             let_assert_always_panics: false,
+            in_async_function: false,
             source_map_builder,
         }
     }
@@ -618,8 +624,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 arguments,
                 body,
                 kind,
+                is_async,
                 ..
-            } => self.fn_(arena, arguments, body, kind),
+            } => self.fn_(arena, arguments, body, kind, *is_async),
 
             TypedExpr::RecordAccess { record, label, .. } => {
                 self.record_access(arena, record, label)
@@ -684,10 +691,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 self.negate_with(arena, EXCLAMATION_MARK_DOCUMENT, value)
             }
 
-            // TODO(phase 5c): unwrap the PromiseLayer and handle await inside
-            // IIFEs. The build stops with an error before code generation
-            // when a module contains async code, so this isn't reached yet.
-            TypedExpr::Await { value, .. } => self.negate_with(arena, AWAIT_SPACE_DOCUMENT, value),
+            TypedExpr::Await { value, .. } => self.await_(arena, value),
 
             TypedExpr::NegateInt { value, .. } => {
                 self.negate_with(arena, MINUS_SPACE_DOCUMENT, value)
@@ -736,6 +740,23 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     fn empty_list(&mut self) -> Document<'a, 'doc> {
         self.tracker.list_empty_const_used = true;
         DOLLAR_LIST_DOLLAR_EMPTY_DOLLAR_CONST_DOCUMENT
+    }
+
+    /// `await value` becomes `$PromiseLayer.unwrap(await value)`, which
+    /// unboxes a promise that was returned from an async function.
+    fn await_(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        value: &'a TypedExpr,
+    ) -> Document<'a, 'doc> {
+        self.tracker.promise_layer_used = true;
+        let awaited = self.negate_with(arena, AWAIT_SPACE_DOCUMENT, value);
+        docvec![
+            arena,
+            "$PromiseLayer.unwrap(".to_doc(arena),
+            awaited,
+            CLOSE_PAREN_DOCUMENT
+        ]
     }
 
     fn negate_with(
@@ -956,7 +977,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         document: Document<'a, 'doc>,
     ) -> Document<'a, 'doc> {
         match &self.scope_position {
-            Position::Tail => docvec![arena, RETURN_SPACE_DOCUMENT, document, SEMICOLON_DOCUMENT],
+            Position::Tail => self.return_statement(arena, document),
             Position::Expression(_) | Position::Statement => document,
             Position::Assign(name) => docvec![
                 arena,
@@ -965,6 +986,29 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 document,
                 SEMICOLON_DOCUMENT
             ],
+        }
+    }
+
+    /// `return value;`, boxing the value with `PromiseLayer.wrap` inside an
+    /// async function so a returned promise isn't flattened into the
+    /// function's own promise.
+    fn return_statement(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        value: Document<'a, 'doc>,
+    ) -> Document<'a, 'doc> {
+        if self.in_async_function {
+            self.tracker.promise_layer_used = true;
+            docvec![
+                arena,
+                RETURN_SPACE_DOCUMENT,
+                "$PromiseLayer.wrap(".to_doc(arena),
+                value,
+                CLOSE_PAREN_DOCUMENT,
+                SEMICOLON_DOCUMENT
+            ]
+        } else {
+            docvec![arena, RETURN_SPACE_DOCUMENT, value, SEMICOLON_DOCUMENT]
         }
     }
 
@@ -1029,6 +1073,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             ) => self.immediately_invoked_function_expression(
                 arena,
                 expression,
+                expression_contains_await(expression),
                 |this, expression| this.expression(arena, expression),
             ),
             _ => self.expression(arena, expression),
@@ -1084,11 +1129,17 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         }
     }
 
-    /// Wrap an expression in an immediately invoked function expression
+    /// Wrap an expression in an immediately invoked function expression.
+    ///
+    /// `await` isn't allowed in a plain arrow function, so when the body
+    /// contains `await` this emits an async arrow function and awaits it:
+    /// `await (async () => { ... })()`. The async function runs synchronously
+    /// up to its first `await`, so evaluation order is unchanged.
     fn immediately_invoked_function_expression<T, ToDoc>(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         statements: &'a T,
+        is_async: bool,
         to_doc: ToDoc,
     ) -> Document<'a, 'doc>
     where
@@ -1097,6 +1148,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         // Save initial state
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
         let statement_level = std::mem::take(&mut self.statement_level);
+        let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
 
         // Set state for in this iife
         let current_scope = self.current_scope.clone();
@@ -1104,12 +1156,25 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         // Generate the expression
         let result = to_doc(self, statements);
         let doc = self.add_statement_level(arena, result);
-        let doc = immediately_invoked_function_expression_document(arena, doc);
+        let doc = immediately_invoked_function_expression_document(arena, doc, is_async);
 
         // Reset
         self.current_scope = current_scope;
         self.scope_position = scope_position;
         self.statement_level = statement_level;
+        self.in_async_function = in_async_function;
+
+        let doc = if is_async {
+            self.tracker.promise_layer_used = true;
+            docvec![
+                arena,
+                "$PromiseLayer.unwrap(await ".to_doc(arena),
+                doc,
+                CLOSE_PAREN_DOCUMENT
+            ]
+        } else {
+            doc
+        };
 
         self.wrap_return(arena, doc)
     }
@@ -1289,6 +1354,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             Position::Expression(Ordering::Strict) => self.immediately_invoked_function_expression(
                 arena,
                 statements,
+                statements_contain_await(statements),
                 |this, statements| this.statements(arena, statements),
             ),
             Position::Expression(Ordering::Loose) => self.wrap_block(arena, |this| {
@@ -1389,9 +1455,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 arena,
                 assignment,
                 LINE_DOCUMENT,
-                RETURN_SPACE_DOCUMENT,
-                js_name,
-                SEMICOLON_DOCUMENT
+                self.return_statement(arena, js_name.to_doc(arena))
             ],
             Position::Assign(block_variable) => docvec![
                 arena,
@@ -2147,10 +2211,12 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         arguments: &'a [TypedArg],
         body: &'a [TypedStatement],
         kind: &FunctionLiteralKind,
+        is_async: bool,
     ) -> Document<'a, 'doc> {
         // New function, this is now the tail position
         let function_position = std::mem::replace(&mut self.function_position, Position::Tail);
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
+        let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
 
         // And there's a new scope
         let scope = self.current_scope.clone();
@@ -2169,6 +2235,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         // Reset function name, scope, and tail position tracking
         self.function_position = function_position;
         self.scope_position = scope_position;
+        self.in_async_function = in_async_function;
         self.current_scope = scope;
         std::mem::swap(&mut self.current_function, &mut current_function);
 
@@ -2178,6 +2245,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         // before the result to denote that the function is created by the use
         if let FunctionLiteralKind::Use { location } = kind {
             docs = docs.append(arena, self.source_map_tracker(arena, location.start));
+        }
+        if is_async {
+            docs = docs.append(arena, ASYNC_SPACE_DOCUMENT);
         }
         docs = docs.append(arena, fun_arguments(arena, arguments, None));
         docs = docs.append(arena, SPACE_EQUAL_ARROW_SPACE_OPEN_CURLY_DOCUMENT);
@@ -4137,16 +4207,16 @@ fn expression_requires_semicolon(expression: &TypedExpr) -> bool {
 fn immediately_invoked_function_expression_document<'a, 'doc>(
     arena: &'doc DocumentArena<'a, 'doc>,
     document: Document<'a, 'doc>,
+    is_async: bool,
 ) -> Document<'a, 'doc> {
+    let head = if is_async {
+        "(async () => {".to_doc(arena)
+    } else {
+        OPEN_PAREN_OPEN_CLOSE_PAREN_EQUAL_ARROW_OPEN_CURLY_DOCUMENT
+    };
     docvec![
         arena,
-        docvec![
-            arena,
-            OPEN_PAREN_OPEN_CLOSE_PAREN_EQUAL_ARROW_OPEN_CURLY_DOCUMENT,
-            BREAKABLE_SPACE_DOCUMENT,
-            document
-        ]
-        .nest(arena, INDENT),
+        docvec![arena, head, BREAKABLE_SPACE_DOCUMENT, document].nest(arena, INDENT),
         BREAKABLE_SPACE_DOCUMENT,
         CLOSE_CURLY_CLOSE_PAREN_OPEN_CLOSE_PAREN_DOCUMENT,
     ]
@@ -4158,4 +4228,57 @@ fn u8_slice<'a, 'doc>(arena: &'doc DocumentArena<'a, 'doc>, bytes: &[u8]) -> Doc
         bytes.iter().map(|byte| byte.to_doc(arena)),
         COMMA_SPACE_DOCUMENT,
     )
+}
+
+/// Whether `await` appears in these statements outside any nested function.
+fn statements_contain_await(statements: &[TypedStatement]) -> bool {
+    let mut finder = AwaitFinder { found: false };
+    for statement in statements {
+        visit::Visit::visit_typed_statement(&mut finder, statement);
+    }
+    finder.found
+}
+
+/// Whether `await` appears in this expression outside any nested function.
+fn expression_contains_await(expression: &TypedExpr) -> bool {
+    let mut finder = AwaitFinder { found: false };
+    visit::Visit::visit_typed_expr(&mut finder, expression);
+    finder.found
+}
+
+struct AwaitFinder {
+    found: bool,
+}
+
+impl<'ast> visit::Visit<'ast> for AwaitFinder {
+    fn visit_typed_expr(&mut self, expression: &'ast TypedExpr) {
+        match expression {
+            TypedExpr::Await { .. } => self.found = true,
+            // An `await` inside a nested function belongs to that function.
+            TypedExpr::Fn { .. } => (),
+            TypedExpr::Int { .. }
+            | TypedExpr::Float { .. }
+            | TypedExpr::String { .. }
+            | TypedExpr::Block { .. }
+            | TypedExpr::Pipeline { .. }
+            | TypedExpr::Var { .. }
+            | TypedExpr::List { .. }
+            | TypedExpr::Call { .. }
+            | TypedExpr::BinOp { .. }
+            | TypedExpr::Case { .. }
+            | TypedExpr::RecordAccess { .. }
+            | TypedExpr::PositionalAccess { .. }
+            | TypedExpr::ModuleSelect { .. }
+            | TypedExpr::Tuple { .. }
+            | TypedExpr::TupleIndex { .. }
+            | TypedExpr::Todo { .. }
+            | TypedExpr::Panic { .. }
+            | TypedExpr::Echo { .. }
+            | TypedExpr::BitArray { .. }
+            | TypedExpr::RecordUpdate { .. }
+            | TypedExpr::NegateBool { .. }
+            | TypedExpr::NegateInt { .. }
+            | TypedExpr::Invalid { .. } => visit::visit_typed_expr(self, expression),
+        }
+    }
 }

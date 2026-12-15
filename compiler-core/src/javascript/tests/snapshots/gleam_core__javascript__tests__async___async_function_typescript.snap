@@ -1,0 +1,15 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub async fn one() -> Int { 1 }\n\npub fn make() { async fn(x: Int) { x } }\n"
+---
+----- SOURCE CODE
+
+pub async fn one() -> Int { 1 }
+
+pub fn make() { async fn(x: Int) { x } }
+
+
+----- TYPESCRIPT DEFINITIONS
+export function one(): Promise<number>;
+
+export function make(): (x0: number) => Promise<number>;

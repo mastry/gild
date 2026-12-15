@@ -325,13 +325,6 @@ pub enum Error {
         target: Target,
     },
 
-    /// Temporary, until async functions get JavaScript code generation.
-    AsyncCodegenNotYetSupported {
-        path: Utf8PathBuf,
-        src: EcoString,
-        location: SrcSpan,
-    },
-
     FailedToDownloadPackageVersionFromHex {
         name: String,
         version: String,
@@ -2759,29 +2752,6 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 level: Level::Error,
             }],
 
-            Error::AsyncCodegenNotYetSupported {
-                path,
-                src,
-                location,
-            } => vec![Diagnostic {
-                title: "Async not supported yet".into(),
-                text: wrap(
-                    "`async fn` and `await` are type checked, but generating \
-JavaScript for them is not implemented yet.",
-                ),
-                hint: None,
-                level: Level::Error,
-                location: Some(Location {
-                    label: Label {
-                        text: None,
-                        span: *location,
-                    },
-                    path: path.clone(),
-                    src: src.clone(),
-                    extra_labels: vec![],
-                }),
-            }],
-
             Error::JavaScriptPreludeRequired => vec![Diagnostic {
                 title: "JavaScript prelude required".into(),
                 text: "The --javascript-prelude flag must be given when compiling to JavaScript."
@@ -3043,9 +3013,6 @@ not be found in the Hex package repository."
                 invalid_runtime,
             } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
             Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
-            Error::AsyncCodegenNotYetSupported { path, .. } => {
-                eco_format!("Async code generation not supported yet: {path}")
-            }
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
                 version,

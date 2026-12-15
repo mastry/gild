@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nasync fn one() { 1 }\n\npub fn make() {\n  async fn(x) { await one() + x }\n}\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+pub fn make() {
+  async fn(x) { await one() + x }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+async function one() {
+  return $PromiseLayer.wrap(1);
+}
+
+export function make() {
+  return async (x) => {
+    return $PromiseLayer.wrap($PromiseLayer.unwrap(await one()) + x);
+  };
+}

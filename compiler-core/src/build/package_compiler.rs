@@ -461,16 +461,6 @@ where
         } else {
             TypeScriptDeclarations::None
         };
-        // TODO(phase 5c): remove once async functions have code generation.
-        for module in modules.iter() {
-            if let Some(location) = first_async_location(&module.ast) {
-                return Err(Error::AsyncCodegenNotYetSupported {
-                    path: module.input_path.clone(),
-                    src: module.code.clone(),
-                    location,
-                });
-            }
-        }
         JavaScript::new(
             self.out,
             typescript,
@@ -1046,43 +1036,4 @@ impl CheckModuleConflicts {
             CheckModuleConflicts::DoNotCheck => false,
         }
     }
-}
-
-/// The location of the first async function or `await` in a module, if any.
-fn first_async_location(module: &TypedModule) -> Option<SrcSpan> {
-    use crate::ast::{
-        TypedExpr, TypedFunction,
-        visit::{self, Visit},
-    };
-
-    struct FindAsync {
-        location: Option<SrcSpan>,
-    }
-
-    impl<'ast> Visit<'ast> for FindAsync {
-        fn visit_typed_function(&mut self, function: &'ast TypedFunction) {
-            if function.is_async && self.location.is_none() {
-                self.location = Some(function.location);
-            }
-            visit::visit_typed_function(self, function);
-        }
-
-        fn visit_typed_expr(&mut self, expression: &'ast TypedExpr) {
-            if let TypedExpr::Fn {
-                is_async: true,
-                location,
-                ..
-            }
-            | TypedExpr::Await { location, .. } = expression
-                && self.location.is_none()
-            {
-                self.location = Some(*location);
-            }
-            visit::visit_typed_expr(self, expression);
-        }
-    }
-
-    let mut finder = FindAsync { location: None };
-    finder.visit_typed_module(module);
-    finder.location
 }

@@ -1,0 +1,30 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nfn side(x) { x }\n\npub async fn main() {\n  #(side(1), { let y = 2 y + 1 }, side(3))\n}\n"
+---
+----- SOURCE CODE
+
+fn side(x) { x }
+
+pub async fn main() {
+  #(side(1), { let y = 2 y + 1 }, side(3))
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+function side(x) {
+  return x;
+}
+
+export async function main() {
+  return $PromiseLayer.wrap([
+    side(1),
+    (() => {
+      let y = 2;
+      return y + 1;
+    })(),
+    side(3),
+  ]);
+}

@@ -14,6 +14,7 @@ use lsp_types::Position;
 
 mod assert;
 mod assignments;
+mod async_;
 mod bit_arrays;
 mod blocks;
 mod bools;

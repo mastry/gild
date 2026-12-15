@@ -1,0 +1,32 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nasync fn one() { 1 }\n\nfn with(f: fn(Int) -> a) -> a { f(1) }\n\npub async fn main() {\n  let x = await one()\n  use y <- with\n  x + y\n}\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+fn with(f: fn(Int) -> a) -> a { f(1) }
+
+pub async fn main() {
+  let x = await one()
+  use y <- with
+  x + y
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer } from "../gleam.mjs";
+
+async function one() {
+  return $PromiseLayer.wrap(1);
+}
+
+function with$(f) {
+  return f(1);
+}
+
+export async function main() {
+  let x = $PromiseLayer.unwrap(await one());
+  return $PromiseLayer.wrap(with$((y) => { return x + y; }));
+}

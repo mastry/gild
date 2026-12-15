@@ -228,6 +228,10 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "toList", None);
         }
 
+        if self.tracker.promise_layer_used {
+            self.register_prelude_usage(arena, &mut imports, "PromiseLayer", Some("$PromiseLayer"));
+        }
+
         if self.tracker.list_empty_class_used || self.tracker.echo_used {
             self.register_prelude_usage(arena, &mut imports, "Empty", Some("$Empty"));
         }
@@ -1214,10 +1218,13 @@ impl<'a, 'doc> Generator<'a> {
             self.source_map_builder.clone(),
         );
 
-        let head = if function.publicity.is_private() {
-            FUNCTION_SPACE_DOCUMENT
-        } else {
-            EXPORT_FUNCTION_SPACE_DOCUMENT
+        generator.in_async_function = function.is_async;
+
+        let head = match (function.publicity.is_private(), function.is_async) {
+            (true, false) => FUNCTION_SPACE_DOCUMENT,
+            (false, false) => EXPORT_FUNCTION_SPACE_DOCUMENT,
+            (true, true) => "async function ".to_doc(arena),
+            (false, true) => "export async function ".to_doc(arena),
         };
 
         let body = generator.function_body(
@@ -1591,6 +1598,7 @@ pub(crate) struct UsageTracker {
     pub codepoint_utf32_bit_array_segment_used: bool,
     pub float_bit_array_segment_used: bool,
     pub echo_used: bool,
+    pub promise_layer_used: bool,
     /// Keeps track of each time a fieldless variant is constructed, so we can
     /// import the singleton constant. Optionally contains an alias, if the variant
     /// was imported unqualified and aliased.
