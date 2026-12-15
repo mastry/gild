@@ -7,7 +7,6 @@ mod tests;
 use crate::analyse::TargetSupport;
 use crate::ast::TypedModule;
 use crate::build::package_loader::CacheFiles;
-use crate::build::{ErlangOutput, module_erlang_name};
 
 use crate::error::{DefinedModuleOrigin, FailedModule, SkipReason, SkippedModule};
 
@@ -20,20 +19,18 @@ use crate::{
     ast::UntypedModule,
     build::{
         Mode, Module, Origin, Outcome, SourceFingerprint, Target,
-        elixir_libraries::ElixirLibraries,
         native_file_copier::NativeFileCopier,
         package_loader::{CodegenRequired, PackageLoader, StaleTracker},
     },
-    codegen::{Erlang, ErlangApp, JavaScript, TypeScriptDeclarations},
+    codegen::{JavaScript, TypeScriptDeclarations},
     config::PackageConfig,
-    io::{BeamCompilerIO, CommandExecutor, CompileUnit, FileSystemReader, FileSystemWriter, Stdio},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
     parse::extra::ModuleExtra,
     paths, type_,
     uid::UniqueIdGenerator,
     warning::{TypeWarningEmitter, WarningEmitter},
 };
-use askama::Template;
-use ecow::{EcoString, eco_format};
+use ecow::EcoString;
 use src_span::{LineNumbers, SrcSpan};
 use std::{
     collections::{HashMap, HashSet},
@@ -42,7 +39,7 @@ use std::{
 
 use camino::{Utf8Path, Utf8PathBuf};
 
-use super::{ErlangAppCodegenConfiguration, TargetCodegenConfiguration, Telemetry};
+use super::{TargetCodegenConfiguration, Telemetry};
 
 #[derive(Debug)]
 pub struct Compiled {
@@ -76,12 +73,11 @@ pub struct PackageCompiler<'a, IO> {
     pub subprocess_stdio: Stdio,
     pub target_support: TargetSupport,
     pub cached_warnings: CachedWarnings,
-    pub check_module_conflicts: CheckModuleConflicts,
 }
 
 impl<'a, IO> PackageCompiler<'a, IO>
 where
-    IO: FileSystemReader + FileSystemWriter + CommandExecutor + BeamCompilerIO + Clone,
+    IO: FileSystemReader + FileSystemWriter + CommandExecutor + Clone,
 {
     #[expect(clippy::too_many_arguments)]
     pub fn new(
@@ -111,7 +107,6 @@ where
             subprocess_stdio: Stdio::Inherit,
             target_support: TargetSupport::NotEnforced,
             cached_warnings: CachedWarnings::Ignore,
-            check_module_conflicts: CheckModuleConflicts::DoNotCheck,
         }
     }
 
@@ -217,7 +212,7 @@ where
 
         tracing::debug!("performing_code_generation");
 
-        if let Err(error) = self.perform_codegen(&modules, &cached_module_names) {
+        if let Err(error) = self.perform_codegen(&modules) {
             return error.into();
         }
 
@@ -231,24 +226,7 @@ where
         })
     }
 
-    fn compile_erlang_to_beam(&mut self, modules: &HashSet<CompileUnit>) -> Result<(), Error> {
-        if modules.is_empty() {
-            tracing::debug!("no_erlang_to_compile");
-            return Ok(());
-        }
-
-        tracing::debug!("compiling_erlang");
-
-        self.io
-            .compile_beam(self.out, self.lib, modules, self.subprocess_stdio)
-    }
-
-    fn copy_project_native_files(
-        &mut self,
-        destination_dir: &Utf8Path,
-        precompiled_erlang_file_names: HashSet<EcoString>,
-        to_compile_modules: &mut HashSet<CompileUnit>,
-    ) -> Result<(), Error> {
+    fn copy_project_native_files(&mut self, destination_dir: &Utf8Path) -> Result<(), Error> {
         tracing::debug!("copying_native_source_files");
 
         // TODO: unit test
@@ -259,30 +237,7 @@ where
             self.io.symlink_dir(&priv_source, &priv_build)?;
         }
 
-        let copier = NativeFileCopier::new(
-            self.io.clone(),
-            self.root,
-            destination_dir,
-            self.check_module_conflicts,
-            precompiled_erlang_file_names,
-        );
-        let copied = copier.run()?;
-
-        to_compile_modules.extend((copied.to_compile.into_iter()).map(CompileUnit::Native));
-
-        // If there are any Elixir files then we need to locate Elixir
-        // installed on this system for use in compilation. Elixir files are
-        // only compiled for the Erlang target, so a JavaScript build doesn't
-        // need Elixir installed.
-        if copied.any_elixir && matches!(self.target, TargetCodegenConfiguration::Erlang { .. }) {
-            ElixirLibraries::make_available(
-                &self.io,
-                &self.lib.to_path_buf(),
-                self.subprocess_stdio,
-            )?;
-        }
-
-        Ok(())
+        NativeFileCopier::new(self.io.clone(), self.root, destination_dir).run()
     }
 
     fn encode_and_write_metadata(&mut self, modules: &mut [Module]) -> Result<()> {
@@ -330,11 +285,7 @@ where
         Ok(())
     }
 
-    fn perform_codegen(
-        &mut self,
-        modules: &[Module],
-        cached_module_names: &[EcoString],
-    ) -> Result<()> {
+    fn perform_codegen(&mut self, modules: &[Module]) -> Result<()> {
         if !self.perform_codegen {
             tracing::debug!("skipping_codegen");
             return Ok(());
@@ -351,101 +302,7 @@ where
                 *emit_source_maps,
                 prelude_location,
             ),
-            TargetCodegenConfiguration::Erlang { app_file, output } => self.perform_erlang_codegen(
-                *output,
-                modules,
-                cached_module_names,
-                app_file.as_ref(),
-            ),
         }
-    }
-
-    fn perform_erlang_codegen(
-        &mut self,
-        output: ErlangOutput,
-        modules: &[Module],
-        cached_module_names: &[EcoString],
-        app_file_config: Option<&ErlangAppCodegenConfiguration>,
-    ) -> Result<(), Error> {
-        let mut written = HashSet::new();
-        let build_dir = self.out.join(paths::ARTEFACT_DIRECTORY_NAME);
-        let include_dir = self.out.join("include");
-        let io = self.io.clone();
-
-        io.mkdir(&build_dir)?;
-
-        // We don't want to copy the precompiled Erlang files of deps over, so
-        // we make sure the native file copier will ignore those.
-        let precompiled_erlang_file_names = modules
-            .iter()
-            .map(|module| &module.name)
-            .chain(cached_module_names.iter())
-            .map(|module_name| eco_format!("{}.erl", module_erlang_name(module_name)))
-            .collect();
-
-        if self.copy_native_files {
-            self.copy_project_native_files(
-                &build_dir,
-                precompiled_erlang_file_names,
-                &mut written,
-            )?;
-        } else {
-            tracing::debug!("skipping_native_file_copying");
-        }
-
-        if app_file_config.is_some() && self.write_entrypoint {
-            self.render_erlang_entrypoint_module(&build_dir, &mut written)?;
-        } else {
-            tracing::debug!("skipping_entrypoint_generation");
-        }
-
-        // NOTE: This must come after `copy_project_native_files` to ensure that
-        // we overwrite any precompiled Erlang that was included in the Hex
-        // package. Otherwise we will build the potentially outdated precompiled
-        // version and not the newly compiled version.
-        Erlang::new(&build_dir, &include_dir).render(output, io.clone(), modules, self.root)?;
-
-        if let Some(config) = app_file_config {
-            written.extend(modules.iter().map(|module| {
-                let path = match output {
-                    ErlangOutput::Binary => module.compiled_erlang_path(),
-                    ErlangOutput::Textual => module.compiled_textual_erlang_path(),
-                };
-                let source = crate::io::strip_windows_verbatim_prefix(&module.input_path).into();
-                CompileUnit::Gleam { path, source }
-            }));
-            self.compile_erlang_to_beam(&written)?;
-
-            let compiled_modules = self.modules_in_ebin()?;
-            ErlangApp::new(&self.out.join("ebin"), config).render(
-                io,
-                self.config,
-                compiled_modules,
-            )?;
-        } else {
-            tracing::debug!("skipping_erlang_bytecode_compilation");
-        }
-        Ok(())
-    }
-
-    /// Every module (Gleam or native) that currently has a compiled `.beam`
-    /// file in the `ebin` directory. We can't rely on
-    /// `compile_erlang_to_beam`'s return value alone for this, as it only
-    /// reports modules that were *just* compiled: a source file that is
-    /// unchanged since the previous build is skipped by `NativeFileCopier`
-    /// (or the cache, for Gleam modules) and so wouldn't be recompiled, even
-    /// though its `.beam` file (and thus the need for it to appear in the
-    /// `.app` file's `modules` list) is still there from that previous
-    /// build.
-    fn modules_in_ebin(&self) -> Result<Vec<EcoString>, Error> {
-        let entrypoint_name: EcoString = format!("{}@@main", self.config.name).into();
-
-        Ok(
-            crate::io::files_with_extension(&self.io, &self.out.join("ebin"), "beam")
-                .filter_map(|path| path.file_stem().map(EcoString::from))
-                .filter(|name| *name != entrypoint_name)
-                .collect(),
-        )
     }
 
     fn perform_javascript_codegen(
@@ -455,7 +312,6 @@ where
         sourcemaps: bool,
         prelude_location: &Utf8Path,
     ) -> Result<(), Error> {
-        let mut written = HashSet::new();
         let typescript = if typescript {
             TypeScriptDeclarations::Emit
         } else {
@@ -471,7 +327,7 @@ where
         .render(&self.io, modules, self.stdlib_package())?;
 
         if self.copy_native_files {
-            self.copy_project_native_files(self.out, HashSet::new(), &mut written)?;
+            self.copy_project_native_files(self.out)?;
         } else {
             tracing::debug!("skipping_native_file_copying");
         }
@@ -515,31 +371,6 @@ where
 
         self.io.delete_file(&destination)?;
         self.io.hardlink(source, &destination)
-    }
-
-    fn render_erlang_entrypoint_module(
-        &mut self,
-        out: &Utf8Path,
-        modules_to_compile: &mut HashSet<CompileUnit>,
-    ) -> Result<(), Error> {
-        let name = format!("{name}@@main.erl", name = self.config.name);
-        let path = out.join(&name);
-
-        // If the entrypoint module has already been created then we don't need
-        // to write and compile it again.
-        if self.io.is_file(&path) {
-            tracing::debug!("erlang_entrypoint_already_exists");
-            return Ok(());
-        }
-
-        let template = ErlangEntrypointModule {
-            application: &self.config.name,
-        };
-        let module = template.render().expect("Erlang entrypoint rendering");
-        self.io.write(&path, &module)?;
-        let _ = modules_to_compile.insert(CompileUnit::Native(name.into()));
-        tracing::debug!("erlang_entrypoint_written");
-        Ok(())
     }
 
     fn emit_warnings(
@@ -1003,12 +834,6 @@ pub(crate) struct UncompiledModule {
     pub extra: ModuleExtra,
 }
 
-#[derive(Template)]
-#[template(path = "gleam@@main.erl", escape = "none")]
-struct ErlangEntrypointModule<'a> {
-    application: &'a str,
-}
-
 #[derive(Debug, Clone, Copy)]
 pub enum CachedWarnings {
     Use,
@@ -1019,21 +844,6 @@ impl CachedWarnings {
         match self {
             CachedWarnings::Use => true,
             CachedWarnings::Ignore => false,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum CheckModuleConflicts {
-    Check,
-    DoNotCheck,
-}
-
-impl CheckModuleConflicts {
-    pub(crate) fn should_check(&self) -> bool {
-        match self {
-            CheckModuleConflicts::Check => true,
-            CheckModuleConflicts::DoNotCheck => false,
         }
     }
 }

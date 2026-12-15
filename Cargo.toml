@@ -20,7 +20,6 @@ members = [
   "format",
   "erlang-consult",
   "erlang-term-format",
-  "erlang-generation",
   "src-span",
 ]
 

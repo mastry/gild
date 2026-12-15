@@ -3,4 +3,4 @@
 
 name = "duplicate_module_dev"
 version = "0.1.0"
-target = "erlang"
+target = "javascript"

@@ -1164,19 +1164,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "erlang-generation"
-version = "1.0.0"
-dependencies = [
- "ecow",
- "erlang-term-format",
- "itertools 0.15.0",
- "num-bigint 0.5.1",
- "num-traits",
- "regex",
- "src-span",
-]
-
-[[package]]
 name = "erlang-term-format"
 version = "1.0.0"
 dependencies = [
@@ -1591,7 +1578,6 @@ dependencies = [
  "dirs-next",
  "ecow",
  "erlang-consult",
- "erlang-generation",
  "flate2",
  "futures",
  "gen-lsp-types",

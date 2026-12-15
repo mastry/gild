@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     build::{
-        self, ErlangOutput, Mode, NullTelemetry, Origin, PackageCompiler, StaleTracker,
+        self, Mode, NullTelemetry, Origin, PackageCompiler, StaleTracker,
         TargetCodegenConfiguration,
     },
     config::{DocsPage, PackageConfig, Repository},
@@ -67,9 +67,10 @@ fn compile_with_markdown_pages(
     let mut type_manifests = imbl::HashMap::new();
     let mut defined_modules = imbl::HashMap::new();
     let warnings = WarningEmitter::null();
-    let target = TargetCodegenConfiguration::Erlang {
-        app_file: None,
-        output: ErlangOutput::Binary,
+    let target = TargetCodegenConfiguration::JavaScript {
+        emit_typescript_definitions: false,
+        emit_source_maps: false,
+        prelude_location: Utf8PathBuf::from("../prelude.mjs"),
     };
 
     let root = Utf8PathBuf::from("");

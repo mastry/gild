@@ -5,11 +5,10 @@ use camino::{Utf8Path, Utf8PathBuf};
 use gleam_core::{
     Error, Result,
     io::{
-        BeamCompilerIO, Command, CommandExecutor, CompileUnit, FileSystemReader, FileSystemWriter,
-        ReadDir, Stdio, WrappedReader, memory::InMemoryFileSystem,
+        Command, CommandExecutor, FileSystemReader, FileSystemWriter, ReadDir, WrappedReader,
+        memory::InMemoryFileSystem,
     },
 };
-use std::collections::HashSet;
 
 #[derive(Clone, Debug, Default)]
 pub struct WasmFileSystem {
@@ -25,18 +24,6 @@ impl WasmFileSystem {
 impl CommandExecutor for WasmFileSystem {
     fn exec(&self, _command: Command) -> Result<i32, Error> {
         Ok(0) // Always succeed.
-    }
-}
-
-impl BeamCompilerIO for WasmFileSystem {
-    fn compile_beam(
-        &self,
-        _out: &Utf8Path,
-        _lib: &Utf8Path,
-        _modules: &HashSet<CompileUnit>,
-        _stdio: Stdio,
-    ) -> Result<(), Error> {
-        Ok(()) // Always succeed.
     }
 }
 

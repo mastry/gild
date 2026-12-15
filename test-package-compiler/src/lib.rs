@@ -5,21 +5,14 @@
 mod tests;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use ecow::EcoString;
 use gleam_core::{
-    build::{
-        ErlangAppCodegenConfiguration, ErlangOutput, Mode, NullTelemetry, Outcome, StaleTracker,
-        Target, TargetCodegenConfiguration,
-    },
+    build::{Mode, NullTelemetry, Outcome, StaleTracker, TargetCodegenConfiguration},
     config::PackageConfig,
     io::{FileSystemReader, FileSystemWriter, memory::InMemoryFileSystem},
     uid::UniqueIdGenerator,
     warning::{VectorWarningEmitterIO, WarningEmitter},
 };
-use std::{
-    collections::{HashMap, HashSet},
-    rc::Rc,
-};
+use std::{collections::HashSet, rc::Rc};
 use test_helpers_rs::TestCompileOutput;
 
 pub struct TestHarness {
@@ -53,19 +46,10 @@ impl TestHarness {
         } else {
             Mode::Dev
         };
-        let target = match arguments.target.unwrap_or(config.target) {
-            Target::Erlang => TargetCodegenConfiguration::Erlang {
-                app_file: Some(ErlangAppCodegenConfiguration {
-                    include_dev_deps: mode.includes_dev_dependencies(),
-                    package_name_overrides: arguments.otp_app_overrides,
-                }),
-                output: ErlangOutput::Binary,
-            },
-            Target::JavaScript => TargetCodegenConfiguration::JavaScript {
-                emit_typescript_definitions: config.javascript.typescript_declarations,
-                emit_source_maps: config.javascript.source_maps,
-                prelude_location: Utf8PathBuf::from("../prelude.mjs"),
-            },
+        let target = TargetCodegenConfiguration::JavaScript {
+            emit_typescript_definitions: config.javascript.typescript_declarations,
+            emit_source_maps: config.javascript.source_maps,
+            prelude_location: Utf8PathBuf::from("../prelude.mjs"),
         };
         let mut modules = imbl::HashMap::new();
         let warning_emitter = WarningEmitter::new(Rc::new(self.warnings.clone()));
@@ -118,30 +102,19 @@ impl Default for TestHarness {
 
 pub struct Compilation {
     package: &'static str,
-    target: Option<Target>,
     no_dev: bool,
-    otp_app_overrides: HashMap<EcoString, EcoString>,
 }
 
 impl Compilation {
     pub fn for_package(package: &'static str) -> Self {
         Self {
             package,
-            target: None,
             no_dev: false,
-            otp_app_overrides: HashMap::new(),
         }
     }
 
     pub fn no_dev(mut self) -> Self {
         self.no_dev = true;
-        self
-    }
-
-    pub fn otp_app_override(mut self, package: &str, otp_app: &str) -> Self {
-        let _ = self
-            .otp_app_overrides
-            .insert(package.into(), otp_app.into());
         self
     }
 }

@@ -60,7 +60,6 @@
 extern crate pretty_assertions;
 
 mod add;
-mod beam_compiler;
 mod build;
 mod build_lock;
 mod cli;
@@ -93,16 +92,14 @@ use clap::{
     Args, Parser, Subcommand,
     builder::{Styles, styling},
 };
-use ecow::EcoString;
 use gleam_core::{
     analyse::TargetSupport,
     audit::AuditOutputFormat,
-    build::{Codegen, Compile, ErlangOutput, Mode, NullTelemetry, Options, Runtime, Target},
+    build::{Codegen, Compile, Mode, NullTelemetry, Options, Runtime, Target},
     hex::RetirementReason,
     paths::ProjectPaths,
     version::COMPILER_VERSION,
 };
-use std::collections::HashMap;
 
 #[derive(Args, Debug, Clone)]
 pub struct UpdateOptions {
@@ -795,47 +792,15 @@ pub struct CompilePackage {
     #[arg(verbatim_doc_comment, long = "javascript-prelude")]
     pub javascript_prelude: Option<Utf8PathBuf>,
 
-    /// Skip Erlang to BEAM bytecode compilation
-    #[arg(long = "no-beam")]
-    pub skip_beam_compilation: bool,
-
     /// Skip development code such as the `dev/` and `test/` directories, and the
     /// `dev_dependencies` packages.
     #[arg(long = "no-dev")]
     pub no_dev: bool,
-
-    /// OTP application names for dependencies, in the form
-    /// `package=otp_app`, separated by commas.
-    ///
-    /// Required for any dependency whose OTP application name differs from
-    /// its package name. For example:
-    /// `--otp-app-names package1=some_app,package2=another_app`
-    #[arg(
-        default_value = "",
-        verbatim_doc_comment,
-        long = "otp-app-names",
-        value_parser = parse_otp_app_names
-    )]
-    pub otp_app_names: HashMap<EcoString, EcoString>,
-}
-
-fn parse_otp_app_names(input: &str) -> Result<HashMap<EcoString, EcoString>, String> {
-    input
-        .split(',')
-        .filter(|pair| !pair.is_empty())
-        .map(|pair| match pair.split_once('=') {
-            Some((package, otp_app)) if !package.is_empty() && !otp_app.is_empty() => {
-                Ok((EcoString::from(package), EcoString::from(otp_app)))
-            }
-            _ => Err("expected the format `package=otp_app[,package=otp_app]`".into()),
-        })
-        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use clap::CommandFactory;
-    use std::collections::HashMap;
 
     #[test]
     fn command_help_text() {
@@ -848,22 +813,6 @@ mod tests {
             help.push_str(&subcommand.render_long_help().to_string().as_str());
         }
         insta::assert_snapshot!(help);
-    }
-
-    #[test]
-    fn parse_otp_app_names_test() {
-        assert_eq!(super::parse_otp_app_names("").unwrap(), HashMap::new());
-        assert_eq!(
-            super::parse_otp_app_names("one=two").unwrap(),
-            HashMap::from([("one".into(), "two".into())])
-        );
-        assert_eq!(
-            super::parse_otp_app_names("one=two,three=four").unwrap(),
-            HashMap::from([
-                ("one".into(), "two".into()),
-                ("three".into(), "four".into()),
-            ])
-        );
     }
 }
 
@@ -1062,7 +1011,6 @@ fn command_check(paths: &ProjectPaths, target: Option<Target>) -> Result<()> {
             mode: Mode::Dev,
             target,
             no_print_progress: false,
-            erlang_output: ErlangOutput::Binary,
         },
         build::download_dependencies(paths, cli::Reporter::new())?,
     )?;
@@ -1090,7 +1038,6 @@ fn command_build(
             mode: Mode::Dev,
             target,
             no_print_progress,
-            erlang_output: ErlangOutput::Binary,
         },
         manifest,
     )?;

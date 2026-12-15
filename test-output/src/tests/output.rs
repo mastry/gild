@@ -220,12 +220,6 @@ fn echo_tuple() {
 }
 
 #[test]
-#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
-fn echo_non_record_atom_tag() {
-    assert_output!(Target::Erlang, "echo_non_record_atom_tag");
-}
-
-#[test]
 fn echo_circular_reference() {
     assert_output!(Target::JavaScript, "echo_circular_reference");
 }
@@ -243,22 +237,4 @@ fn echo_with_message() {
 #[test]
 fn function_capture_side_effect() {
     assert_output!("function_capture_side_effect");
-}
-
-#[test]
-#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
-fn linked_process_exit() {
-    assert_output!(Target::Erlang, "linked_process_exit");
-}
-
-#[test]
-#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
-fn stack_trace() {
-    assert_output!(Target::Erlang, "panic_stack_trace");
-}
-
-#[test]
-#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
-fn assert() {
-    assert_output!(Target::Erlang, "assert");
 }

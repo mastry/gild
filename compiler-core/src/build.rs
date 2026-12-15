@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
-mod elixir_libraries;
 mod module_loader;
 mod native_file_copier;
 pub mod package_compiler;
@@ -184,38 +183,14 @@ pub enum TargetCodegenConfiguration {
         emit_source_maps: bool,
         prelude_location: Utf8PathBuf,
     },
-    Erlang {
-        app_file: Option<ErlangAppCodegenConfiguration>,
-        output: ErlangOutput,
-    },
-}
-
-/// Which Erlang format is used when compiling Gleam code for the
-/// Erlang target.
-#[derive(Debug, Clone, PartialEq, Copy, serde::Deserialize, serde::Serialize)]
-pub enum ErlangOutput {
-    /// Erlang abstract forms, using the .absr extension.
-    Binary,
-    /// Erlang source code, using the .erl extension.
-    Textual,
 }
 
 impl TargetCodegenConfiguration {
     pub fn target(&self) -> Target {
         match self {
             Self::JavaScript { .. } => Target::JavaScript,
-            Self::Erlang { .. } => Target::Erlang,
         }
     }
-}
-
-#[derive(Debug)]
-pub struct ErlangAppCodegenConfiguration {
-    pub include_dev_deps: bool,
-    /// Some packages have a different OTP application name than their package
-    /// name, as rebar3 (and Mix?) support this. The .app file must use the OTP
-    /// name, not the package name.
-    pub package_name_overrides: HashMap<EcoString, EcoString>,
 }
 
 #[derive(

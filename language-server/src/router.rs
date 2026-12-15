@@ -5,7 +5,7 @@ use gleam_core::{
     Error, Result,
     build::SourceFingerprint,
     error::{FileIoAction, FileIoCause, FileKind},
-    io::{BeamCompilerIO, CommandExecutor, FileSystemReader, FileSystemWriter},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
     paths::ProjectPaths,
 };
 use std::{
@@ -39,7 +39,6 @@ where
     // IO to be supplied from outside of gleam-core
     IO: FileSystemReader
         + FileSystemWriter
-        + BeamCompilerIO
         + CommandExecutor
         + DownloadDependencies
         + MakeLocker

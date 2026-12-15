@@ -10,8 +10,7 @@ use gleam_core::{
     Error,
     analyse::TargetSupport,
     build::{
-        ErlangOutput, Mode, NullTelemetry, PackageCompiler, StaleTracker, Target,
-        TargetCodegenConfiguration,
+        Mode, NullTelemetry, PackageCompiler, StaleTracker, Target, TargetCodegenConfiguration,
     },
     config::PackageConfig,
     io::{FileSystemReader, FileSystemWriter},
@@ -118,10 +117,9 @@ pub fn read_file_bytes(project_id: usize, path: &str) -> Option<Vec<u8>> {
 #[wasm_bindgen]
 pub fn compile_package(project_id: usize, target: &str) -> Result<(), String> {
     let target = match target.to_lowercase().as_str() {
-        "erl" | "erlang" => Target::Erlang,
         "js" | "javascript" => Target::JavaScript,
         _ => {
-            let msg = format!("Unknown target `{target}`, expected `erlang` or `javascript`");
+            let msg = format!("Unknown target `{target}`, expected `javascript`");
             return Err(msg);
         }
     };
@@ -190,19 +188,10 @@ fn do_compile_package(project: Project, target: Target) -> Result<(), Error> {
         ..PackageConfig::default()
     };
 
-    let target = match target {
-        Target::Erlang => TargetCodegenConfiguration::Erlang {
-            app_file: None,
-            // The wasm compiler is used for the Gleam playground, so we want
-            // to produce textual Erlang files that can be displayed, rather
-            // than the binary format that is used to run the code.
-            output: ErlangOutput::Textual,
-        },
-        Target::JavaScript => TargetCodegenConfiguration::JavaScript {
-            emit_typescript_definitions: false,
-            emit_source_maps: false,
-            prelude_location: Utf8PathBuf::from("./gleam_prelude.mjs"),
-        },
+    let target = TargetCodegenConfiguration::JavaScript {
+        emit_typescript_definitions: false,
+        emit_source_maps: false,
+        prelude_location: Utf8PathBuf::from("./gleam_prelude.mjs"),
     };
 
     tracing::info!("Compiling package");

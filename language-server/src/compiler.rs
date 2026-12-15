@@ -10,7 +10,7 @@ use gleam_core::{
     analyse::TargetSupport,
     build::{self, Mode, Module, NullTelemetry, Outcome, ProjectCompiler},
     config::PackageConfig,
-    io::{BeamCompilerIO, CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
     manifest::Manifest,
     paths::ProjectPaths,
     type_::ModuleInterface,
@@ -45,7 +45,7 @@ pub struct LspProjectCompiler<IO> {
 
 impl<IO> LspProjectCompiler<IO>
 where
-    IO: CommandExecutor + FileSystemWriter + FileSystemReader + BeamCompilerIO + Clone,
+    IO: CommandExecutor + FileSystemWriter + FileSystemReader + Clone,
 {
     pub fn new(
         manifest: Manifest,
@@ -75,7 +75,6 @@ where
             compile: build::Compile::All,
             root_target_support: TargetSupport::Enforced,
             no_print_progress: false,
-            erlang_output: build::ErlangOutput::Binary,
         };
         let mut project_compiler = ProjectCompiler::new(
             config,

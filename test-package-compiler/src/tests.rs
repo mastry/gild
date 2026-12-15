@@ -56,76 +56,6 @@ fn empty_module_warning() {
 }
 
 #[test]
-fn erlang_app_generation() {
-    let output = crate::run_package_compiler("erlang_app_generation");
-    insta::assert_snapshot!(
-        "erlang_app_generation",
-        output,
-        "./cases/erlang_app_generation",
-    );
-}
-
-#[test]
-fn erlang_app_generation_with_argument() {
-    let output = crate::run_package_compiler("erlang_app_generation_with_argument");
-    insta::assert_snapshot!(
-        "erlang_app_generation_with_argument",
-        output,
-        "./cases/erlang_app_generation_with_argument",
-    );
-}
-
-#[test]
-fn erlang_bug_752() {
-    let output = crate::run_package_compiler("erlang_bug_752");
-    insta::assert_snapshot!("erlang_bug_752", output, "./cases/erlang_bug_752",);
-}
-
-#[test]
-fn erlang_empty() {
-    let output = crate::run_package_compiler("erlang_empty");
-    insta::assert_snapshot!("erlang_empty", output, "./cases/erlang_empty",);
-}
-
-#[test]
-fn erlang_escape_names() {
-    let output = crate::run_package_compiler("erlang_escape_names");
-    insta::assert_snapshot!("erlang_escape_names", output, "./cases/erlang_escape_names",);
-}
-
-#[test]
-fn erlang_import() {
-    let output = crate::run_package_compiler("erlang_import");
-    insta::assert_snapshot!("erlang_import", output, "./cases/erlang_import",);
-}
-
-#[test]
-fn erlang_import_shadowing_prelude() {
-    let output = crate::run_package_compiler("erlang_import_shadowing_prelude");
-    insta::assert_snapshot!(
-        "erlang_import_shadowing_prelude",
-        output,
-        "./cases/erlang_import_shadowing_prelude",
-    );
-}
-
-#[test]
-fn erlang_nested() {
-    let output = crate::run_package_compiler("erlang_nested");
-    insta::assert_snapshot!("erlang_nested", output, "./cases/erlang_nested",);
-}
-
-#[test]
-fn erlang_nested_qualified_constant() {
-    let output = crate::run_package_compiler("erlang_nested_qualified_constant");
-    insta::assert_snapshot!(
-        "erlang_nested_qualified_constant",
-        output,
-        "./cases/erlang_nested_qualified_constant",
-    );
-}
-
-#[test]
 fn errors_from_related_modules() {
     let output = crate::run_package_compiler("errors_from_related_modules");
     insta::assert_snapshot!(
@@ -238,16 +168,6 @@ fn javascript_sourcemaps() {
 }
 
 #[test]
-fn not_overwriting_erlang_module() {
-    let output = crate::run_package_compiler("not_overwriting_erlang_module");
-    insta::assert_snapshot!(
-        "not_overwriting_erlang_module",
-        output,
-        "./cases/not_overwriting_erlang_module",
-    );
-}
-
-#[test]
 fn opaque_type_accessor() {
     let output = crate::run_package_compiler("opaque_type_accessor");
     insta::assert_snapshot!(
@@ -264,16 +184,6 @@ fn opaque_type_destructure() {
         "opaque_type_destructure",
         output,
         "./cases/opaque_type_destructure",
-    );
-}
-
-#[test]
-fn overwriting_erlang_module() {
-    let output = crate::run_package_compiler("overwriting_erlang_module");
-    insta::assert_snapshot!(
-        "overwriting_erlang_module",
-        output,
-        "./cases/overwriting_erlang_module",
     );
 }
 
@@ -338,18 +248,4 @@ fn src_only() {
         .unwrap();
     let output = compiler.into_snapshot();
     insta::assert_snapshot!("src_only", output, "./cases/src_only");
-}
-
-#[test]
-fn otp_app_override() {
-    let mut compiler = TestHarness::new();
-    compiler
-        .compile(
-            Compilation::for_package("otp_app_override")
-                .otp_app_override("hpack_erl", "hpack")
-                .otp_app_override("uuid_erl", "uuid"),
-        )
-        .unwrap();
-    let output = compiler.into_snapshot();
-    insta::assert_snapshot!("otp_app_override", output, "./cases/otp_app_override");
 }

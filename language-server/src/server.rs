@@ -16,7 +16,7 @@ use debug_ignore::DebugIgnore;
 use gleam_core::{
     Result,
     diagnostic::{Diagnostic, ExtraLabel, Level},
-    io::{BeamCompilerIO, CommandExecutor, FileSystemReader, FileSystemWriter},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
 };
 use itertools::Itertools;
 use lsp_server::ResponseError;
@@ -54,7 +54,6 @@ impl<'a, IO> LanguageServer<'a, IO>
 where
     IO: FileSystemReader
         + FileSystemWriter
-        + BeamCompilerIO
         + CommandExecutor
         + DownloadDependencies
         + MakeLocker

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2023 The Gleam contributors
 
-use std::collections::HashSet;
 use std::time::SystemTime;
 
 use debug_ignore::DebugIgnore;
@@ -10,8 +9,8 @@ use gleam_core::{
     Result,
     error::Error,
     io::{
-        BeamCompilerIO, Command, CommandExecutor, CompileUnit, FileSystemReader, FileSystemWriter,
-        ReadDir, Stdio, WrappedReader, memory::InMemoryFileSystem,
+        Command, CommandExecutor, FileSystemReader, FileSystemWriter, ReadDir, WrappedReader,
+        memory::InMemoryFileSystem,
     },
 };
 
@@ -165,21 +164,6 @@ where
     IO: CommandExecutor,
 {
     fn exec(&self, _command: Command) -> Result<i32> {
-        panic!("The language server is not permitted to create subprocesses")
-    }
-}
-
-impl<IO> BeamCompilerIO for FileSystemProxy<IO>
-where
-    IO: BeamCompilerIO,
-{
-    fn compile_beam(
-        &self,
-        _out: &Utf8Path,
-        _lib: &Utf8Path,
-        _modules: &HashSet<CompileUnit>,
-        _stdio: Stdio,
-    ) -> Result<(), Error> {
         panic!("The language server is not permitted to create subprocesses")
     }
 }

@@ -15,7 +15,7 @@ use gleam_core::{
         ExpressionPosition, Located, Module, UnqualifiedImport, type_constructor_from_modules,
     },
     config::PackageConfig,
-    io::{BeamCompilerIO, CommandExecutor, FileSystemReader, FileSystemWriter},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter},
     paths::ProjectPaths,
     type_::{
         self, Deprecation, ModuleInterface, Type, TypeConstructor, ValueConstructor,
@@ -127,7 +127,6 @@ where
     // IO to be supplied from outside of gleam-core
     IO: FileSystemReader
         + FileSystemWriter
-        + BeamCompilerIO
         + CommandExecutor
         + DownloadDependencies
         + MakeLocker

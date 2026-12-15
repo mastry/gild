@@ -10,10 +10,10 @@ use crate::{
     },
     config::PackageConfig,
     dep_tree,
-    error::{DefinedModuleOrigin, ShellCommandFailureReason},
-    io::{BeamCompilerIO, Command, CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
+    error::DefinedModuleOrigin,
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter, Stdio},
     manifest::{ManifestPackage, ManifestPackageSource},
-    paths::{self, ProjectPaths},
+    paths::ProjectPaths,
     type_::{self, ModuleFunction},
     uid::UniqueIdGenerator,
     version::COMPILER_VERSION,
@@ -29,24 +29,11 @@ use std::{
 };
 
 use super::{
-    Codegen, Compile, ErlangAppCodegenConfiguration, ErlangOutput, Outcome,
-    elixir_libraries::ElixirLibraries,
-    package_compiler::{CachedWarnings, CheckModuleConflicts, Compiled},
+    Codegen, Compile, Outcome,
+    package_compiler::{CachedWarnings, Compiled},
 };
 
-use camino::{Utf8Path, Utf8PathBuf};
-
-// On Windows we have to call rebar3 via a little wrapper script.
-//
-#[cfg(not(target_os = "windows"))]
-const REBAR_EXECUTABLE: &str = "rebar3";
-#[cfg(target_os = "windows")]
-const REBAR_EXECUTABLE: &str = "rebar3.cmd";
-
-#[cfg(not(target_os = "windows"))]
-const ELIXIR_EXECUTABLE: &str = "elixir";
-#[cfg(target_os = "windows")]
-const ELIXIR_EXECUTABLE: &str = "elixir.bat";
+use camino::Utf8PathBuf;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Options {
@@ -57,7 +44,6 @@ pub struct Options {
     pub warnings_as_errors: bool,
     pub root_target_support: TargetSupport,
     pub no_print_progress: bool,
-    pub erlang_output: ErlangOutput,
 }
 
 #[derive(Debug)]
@@ -118,7 +104,7 @@ pub struct ProjectCompiler<IO> {
 
 impl<IO> ProjectCompiler<IO>
 where
-    IO: CommandExecutor + FileSystemWriter + FileSystemReader + BeamCompilerIO + Clone,
+    IO: CommandExecutor + FileSystemWriter + FileSystemReader + Clone,
 {
     pub fn new(
         config: PackageConfig,
@@ -330,12 +316,12 @@ where
         let package = self.packages.get(name).expect("Missing package").clone();
         let result = match *usable_build_tools(&package)?.as_slice() {
             [BuildTool::Gleam] => self.compile_gleam_dep_package(&package),
-            [BuildTool::Rebar3] => self.compile_rebar3_dep_package(&package).map(|_| vec![]),
-            [BuildTool::Mix] => self.compile_mix_dep_package(&package).map(|_| vec![]),
-            [BuildTool::Mix, BuildTool::Rebar3] => self
-                .compile_mix_dep_package(&package)
-                .or_else(|_| self.compile_rebar3_dep_package(&package))
-                .map(|_| vec![]),
+            // rebar3 and Mix packages contain only Erlang or Elixir code, which
+            // is not used when compiling to JavaScript.
+            [BuildTool::Rebar3 | BuildTool::Mix] | [BuildTool::Mix, BuildTool::Rebar3] => {
+                tracing::debug!(package=%name, "skipping_non_gleam_package");
+                Ok(vec![])
+            }
             _ => {
                 return Err(Error::UnsupportedBuildTool {
                     package: package.name.to_string(),
@@ -356,178 +342,6 @@ where
         }
 
         result
-    }
-
-    // TODO: extract and unit test
-    fn compile_rebar3_dep_package(&mut self, package: &ManifestPackage) -> Result<(), Error> {
-        let application_name = package.application_name();
-        let package_name = &package.name;
-        let mode = self.mode();
-        let target = self.target();
-
-        let package_build = self
-            .paths
-            .build_directory_for_package(mode, target, application_name);
-
-        // TODO: test
-        if self.io.is_directory(&package_build) {
-            tracing::debug!(%package_name, "using_precompiled_rebar3_package");
-            return Ok(());
-        }
-
-        // TODO: test
-        if !self.options.codegen.should_codegen(false) {
-            tracing::debug!(%package_name, "skipping_rebar3_build_as_codegen_disabled");
-            return Ok(());
-        }
-
-        // TODO: test
-        if target != Target::Erlang {
-            tracing::debug!(%package_name, "skipping_rebar3_build_for_non_erlang_target");
-            return Ok(());
-        }
-
-        // Print that work is being done
-        self.telemetry.compiling_package(package_name);
-
-        let package = self.paths.build_packages_package(package_name);
-
-        tracing::debug!("copying_package_to_build");
-        self.io.mkdir(&package_build)?;
-        self.io.copy_dir(&package, &package_build)?;
-
-        let env = vec![
-            ("ERL_LIBS".to_string(), "../*/ebin".to_string()),
-            (
-                "REBAR_BARE_COMPILER_OUTPUT_DIR".to_string(),
-                package_build.to_string(),
-            ),
-            ("REBAR_PROFILE".to_string(), "prod".to_string()),
-            ("REBAR_SKIP_PROJECT_PLUGINS".to_string(), "true".to_string()),
-            ("TERM".to_string(), "dumb".to_string()),
-        ];
-        let args = vec![
-            "bare".into(),
-            "compile".into(),
-            "--paths".into(),
-            "../*/ebin".into(),
-        ];
-
-        let status = self.io.exec(Command {
-            program: REBAR_EXECUTABLE.into(),
-            args,
-            env,
-            cwd: Some(package_build),
-            stdio: self.subprocess_stdio,
-        })?;
-
-        if status == 0 {
-            Ok(())
-        } else {
-            Err(Error::ShellCommand {
-                program: "rebar3".into(),
-                reason: ShellCommandFailureReason::Unknown,
-            })
-        }
-    }
-
-    fn compile_mix_dep_package(&mut self, package: &ManifestPackage) -> Result<(), Error> {
-        let application_name = package.application_name();
-        let package_name = &package.name;
-        let mode = self.mode();
-        let target = self.target();
-        let mix_target = "prod";
-
-        let dest = self
-            .paths
-            .build_directory_for_package(mode, target, application_name);
-
-        // TODO: test
-        if self.io.is_directory(&dest) {
-            tracing::debug!(%package_name, "using_precompiled_mix_package");
-            return Ok(());
-        }
-
-        // TODO: test
-        if !self.options.codegen.should_codegen(false) {
-            tracing::debug!(%package_name, "skipping_mix_build_as_codegen_disabled");
-            return Ok(());
-        }
-
-        // TODO: test
-        if target != Target::Erlang {
-            tracing::debug!(%package_name, "skipping_mix_build_for_non_erlang_target");
-            return Ok(());
-        }
-
-        // Print that work is being done
-        self.telemetry.compiling_package(package_name);
-
-        let build_dir = self.paths.build_directory_for_target(mode, target);
-        let project_dir = self.paths.build_packages_package(package_name);
-        let mix_build_dir = project_dir.join("_build").join(mix_target);
-        let mix_build_lib_dir = mix_build_dir.join("lib");
-        let up = paths::unnest(&project_dir);
-        let mix_path = |path: &Utf8Path| up.join(path).to_string();
-        let ebins = self.paths.build_packages_ebins_glob(mode, target);
-
-        // Elixir core libs must be loaded
-        ElixirLibraries::make_available(&self.io, &build_dir, self.subprocess_stdio)?;
-
-        // Prevent Mix.Compilers.ApplicationTracer warnings
-        // mix would make this if it didn't exist, but we make it anyway as
-        // we need to link the compiled dependencies into there
-        self.io.mkdir(&mix_build_lib_dir)?;
-        let deps = &package.requirements;
-        for dep in deps {
-            // TODO: unit test
-            let dep_source = build_dir.join(dep.as_str());
-            let dep_dest = mix_build_lib_dir.join(dep.as_str());
-            if self.io.is_directory(&dep_source) && !self.io.is_directory(&dep_dest) {
-                tracing::debug!("linking_{}_to_build", dep);
-                self.io.symlink_dir(&dep_source, &dep_dest)?;
-            }
-        }
-
-        let env = vec![
-            ("MIX_BUILD_PATH".to_string(), mix_path(&mix_build_dir)),
-            ("MIX_ENV".to_string(), mix_target.to_string()),
-            ("MIX_QUIET".to_string(), "1".to_string()),
-            ("TERM".to_string(), "dumb".to_string()),
-        ];
-        let args = vec![
-            "-pa".to_string(),
-            mix_path(&ebins),
-            "-S".to_string(),
-            "mix".to_string(),
-            "compile".to_string(),
-            "--no-deps-check".to_string(),
-            "--no-load-deps".to_string(),
-            "--no-protocol-consolidation".to_string(),
-        ];
-
-        let status = self.io.exec(Command {
-            program: ELIXIR_EXECUTABLE.into(),
-            args,
-            env,
-            cwd: Some(project_dir),
-            stdio: self.subprocess_stdio,
-        })?;
-
-        if status == 0 {
-            // TODO: unit test
-            let source = mix_build_dir.join("lib").join(application_name.as_str());
-            if self.io.is_directory(&source) && !self.io.is_directory(&dest) {
-                tracing::debug!("linking_{}_to_build", application_name);
-                self.io.symlink_dir(&source, &dest)?;
-            }
-            Ok(())
-        } else {
-            Err(Error::ShellCommand {
-                program: "mix".into(),
-                reason: ShellCommandFailureReason::Unknown,
-            })
-        }
     }
 
     fn compile_gleam_dep_package(
@@ -573,31 +387,11 @@ where
             .paths
             .build_directory_for_target(self.mode(), self.target());
         let mode = if is_root { self.mode() } else { Mode::Prod };
-        let target = match self.target() {
-            Target::Erlang => {
-                let package_name_overrides = self
-                    .packages
-                    .values()
-                    .flat_map(|p| {
-                        let overridden = p.otp_app.as_ref()?;
-                        Some((p.name.clone(), overridden.clone()))
-                    })
-                    .collect();
-                super::TargetCodegenConfiguration::Erlang {
-                    output: self.options.erlang_output,
-                    app_file: Some(ErlangAppCodegenConfiguration {
-                        include_dev_deps: is_root && self.mode().includes_dev_dependencies(),
-                        package_name_overrides,
-                    }),
-                }
-            }
-
-            Target::JavaScript => super::TargetCodegenConfiguration::JavaScript {
-                emit_typescript_definitions: self.config.javascript.typescript_declarations,
-                emit_source_maps: self.config.javascript.source_maps,
-                // This path is relative to each package output directory
-                prelude_location: Utf8PathBuf::from("../prelude.mjs"),
-            },
+        let target = super::TargetCodegenConfiguration::JavaScript {
+            emit_typescript_definitions: self.config.javascript.typescript_declarations,
+            emit_source_maps: self.config.javascript.source_maps,
+            // This path is relative to each package output directory
+            prelude_location: Utf8PathBuf::from("../prelude.mjs"),
         };
 
         let mut compiler = PackageCompiler::new(
@@ -631,16 +425,11 @@ where
         };
         if is_root {
             compiler.cached_warnings = CachedWarnings::Use;
-            // We only check for conflicting Gleam files if this is the root
-            // package, since Hex packages are bundled with the Gleam source files
-            // and compiled Erlang files next to each other.
-            compiler.check_module_conflicts = CheckModuleConflicts::Check;
         } else {
             compiler.cached_warnings = CachedWarnings::Ignore;
-            compiler.check_module_conflicts = CheckModuleConflicts::DoNotCheck;
         };
 
-        // Compile project to Erlang or JavaScript source code
+        // Compile project to JavaScript source code
         compiler.compile(
             &self.warnings,
             &mut self.importable_modules,

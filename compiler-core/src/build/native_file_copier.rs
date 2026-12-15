@@ -15,65 +15,25 @@ use crate::{
     paths::ProjectPaths,
 };
 
-use super::package_compiler::CheckModuleConflicts;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct CopiedNativeFiles {
-    pub any_elixir: bool,
-    pub to_compile: Vec<Utf8PathBuf>,
-}
-
 pub(crate) struct NativeFileCopier<'a, IO> {
     io: IO,
     paths: ProjectPaths,
     destination_dir: &'a Utf8Path,
     seen_native_files: HashSet<Utf8PathBuf>,
     seen_modules: HashMap<EcoString, Utf8PathBuf>,
-    to_compile: Vec<Utf8PathBuf>,
-    elixir_files_copied: bool,
-    check_module_conflicts: CheckModuleConflicts,
-
-    /// Gleam dependencies come with precompiled Erlang files as a nicety for
-    /// other build tools if they don’t have Gleam installed.
-    ///
-    /// When Gleam used to compile to textual Erlang we would simply overwrite
-    /// those and compile the up-to-date `.erl` files. So we could simply copy
-    /// over all `.erl` files and call it a day.
-    ///
-    /// However, now that Gleam compiler to `.abstr` files we need to explicitly
-    /// avoid to copy those precompiled `.erl` files, or we would be wasting a
-    /// lot of time compiling those and then compiling the up-to-date `.abstr`
-    /// files!
-    ///
-    /// If we're copying some `.erl` files those must be the ffi files included
-    /// in the project and nothing else.
-    ///
-    /// So this contains a set with the names of the precompiled Erlang files
-    /// that we have to ignore when copying Erlang files over.
-    precompiled_erlang_file_names: HashSet<EcoString>,
 }
 
 impl<'a, IO> NativeFileCopier<'a, IO>
 where
     IO: FileSystemReader + FileSystemWriter + Clone,
 {
-    pub(crate) fn new(
-        io: IO,
-        root: &'a Utf8Path,
-        out: &'a Utf8Path,
-        check_module_conflicts: CheckModuleConflicts,
-        precompiled_erlang_file_names: HashSet<EcoString>,
-    ) -> Self {
+    pub(crate) fn new(io: IO, root: &'a Utf8Path, out: &'a Utf8Path) -> Self {
         Self {
             io,
             paths: ProjectPaths::new(root.into()),
             destination_dir: out,
-            to_compile: Vec::new(),
             seen_native_files: HashSet::new(),
             seen_modules: HashMap::new(),
-            elixir_files_copied: false,
-            check_module_conflicts,
-            precompiled_erlang_file_names,
         }
     }
 
@@ -81,9 +41,7 @@ where
     ///
     /// Errors if any duplicate files are found.
     ///
-    /// Returns a list of files that need to be compiled (Elixir and Erlang).
-    ///
-    pub fn run(mut self) -> Result<CopiedNativeFiles> {
+    pub fn run(mut self) -> Result<()> {
         self.io.mkdir(self.destination_dir)?;
 
         let src = self.paths.src_directory();
@@ -99,13 +57,7 @@ where
             self.copy_files(&dev)?;
         }
 
-        // Sort for deterministic output
-        self.to_compile.sort_unstable();
-
-        Ok(CopiedNativeFiles {
-            to_compile: self.to_compile,
-            any_elixir: self.elixir_files_copied,
-        })
+        Ok(())
     }
 
     fn copy_files(&mut self, src_root: &Utf8Path) -> Result<()> {
@@ -129,21 +81,11 @@ where
         // add a special case for `.gleam`.
         if extension == "gleam" {
             self.check_for_conflicting_javascript_modules(&relative_path)?;
-            self.check_for_conflicting_erlang_modules(&relative_path)?;
-
             return Ok(());
         }
 
         // Skip unknown file formats that are not supported native files
         if !crate::io::is_native_file_extension(extension) {
-            return Ok(());
-        }
-
-        // Skip precompiled Erlang files
-        if self
-            .precompiled_erlang_file_names
-            .contains(relative_path.as_str())
-        {
             return Ok(());
         }
 
@@ -158,15 +100,8 @@ where
         // compiled to `.mjs`.
         self.check_for_conflicting_javascript_modules(&relative_path)?;
 
-        // Check for Erlang modules conflicting between each other anywhere in
-        // the tree.
-        self.check_for_conflicting_erlang_modules(&relative_path)?;
-
         // If the source file's mtime is older than the destination file's mtime
         // then it has not changed and as such does not need to be copied.
-        //
-        // This makes no practical difference for JavaScript etc files, but for
-        // Erlang and Elixir files it mean we can skip compiling them.
         if self.io.is_file(&destination)
             && self.io.modification_time(&file)? <= self.io.modification_time(&destination)?
         {
@@ -182,13 +117,6 @@ where
         }
 
         self.io.copy(&file, &destination)?;
-        self.elixir_files_copied = self.elixir_files_copied || extension == "ex";
-
-        // BEAM native modules need to be compiled
-        if matches!(extension, "erl" | "ex") {
-            _ = self.to_compile.push(relative_path.clone());
-        }
-
         Ok(())
     }
 
@@ -243,55 +171,5 @@ where
         Err(Error::DuplicateSourceFile {
             file: existing.to_string(),
         })
-    }
-
-    /// Erlang module files cannot have the same name regardless of their
-    /// relative positions within the project. Ensure we raise an error if the
-    /// user attempts to create `.erl` files with the same name.
-    fn check_for_conflicting_erlang_modules(
-        &mut self,
-        relative_path: &Utf8PathBuf,
-    ) -> Result<(), Error> {
-        let erlang_module_name = match relative_path.extension() {
-            Some("erl") => {
-                eco_format!("{}", relative_path.file_name().expect("path has file name"))
-            }
-            Some("gleam") if self.check_module_conflicts.should_check() => relative_path
-                .with_extension("erl")
-                .as_str()
-                .replace("/", "@")
-                .into(),
-            _ => return Ok(()),
-        };
-
-        // Insert just the `.erl` module filename in `seen_modules` instead of
-        // its full relative path, because `.erl` files with the same name
-        // cause a conflict when targetting Erlang regardless of subpath.
-        if let Some(existing) = self
-            .seen_modules
-            .insert(erlang_module_name, relative_path.clone())
-        {
-            let existing_is_gleam = existing.extension() == Some("gleam");
-            if existing_is_gleam || relative_path.extension() == Some("gleam") {
-                let (gleam_file, native_file) = if existing_is_gleam {
-                    (&existing, relative_path)
-                } else {
-                    (relative_path, &existing)
-                };
-                return Err(Error::ClashingGleamModuleAndNativeFileName {
-                    module: eco_format!("{}", gleam_file.with_extension("")),
-                    gleam_file: gleam_file.clone(),
-                    native_file: native_file.clone(),
-                });
-            }
-
-            return Err(Error::DuplicateNativeErlangModule {
-                module: eco_format!("{}", relative_path.file_stem().expect("path has file stem")),
-                first: existing,
-                second: relative_path.clone(),
-            });
-        }
-
-        Ok(())
     }
 }

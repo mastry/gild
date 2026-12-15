@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use debug_ignore::DebugIgnore;
 use flate2::read::GzDecoder;
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{HashMap, VecDeque},
     fmt::Debug,
     io,
     iter::Extend,
@@ -365,27 +365,6 @@ impl Stdio {
     }
 }
 
-/// A module to be compiled to BEAM bytecode.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum CompileUnit {
-    Native(Utf8PathBuf),
-    Gleam {
-        path: Utf8PathBuf,
-        source: Utf8PathBuf,
-    },
-}
-
-/// A trait used to compile Erlang and Elixir modules to BEAM bytecode.
-pub trait BeamCompilerIO {
-    fn compile_beam(
-        &self,
-        out: &Utf8Path,
-        lib: &Utf8Path,
-        modules: &HashSet<CompileUnit>,
-        stdio: Stdio,
-    ) -> Result<(), Error>;
-}
-
 /// A trait used to write files.
 /// Typically we use an implementation that writes to the file system,
 /// but in tests and in other places other implementations may be used.
@@ -490,7 +469,7 @@ pub trait TarUnpacker {
 pub fn is_native_file_extension(extension: &str) -> bool {
     matches!(
         extension,
-        "erl" | "hrl" | "ex" | "js" | "mjs" | "cjs" | "jsx" | "ts" | "mts" | "cts" | "tsx"
+        "js" | "mjs" | "cjs" | "jsx" | "ts" | "mts" | "cts" | "tsx"
     )
 }
 

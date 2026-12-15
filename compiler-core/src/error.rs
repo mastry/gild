@@ -157,12 +157,6 @@ pub enum Error {
         file: String,
     },
 
-    DuplicateNativeErlangModule {
-        module: Name,
-        first: Utf8PathBuf,
-        second: Utf8PathBuf,
-    },
-
     ClashingGleamModuleAndNativeFileName {
         module: Name,
         gleam_file: Utf8PathBuf,
@@ -756,8 +750,6 @@ pub enum InvalidProjectNameReason {
     Format,
     FormatNotLowercase,
     GleamPrefix,
-    ErlangReservedWord,
-    ErlangStandardLibraryModule,
     GleamReservedWord,
     GleamReservedModule,
 }
@@ -768,10 +760,6 @@ pub fn format_invalid_project_name_error(
     with_suggestion: &Option<String>,
 ) -> String {
     let reason_message = match reason {
-        InvalidProjectNameReason::ErlangReservedWord => "is a reserved word in Erlang.",
-        InvalidProjectNameReason::ErlangStandardLibraryModule => {
-            "is a standard library module in Erlang."
-        }
         InvalidProjectNameReason::GleamReservedWord => "is a reserved word in Gleam.",
         InvalidProjectNameReason::GleamReservedModule => "is a reserved module name in Gleam.",
         InvalidProjectNameReason::FormatNotLowercase => {
@@ -2029,30 +2017,6 @@ adding an `_ffi` suffix to the native file's name, and trying again."
                 location: None,
             }],
 
-            Error::DuplicateNativeErlangModule {
-                module,
-                first,
-                second,
-            } => {
-                let text = format!(
-                    "The native Erlang module `{module}` is defined multiple times.
-
-First:  {first}
-Second: {second}
-
-Erlang modules must have unique names regardless of the subfolders where their
-`.erl` files are located."
-                );
-
-                vec![Diagnostic {
-                    title: "Duplicate native Erlang module".into(),
-                    text,
-                    hint: Some("Rename one of the native Erlang modules and try again.".into()),
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
             Error::CouldNotCreateTempFile { error } => vec![Diagnostic {
                 title: "File IO failure".into(),
                 text: wrap_format!("Could not create temporary file:\n\n\t{error}"),
@@ -2930,9 +2894,6 @@ not be found in the Hex package repository."
             Error::UnknownImport { import, .. } => eco_format!("unknown import {import}"),
             Error::DuplicateModule { module, .. } => eco_format!("duplicate module {module}"),
             Error::DuplicateSourceFile { file } => eco_format!("duplicate source file {file}"),
-            Error::DuplicateNativeErlangModule { module, .. } => {
-                eco_format!("duplicate native Erlang module {module}")
-            }
             Error::ClashingGleamModuleAndNativeFileName { module, .. } => {
                 eco_format!("gleam module {module} clashes with native file of same name")
             }

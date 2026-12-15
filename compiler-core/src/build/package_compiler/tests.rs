@@ -3,14 +3,14 @@
 
 use std::collections::HashSet;
 
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use ecow::EcoString;
 
 use crate::{
     Error,
     build::{
-        self, ErlangOutput, NullTelemetry, Outcome, PackageCompiler, StaleTracker,
-        TargetCodegenConfiguration, package_compiler::Compiled,
+        self, NullTelemetry, Outcome, PackageCompiler, StaleTracker, TargetCodegenConfiguration,
+        package_compiler::Compiled,
     },
     config::PackageConfig,
     error::DefinedModuleOrigin,
@@ -34,16 +34,18 @@ fn compile_modules(
     let mut config = PackageConfig::default();
     config.name = package_name.into();
 
+    let target = TargetCodegenConfiguration::JavaScript {
+        emit_typescript_definitions: false,
+        emit_source_maps: false,
+        prelude_location: Utf8PathBuf::from("../prelude.mjs"),
+    };
     let compiler = PackageCompiler::new(
         &config,
         build::Mode::Dev,
         Utf8Path::new("/"),
         Utf8Path::new("/out"),
         Utf8Path::new("/lib"),
-        &TargetCodegenConfiguration::Erlang {
-            app_file: None,
-            output: ErlangOutput::Binary,
-        },
+        &target,
         UniqueIdGenerator::new(),
         fs,
     );

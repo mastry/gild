@@ -15,7 +15,7 @@ mod router;
 mod signature_help;
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     sync::{Arc, Mutex},
     time::SystemTime,
 };
@@ -32,8 +32,8 @@ use gleam_core::{
     build::Origin,
     config::PackageConfig,
     io::{
-        BeamCompilerIO, Command, CommandExecutor, CompileUnit, FileSystemReader, FileSystemWriter,
-        ReadDir, WrappedReader, memory::InMemoryFileSystem,
+        Command, CommandExecutor, FileSystemReader, FileSystemWriter, ReadDir, WrappedReader,
+        memory::InMemoryFileSystem,
     },
     manifest::{Base16Checksum, Manifest, ManifestPackage, ManifestPackageSource},
     paths::ProjectPaths,
@@ -253,18 +253,6 @@ impl CommandExecutor for LanguageServerTestIO {
             stdio,
         } = command;
         panic!("exec({program:?}, {args:?}, {env:?}, {cwd:?}, {stdio:?}) is not implemented")
-    }
-}
-
-impl BeamCompilerIO for LanguageServerTestIO {
-    fn compile_beam(
-        &self,
-        out: &Utf8Path,
-        lib: &Utf8Path,
-        modules: &HashSet<CompileUnit>,
-        stdio: gleam_core::io::Stdio,
-    ) -> Result<()> {
-        panic!("compile_beam({out:?}, {lib:?}, {modules:?}, {stdio:?}) is not implemented")
     }
 }
 

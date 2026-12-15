@@ -2,26 +2,17 @@
 source: test-package-compiler/src/tests.rs
 expression: "./cases/imported_external_fns"
 ---
-//// imported_external_fns/_gleam_artefacts/one.abstr
-<770 byte binary>
-
 //// imported_external_fns/_gleam_artefacts/one.cache
 <.cache binary>
 
 //// imported_external_fns/_gleam_artefacts/one.cache_meta
-<44 byte binary>
-
-//// imported_external_fns/_gleam_artefacts/three.abstr
-<776 byte binary>
+<33 byte binary>
 
 //// imported_external_fns/_gleam_artefacts/three.cache
 <.cache binary>
 
 //// imported_external_fns/_gleam_artefacts/three.cache_meta
-<44 byte binary>
-
-//// imported_external_fns/_gleam_artefacts/two.abstr
-<5857 byte binary>
+<33 byte binary>
 
 //// imported_external_fns/_gleam_artefacts/two.cache
 <.cache binary>
@@ -29,23 +20,120 @@ expression: "./cases/imported_external_fns"
 //// imported_external_fns/_gleam_artefacts/two.cache_meta
 <246 byte binary>
 
-//// imported_external_fns/ebin/importy.app
-{application, importy, [
-    {vsn, "0.1.0"},
-    {applications, []},
-    {description, ""},
-    {modules, [one,
-               three,
-               two]},
-    {registered, []}
-]}.
+//// imported_external_fns/gleam.mjs
+export * from "../prelude.mjs";
 
 
-//// imported_external_fns/ebin/one.beam
-<0 byte binary>
+//// imported_external_fns/one.mjs
+import { make_new as escaped_thing } from "./the_thing.mjs";
+import { make as thing } from "./thing.mjs";
 
-//// imported_external_fns/ebin/three.beam
-<0 byte binary>
+export { escaped_thing, thing };
 
-//// imported_external_fns/ebin/two.beam
-<0 byte binary>
+
+//// imported_external_fns/three.mjs
+import { make_new as escaped_thing } from "./the_thing.mjs";
+import { make as thing } from "./thing.mjs";
+
+export { escaped_thing, thing };
+
+
+//// imported_external_fns/two.mjs
+import * as $one from "./one.mjs";
+import { escaped_thing, escaped_thing as xescaped_thing, thing, thing as xthing } from "./one.mjs";
+import * as $aliased from "./three.mjs";
+
+const escaped_const_unqualified_aliased = xescaped_thing;
+
+const escaped_const_unqualified = escaped_thing;
+
+const escaped_const_qualified_aliased = $aliased.escaped_thing;
+
+const escaped_const_qualified = $one.escaped_thing;
+
+const const_unqualified_aliased = xthing;
+
+const const_unqualified = thing;
+
+const const_qualified_aliased = $aliased.thing;
+
+const const_qualified = $one.thing;
+
+export function the_consts() {
+  let $ = const_qualified;
+  
+  let $1 = const_qualified_aliased;
+  
+  let $2 = const_unqualified;
+  
+  let $3 = const_unqualified_aliased;
+  
+  let $4 = escaped_const_qualified;
+  
+  let $5 = escaped_const_qualified_aliased;
+  
+  let $6 = escaped_const_unqualified;
+  
+  let $7 = escaped_const_unqualified_aliased;
+  
+  const_qualified();
+  const_qualified_aliased();
+  const_unqualified();
+  const_unqualified_aliased();
+  escaped_const_qualified();
+  escaped_const_qualified_aliased();
+  escaped_const_unqualified();
+  return escaped_const_unqualified_aliased();
+}
+
+export function fn_reference_qualified() {
+  return $one.thing;
+}
+
+export function fn_reference_qualified_aliased() {
+  return $aliased.thing;
+}
+
+export function fn_reference_unqualified() {
+  return thing;
+}
+
+export function fn_reference_unqualified_aliased() {
+  return xthing;
+}
+
+export function fn_call_qualified() {
+  return $one.thing();
+}
+
+export function fn_call_qualified_aliased() {
+  return $aliased.thing();
+}
+
+export function fn_call_unqualified() {
+  return thing();
+}
+
+export function fn_call_unqualified_aliased() {
+  return xthing();
+}
+
+function x(_) {
+  return undefined;
+}
+
+export function argument_reference_qualified() {
+  return x($one.escaped_thing);
+}
+
+export function argument_reference_qualified_aliased() {
+  return x($aliased.escaped_thing);
+}
+
+export function argument_reference_unqualified() {
+  return x(escaped_thing);
+}
+
+export function argument_reference_unqualified_aliased() {
+  return x(xescaped_thing);
+}

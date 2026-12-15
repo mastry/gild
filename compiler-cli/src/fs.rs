@@ -6,8 +6,8 @@ use gleam_core::{
     build::{NullTelemetry, Target},
     error::{Error, FileIoAction, FileIoCause, FileKind, OS, ShellCommandFailureReason, parse_os},
     io::{
-        BeamCompilerIO, Command, CommandExecutor, CompileUnit, Content, DirEntry, FileSystemReader,
-        FileSystemWriter, OutputFile, ReadDir, Stdio, WrappedReader, is_native_file_extension,
+        Command, CommandExecutor, Content, DirEntry, FileSystemReader, FileSystemWriter,
+        OutputFile, ReadDir, Stdio, WrappedReader, is_native_file_extension,
     },
     manifest::Manifest,
     paths::ProjectPaths,
@@ -16,17 +16,16 @@ use gleam_core::{
 use gleam_language_server::{DownloadDependencies, Locker, MakeLocker};
 use regex::Regex;
 use std::{
-    collections::HashSet,
     fmt::Debug,
     fs::{File, exists},
     io::{self, BufRead, BufReader, Write},
-    sync::{Arc, Mutex, OnceLock},
+    sync::OnceLock,
     time::SystemTime,
 };
 
 use camino::{ReadDirUtf8, Utf8Path, Utf8PathBuf};
 
-use crate::{beam_compiler::BeamCompilerInstance, dependencies, lsp::LspLocker};
+use crate::{dependencies, lsp::LspLocker};
 
 #[cfg(test)]
 mod tests;
@@ -88,31 +87,16 @@ pub fn get_distro_str() -> String {
 }
 
 /// A `FileWriter` implementation that writes to the file system.
-#[derive(Debug, Clone, Default)]
-pub struct ProjectIO {
-    beam_compiler: Arc<Mutex<Option<BeamCompilerInstance>>>,
-}
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ProjectIO {}
 
 impl ProjectIO {
     pub fn new() -> Self {
-        Self {
-            beam_compiler: Arc::new(Mutex::new(None)),
-        }
+        Self {}
     }
 
     pub fn boxed() -> Box<Self> {
         Box::new(Self::new())
-    }
-
-    pub(crate) fn initialise_beam_compiler(&self) -> Result<(), Error> {
-        let mut guard = self
-            .beam_compiler
-            .lock()
-            .expect("could not lock beam_compiler");
-        if guard.is_none() {
-            *guard = Some(BeamCompilerInstance::new(self)?);
-        }
-        Ok(())
     }
 }
 
@@ -252,31 +236,6 @@ impl CommandExecutor for ProjectIO {
                     reason: ShellCommandFailureReason::IoError(other),
                 },
             }),
-        }
-    }
-}
-
-impl BeamCompilerIO for ProjectIO {
-    fn compile_beam(
-        &self,
-        out: &Utf8Path,
-        lib: &Utf8Path,
-        modules: &HashSet<CompileUnit>,
-        stdio: Stdio,
-    ) -> Result<(), Error> {
-        let mut guard = self
-            .beam_compiler
-            .lock()
-            .expect("could not lock beam_compiler");
-
-        match &mut *guard {
-            Some(compiler) => compiler.compile(out, lib, modules, stdio),
-            None => {
-                let mut compiler = BeamCompilerInstance::new(self)?;
-                let result = compiler.compile(out, lib, modules, stdio);
-                *guard = Some(compiler);
-                result
-            }
         }
     }
 }

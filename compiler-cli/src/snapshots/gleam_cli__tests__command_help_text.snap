@@ -464,21 +464,8 @@ Options:
           This likely wants to be a `.mjs` file as NodeJS does not permit
           importing of other JavaScript file extensions.
 
-      --no-beam
-          Skip Erlang to BEAM bytecode compilation
-
       --no-dev
           Skip development code such as the `dev/` and `test/` directories, and the `dev_dependencies` packages
-
-      --otp-app-names <OTP_APP_NAMES>
-          OTP application names for dependencies, in the form
-          `package=otp_app`, separated by commas.
-          
-          Required for any dependency whose OTP application name differs from
-          its package name. For example:
-          `--otp-app-names package1=some_app,package2=another_app`
-          
-          [default: ""]
 
   -h, --help
           Print help (see a summary with '-h')

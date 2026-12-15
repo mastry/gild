@@ -455,22 +455,6 @@ fn suggest_valid_names() {
 
     assert_eq!(
         crate::new::suggest_valid_name(
-            "try",
-            &crate::new::InvalidProjectNameReason::ErlangReservedWord
-        ),
-        Some("try_app".to_string())
-    );
-
-    assert_eq!(
-        crate::new::suggest_valid_name(
-            "erl_eval",
-            &crate::new::InvalidProjectNameReason::ErlangStandardLibraryModule
-        ),
-        Some("erl_eval_app".to_string())
-    );
-
-    assert_eq!(
-        crate::new::suggest_valid_name(
             "assert",
             &crate::new::InvalidProjectNameReason::GleamReservedWord
         ),

@@ -9,10 +9,7 @@ use camino::Utf8Path;
 use ecow::EcoString;
 use gleam_core::{
     Error, Result,
-    build::{
-        ErlangAppCodegenConfiguration, ErlangOutput, Mode, NullTelemetry, PackageCompiler,
-        StaleTracker, Target, TargetCodegenConfiguration,
-    },
+    build::{Mode, NullTelemetry, PackageCompiler, StaleTracker, TargetCodegenConfiguration},
     error::{FileIoAction, FileIoCause, FileKind},
     metadata,
     paths::{self, ProjectPaths},
@@ -31,42 +28,18 @@ pub fn command(options: CompilePackage) -> Result<()> {
     let config = config::read(paths.root_config())?;
 
     let io = ProjectIO::new();
-    // Initialise the BEAM compiler instance eagerly, so we don't have to wait
-    // for it to boot when we come to use it for the first time.
-    if options.target.is_erlang() && !options.skip_beam_compilation {
-        io.initialise_beam_compiler()?;
-    }
     let mode = if options.no_dev {
         Mode::Prod
     } else {
         Mode::Dev
     };
-    let app_file = {
-        if options.skip_beam_compilation {
-            None
-        } else {
-            Some(ErlangAppCodegenConfiguration {
-                include_dev_deps: mode.includes_dev_dependencies(),
-                package_name_overrides: options.otp_app_names,
-            })
-        }
-    };
-    let target = match options.target.ensure_supported()? {
-        Target::Erlang => TargetCodegenConfiguration::Erlang {
-            app_file,
-            output: if options.skip_beam_compilation {
-                ErlangOutput::Textual
-            } else {
-                ErlangOutput::Binary
-            },
-        },
-        Target::JavaScript => TargetCodegenConfiguration::JavaScript {
-            emit_typescript_definitions: false,
-            emit_source_maps: false,
-            prelude_location: options
-                .javascript_prelude
-                .ok_or_else(|| Error::JavaScriptPreludeRequired)?,
-        },
+    let _ = options.target.ensure_supported()?;
+    let target = TargetCodegenConfiguration::JavaScript {
+        emit_typescript_definitions: false,
+        emit_source_maps: false,
+        prelude_location: options
+            .javascript_prelude
+            .ok_or_else(|| Error::JavaScriptPreludeRequired)?,
     };
 
     tracing::info!("Compiling package");

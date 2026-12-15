@@ -2,17 +2,11 @@
 source: test-package-compiler/src/tests.rs
 expression: "./cases/imported_constants"
 ---
-//// imported_constants/_gleam_artefacts/one.abstr
-<593 byte binary>
-
 //// imported_constants/_gleam_artefacts/one.cache
 <.cache binary>
 
 //// imported_constants/_gleam_artefacts/one.cache_meta
 <39 byte binary>
-
-//// imported_constants/_gleam_artefacts/two.abstr
-<4136 byte binary>
 
 //// imported_constants/_gleam_artefacts/two.cache
 <.cache binary>
@@ -20,25 +14,125 @@ expression: "./cases/imported_constants"
 //// imported_constants/_gleam_artefacts/two.cache_meta
 <170 byte binary>
 
-//// imported_constants/ebin/importy.app
-{application, importy, [
-    {vsn, "0.1.0"},
-    {applications, []},
-    {description, ""},
-    {modules, [one,
-               two]},
-    {registered, []}
-]}.
+//// imported_constants/gleam.mjs
+export * from "../prelude.mjs";
 
 
-//// imported_constants/ebin/one.beam
-<0 byte binary>
+//// imported_constants/one.mjs
+import { CustomType as $CustomType } from "./gleam.mjs";
 
-//// imported_constants/ebin/two.beam
-<0 byte binary>
+export class A extends $CustomType {}
+export const A$A$const = new A();
+export const A$A = () => A$A$const;
+export const A$isA = (value) => value instanceof A;
 
-//// imported_constants/include/one_User.hrl
--record(user, {
-    name :: binary(),
-    score :: integer()
-}).
+export class B extends $CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+}
+export const B$B = ($0, $1) => new B($0, $1);
+export const B$isB = (value) => value instanceof B;
+export const B$B$0 = (value) => value[0];
+export const B$B$1 = (value) => value[1];
+
+export class User extends $CustomType {
+  constructor(name, score) {
+    super();
+    this.name = name;
+    this.score = score;
+  }
+}
+export const User$User = (name, score) => new User(name, score);
+export const User$isUser = (value) => value instanceof User;
+export const User$User$name = (value) => value.name;
+export const User$User$0 = (value) => value.name;
+export const User$User$score = (value) => value.score;
+export const User$User$1 = (value) => value.score;
+
+
+//// imported_constants/two.mjs
+import * as $one from "./one.mjs";
+import { A as C, B, B as D, User, User as XUser, A$A$const as A$C$const } from "./one.mjs";
+
+/**
+ * For these statements we use the records in a qualified fashion
+ */
+export const qualified_const_a = $one.A$A$const;
+
+export const qualified_const_b = /* @__PURE__ */ new $one.B(
+  $one.A$A$const,
+  $one.A$A$const,
+);
+
+/**
+ * For these statements we use the records in a unqualified fashion
+ */
+export const unqualified_const_a = A$A$const;
+
+export const unqualified_const_b = /* @__PURE__ */ new B(A$A$const, A$A$const);
+
+/**
+ * For these statements we use the records in a unqualified and also aliased
+ * fashion
+ */
+export const aliased_const_a = A$C$const;
+
+export const aliased_const_b = /* @__PURE__ */ new D(A$C$const, A$C$const);
+
+export function qualified_fn_a() {
+  return qualified_const_a;
+}
+
+export function qualified_fn_b() {
+  return qualified_const_b;
+}
+
+export function unqualified_fn_a() {
+  return unqualified_const_a;
+}
+
+export function unqualified_fn_b() {
+  return unqualified_const_b;
+}
+
+export function aliased_fn_a() {
+  return aliased_const_a;
+}
+
+export function aliased_fn_b() {
+  return aliased_const_b;
+}
+
+/**
+ * For these statements we use the accessors for the record from the other
+ * module
+ */
+export function accessors(user) {
+  let name = user.name;
+  let score = user.score;
+  return [name, score];
+}
+
+/**
+ * For these statements we use destructure the record
+ */
+export function destructure_qualified(user) {
+  let name = user.name;
+  let score = user.score;
+  return [name, score];
+}
+
+export function destructure_unqualified(user) {
+  let name = user.name;
+  let score = user.score;
+  return [name, score];
+}
+
+export function destructure_aliased(user) {
+  let name = user.name;
+  let score = user.score;
+  return [name, score];
+}

@@ -13,5 +13,5 @@ type Shadowing {
 }
 
 // Here the type is used.
-@external(erlang, "wibble", "wobble")
+@external(javascript, "./wibble.mjs", "wobble")
 pub fn use_type(port: Port) -> Nil

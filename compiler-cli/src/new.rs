@@ -4,7 +4,7 @@
 use camino::{Utf8Path, Utf8PathBuf};
 use clap::ValueEnum;
 use gleam_core::{
-    Result, erlang,
+    Result,
     error::{self, Error, FileIoAction, FileIoCause, FileKind, InvalidProjectNameReason},
     parse,
 };
@@ -343,16 +343,6 @@ fn validate_name(name: &str) -> Result<(), Error> {
             name: name.to_string(),
             reason: InvalidProjectNameReason::GleamPrefix,
         })
-    } else if erlang::is_erlang_reserved_word(name) {
-        Err(Error::InvalidProjectName {
-            name: name.to_string(),
-            reason: InvalidProjectNameReason::ErlangReservedWord,
-        })
-    } else if erlang::is_erlang_standard_library_module(name) {
-        Err(Error::InvalidProjectName {
-            name: name.to_string(),
-            reason: InvalidProjectNameReason::ErlangStandardLibraryModule,
-        })
     } else if parse::lexer::string_to_keyword(name).is_some() {
         Err(Error::InvalidProjectName {
             name: name.to_string(),
@@ -396,10 +386,6 @@ fn suggest_valid_name(invalid_name: &str, reason: &InvalidProjectNameReason) -> 
             }
             _ => None,
         },
-        InvalidProjectNameReason::ErlangReservedWord => Some(format!("{invalid_name}_app")),
-        InvalidProjectNameReason::ErlangStandardLibraryModule => {
-            Some(format!("{invalid_name}_app"))
-        }
         InvalidProjectNameReason::GleamReservedWord => Some(format!("{invalid_name}_app")),
         InvalidProjectNameReason::GleamReservedModule => {
             if invalid_name == "gleam" {

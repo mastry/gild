@@ -52,11 +52,6 @@ pub(crate) fn main_with_warnings(
         .unwrap_or(root_config.target)
         .ensure_supported()?;
     let io = fs::ProjectIO::new();
-    // Initialise the BEAM compiler instance eagerly, so we don't have to wait
-    // for it to boot when we come to use it for the first time.
-    if target.is_erlang() {
-        io.initialise_beam_compiler()?;
-    }
     let start = Instant::now();
     let lock = BuildLock::new_target(paths, options.mode, target)?;
 
