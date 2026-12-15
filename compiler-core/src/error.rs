@@ -325,6 +325,13 @@ pub enum Error {
         target: Target,
     },
 
+    /// Temporary, until async functions get JavaScript code generation.
+    AsyncCodegenNotYetSupported {
+        path: Utf8PathBuf,
+        src: EcoString,
+        location: SrcSpan,
+    },
+
     FailedToDownloadPackageVersionFromHex {
         name: String,
         version: String,
@@ -2752,6 +2759,29 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 level: Level::Error,
             }],
 
+            Error::AsyncCodegenNotYetSupported {
+                path,
+                src,
+                location,
+            } => vec![Diagnostic {
+                title: "Async not supported yet".into(),
+                text: wrap(
+                    "`async fn` and `await` are type checked, but generating \
+JavaScript for them is not implemented yet.",
+                ),
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }],
+
             Error::JavaScriptPreludeRequired => vec![Diagnostic {
                 title: "JavaScript prelude required".into(),
                 text: "The --javascript-prelude flag must be given when compiling to JavaScript."
@@ -3013,6 +3043,9 @@ not be found in the Hex package repository."
                 invalid_runtime,
             } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
             Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
+            Error::AsyncCodegenNotYetSupported { path, .. } => {
+                eco_format!("Async code generation not supported yet: {path}")
+            }
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
                 version,
@@ -5525,10 +5558,77 @@ Consider removing the deprecation attribute on the variant.",
             }
         }
 
-        TypeError::AsyncNotYetSupported { location } => Diagnostic {
-            title: "Async not supported yet".to_string(),
-            text: wrap("`async fn` and `await` can be parsed and formatted, but type checking them is not implemented yet."),
+        TypeError::AwaitOutsideAsyncFunction {
+            location,
+            in_use_callback,
+        } => {
+            let text = if *in_use_callback {
+                "`await` can't be used here because it is inside a `use` callback. \
+The rest of the block after `use` becomes an anonymous function, and that \
+function isn't async."
+            } else {
+                "`await` can only be used directly inside an `async fn`."
+            };
+            Diagnostic {
+            title: "Await outside an async function".to_string(),
+            text: wrap(text),
             hint: None,
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![],
+            }),
+        }
+        }
+
+        TypeError::AwaitJsPromise { location } => Diagnostic {
+            title: "Await on a JavaScript promise".to_string(),
+            text: wrap("A `JsPromise` comes from JavaScript and may reject, so it can't be awaited directly."),
+            hint: Some("Convert it with `promise.from_js` from `rscript_stdlib`, which turns a rejection into an `Error`, and await the result.".into()),
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![],
+            }),
+        },
+
+        TypeError::AwaitNonPromise { location, type_ } => {
+            let mut printer = Printer::new(names);
+            let text = format!(
+                "`await` needs a `Promise`, but this value's type is:\n\n    {}",
+                printer.print_type(type_)
+            );
+            Diagnostic {
+            title: "Type mismatch".to_string(),
+            text,
+            hint: None,
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![],
+            }),
+        }
+        }
+
+        TypeError::AsyncExternalFunction { location } => Diagnostic {
+            title: "Async external function".to_string(),
+            text: wrap("An external function can't be `async`, because its implementation isn't written in this language."),
+            hint: Some("Remove `async` and give the function a `Promise` or `JsPromise` return type.".into()),
             level: Level::Error,
             location: Some(Location {
                 label: Label {

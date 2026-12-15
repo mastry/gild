@@ -1296,6 +1296,7 @@ impl<'a, IO> Completer<'a, IO> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }

@@ -297,6 +297,9 @@ pub(crate) struct ExprTyper<'a, 'b> {
     pub(crate) purity: Purity,
     pub(crate) current_function_definition: FunctionDefinition,
 
+    /// Whether `await` is allowed in the function currently being typed.
+    pub(crate) await_context: AwaitContext,
+
     // Type hydrator for creating types from annotations
     pub(crate) hydrator: Hydrator,
 
@@ -347,6 +350,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             implementations,
             purity,
             current_function_definition: definition,
+            await_context: AwaitContext::NotAsync,
             minimum_required_version: Version::new(0, 1, 0),
             problems,
         }
@@ -480,13 +484,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
             UntypedExpr::Pipeline { expressions } => Ok(self.infer_pipeline(expressions)),
 
-            // TODO(phase 5b): type check async functions and `await`.
-            UntypedExpr::Fn {
-                location,
-                is_async: true,
-                ..
-            }
-            | UntypedExpr::Await { location, .. } => Err(Error::AsyncNotYetSupported { location }),
+            UntypedExpr::Await { location, value } => Ok(self.infer_await(location, *value)),
 
             UntypedExpr::Fn {
                 location,
@@ -506,8 +504,17 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 arguments,
                 body,
                 return_annotation,
+                is_async,
                 ..
-            } => Ok(self.infer_fn(arguments, &[], body, kind, return_annotation, location)),
+            } => Ok(self.infer_fn(
+                arguments,
+                &[],
+                body,
+                kind,
+                return_annotation,
+                location,
+                is_async,
+            )),
 
             UntypedExpr::Case {
                 location,
@@ -1135,9 +1142,15 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 // normal function, so it keeps its argument labels.
                 UntypedExpr::FieldAccess {
                     container, label, ..
-                } if self.is_module_access(container, label) => {
-                    self.infer_fn(arguments, &[], body, kind, return_annotation, location)
-                }
+                } if self.is_module_access(container, label) => self.infer_fn(
+                    arguments,
+                    &[],
+                    body,
+                    kind,
+                    return_annotation,
+                    location,
+                    false,
+                ),
 
                 UntypedExpr::Call { .. }
                 | UntypedExpr::TupleIndex { .. }
@@ -1225,15 +1238,30 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 | UntypedExpr::Await { .. }
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::Tuple { .. }
-                | UntypedExpr::Fn { .. } => {
-                    self.infer_fn(arguments, &[], body, kind, return_annotation, location)
-                }
+                | UntypedExpr::Fn { .. } => self.infer_fn(
+                    arguments,
+                    &[],
+                    body,
+                    kind,
+                    return_annotation,
+                    location,
+                    false,
+                ),
             }
         } else {
-            self.infer_fn(arguments, &[], body, kind, return_annotation, location)
+            self.infer_fn(
+                arguments,
+                &[],
+                body,
+                kind,
+                return_annotation,
+                location,
+                false,
+            )
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn infer_fn(
         &mut self,
         arguments: Vec<UntypedArg>,
@@ -1242,10 +1270,14 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         kind: FunctionLiteralKind,
         return_annotation: Option<TypeAst>,
         location: SrcSpan,
+        is_async: bool,
     ) -> TypedExpr {
         for Arg { names, .. } in arguments.iter() {
             check_argument_names(names, self.problems);
         }
+
+        let outer_await_context = self.await_context;
+        self.await_context = AwaitContext::for_function(outer_await_context, is_async, &kind);
 
         let already_warned_for_unreachable_code = self.already_warned_for_unreachable_code;
         self.already_warned_for_unreachable_code = false;
@@ -1274,13 +1306,15 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         // no way for a call to `divide_partial` to produce any side effects.
         self.purity = Purity::Pure;
 
-        let (arguments, body) = match self.do_infer_fn(
+        let result = self.do_infer_fn(
             None,
             arguments,
             expected_arguments,
             body,
             &return_annotation,
-        ) {
+        );
+        self.await_context = outer_await_context;
+        let (arguments, body) = match result {
             Ok(result) => result,
             Err(error) => {
                 self.problems.error(error);
@@ -1288,7 +1322,10 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             }
         };
         let arguments_types = arguments.iter().map(|a| a.type_.clone()).collect();
-        let type_ = fn_(arguments_types, body.last().type_());
+        let type_ = fn_(
+            arguments_types,
+            async_return_type(is_async, body.last().type_()),
+        );
 
         // Defining an anonymous function never panics.
         self.already_warned_for_unreachable_code = already_warned_for_unreachable_code;
@@ -1305,6 +1342,55 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             body,
             return_annotation,
             purity: function_purity,
+            is_async,
+        }
+    }
+
+    fn infer_await(&mut self, location: SrcSpan, value: UntypedExpr) -> TypedExpr {
+        let value = match self.infer_or_error(value) {
+            Ok(value) => value,
+            Err(error) => {
+                self.problems.error(error);
+                return self.error_expr(location);
+            }
+        };
+
+        match self.await_context {
+            AwaitContext::Async => (),
+            AwaitContext::NotAsync => self.problems.error(Error::AwaitOutsideAsyncFunction {
+                location,
+                in_use_callback: false,
+            }),
+            AwaitContext::UseCallbackInAsync => {
+                self.problems.error(Error::AwaitOutsideAsyncFunction {
+                    location,
+                    in_use_callback: true,
+                })
+            }
+        }
+
+        // Other code runs while the promise is pending.
+        self.purity = self.purity.merge(Purity::Impure);
+
+        let value_type = value.type_();
+        let type_ = if value_type.is_js_promise() {
+            self.problems.error(Error::AwaitJsPromise { location });
+            self.new_unbound_var()
+        } else {
+            let type_ = self.new_unbound_var();
+            if unify(promise(type_.clone()), value_type.clone()).is_err() {
+                self.problems.error(Error::AwaitNonPromise {
+                    location: value.location(),
+                    type_: value_type,
+                });
+            }
+            type_
+        };
+
+        TypedExpr::Await {
+            location,
+            type_,
+            value: Box::new(value),
         }
     }
 
@@ -1386,6 +1472,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         };
@@ -2961,6 +3048,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 return Err(Error::RecordUpdateInvalidConstructor {
@@ -3766,6 +3854,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => return Ok(None),
         };
@@ -3807,7 +3896,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 arguments: fn_arguments,
                 body,
                 return_annotation,
-                is_async: false,
+                is_async,
                 ..
             } if fn_arguments.len() == arguments.len() => self.infer_fn_with_call_context(
                 fn_arguments,
@@ -3816,6 +3905,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 kind,
                 return_annotation,
                 location,
+                is_async,
             ),
 
             UntypedExpr::Int { .. }
@@ -3877,6 +3967,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn infer_fn_with_call_context(
         &mut self,
         arguments: Vec<UntypedArg>,
@@ -3885,6 +3976,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         kind: FunctionLiteralKind,
         return_annotation: Option<TypeAst>,
         location: SrcSpan,
+        is_async: bool,
     ) -> TypedExpr {
         // The pass below speculatively infers the call arguments to discover
         // their types, which are used to type any unannotated parameters of
@@ -3923,6 +4015,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             kind,
             return_annotation,
             location,
+            is_async,
         )
     }
 
@@ -4205,7 +4298,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                     return_annotation,
                     location,
                     kind,
-                    is_async: false,
+                    is_async,
                     ..
                 },
             ) if expected_arguments.len() == arguments.len() => self.infer_fn(
@@ -4215,6 +4308,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 kind,
                 return_annotation,
                 location,
+                is_async,
             ),
 
             // If the argument is a regular var then we want to add some extra
@@ -4585,6 +4679,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => (),
         }
@@ -5022,6 +5117,7 @@ fn check_subject_for_redundant_match(
         | TypedExpr::BitArray { .. }
         | TypedExpr::RecordUpdate { .. }
         | TypedExpr::NegateBool { .. }
+        | TypedExpr::Await { .. }
         | TypedExpr::NegateInt { .. }
         | TypedExpr::Invalid { .. } => match subject.record_constructor_arity() {
             // We make sure to not emit warnings if the case is being used like an
@@ -5498,5 +5594,47 @@ fn static_compare(one: &TypedExpr, other: &TypedExpr) -> StaticComparison {
         // there's no huge value in this.
         //
         (_, _) => StaticComparison::CantTell,
+    }
+}
+
+/// Where `await` may be used. Only the body of an async function allows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AwaitContext {
+    NotAsync,
+    Async,
+    /// A `use` callback inside an async function. The callback is a separate,
+    /// non-async function, so `await` isn't allowed, but the error explains
+    /// why.
+    UseCallbackInAsync,
+}
+
+impl AwaitContext {
+    /// The context inside a function literal defined in the `outer` context.
+    fn for_function(outer: AwaitContext, is_async: bool, kind: &FunctionLiteralKind) -> Self {
+        if is_async {
+            return AwaitContext::Async;
+        }
+        match (outer, kind) {
+            (
+                AwaitContext::Async | AwaitContext::UseCallbackInAsync,
+                FunctionLiteralKind::Use { .. },
+            ) => AwaitContext::UseCallbackInAsync,
+            (
+                AwaitContext::NotAsync | AwaitContext::Async | AwaitContext::UseCallbackInAsync,
+                FunctionLiteralKind::Use { .. }
+                | FunctionLiteralKind::Anonymous { .. }
+                | FunctionLiteralKind::Capture { .. },
+            ) => AwaitContext::NotAsync,
+        }
+    }
+}
+
+/// The return type of a function whose body has type `body_type`. Calling an
+/// async function gives a `Promise` of its body's value.
+pub(crate) fn async_return_type(is_async: bool, body_type: Arc<Type>) -> Arc<Type> {
+    if is_async {
+        promise(body_type)
+    } else {
+        body_type
     }
 }

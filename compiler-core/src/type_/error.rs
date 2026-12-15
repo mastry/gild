@@ -524,9 +524,35 @@ pub enum Error {
         type_: Arc<Type>,
     },
 
-    /// `async fn` or `await` was used, but type checking them isn't
-    /// implemented yet. Temporary: removed when async/await is type checked.
-    AsyncNotYetSupported {
+    /// `await` used where the enclosing function isn't async. The parser only
+    /// treats `await` as a keyword directly inside an async function, so this
+    /// happens in a `use` callback, which is a separate, non-async function.
+    ///
+    /// ```gleam
+    /// async fn main() {
+    ///   use x <- list.each([1, 2])
+    ///   await sleep(x)
+    /// }
+    /// ```
+    AwaitOutsideAsyncFunction {
+        location: SrcSpan,
+        in_use_callback: bool,
+    },
+
+    /// `await` on a `JsPromise`, which may reject. It has to be converted with
+    /// `promise.from_js` first.
+    AwaitJsPromise {
+        location: SrcSpan,
+    },
+
+    /// `await` on a value that isn't a `Promise`.
+    AwaitNonPromise {
+        location: SrcSpan,
+        type_: Arc<Type>,
+    },
+
+    /// `async` on a function with an external implementation.
+    AsyncExternalFunction {
         location: SrcSpan,
     },
 
@@ -1490,7 +1516,10 @@ impl Error {
             | Error::DuplicateTypeParameter { location, .. }
             | Error::UnsupportedPublicFunctionTarget { location, .. }
             | Error::NotFnInUse { location, .. }
-            | Error::AsyncNotYetSupported { location }
+            | Error::AwaitOutsideAsyncFunction { location, .. }
+            | Error::AwaitJsPromise { location }
+            | Error::AwaitNonPromise { location, .. }
+            | Error::AsyncExternalFunction { location }
             | Error::UseCallbackIncorrectArity {
                 pattern_location: location,
                 ..

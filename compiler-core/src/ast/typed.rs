@@ -65,6 +65,17 @@ pub enum TypedExpr {
         body: Vec1<TypedStatement>,
         return_annotation: Option<TypeAst>,
         purity: Purity,
+        /// Whether the function was written as `async fn`. Its type is then
+        /// `fn(..) -> Promise(T)`, where `T` is the type of the body.
+        is_async: bool,
+    },
+
+    /// `await value` inside an async function. `value` is a `Promise(a)` and
+    /// this expression has type `a`.
+    Await {
+        location: SrcSpan,
+        type_: Arc<Type>,
+        value: Box<Self>,
     },
 
     List {
@@ -399,7 +410,9 @@ impl TypedExpr {
                 self.self_if_contains_location(byte_index)
             }
 
-            Self::NegateBool { value, .. } | Self::NegateInt { value, .. } => value
+            Self::NegateBool { value, .. }
+            | Self::NegateInt { value, .. }
+            | Self::Await { value, .. } => value
                 .find_node(byte_index)
                 .or_else(|| self.self_if_contains_location(byte_index)),
 
@@ -609,9 +622,9 @@ impl TypedExpr {
                 None
             }
 
-            Self::NegateBool { value, .. } | Self::NegateInt { value, .. } => {
-                value.find_statement(byte_index)
-            }
+            Self::NegateBool { value, .. }
+            | Self::NegateInt { value, .. }
+            | Self::Await { value, .. } => value.find_statement(byte_index),
 
             Self::Fn { body, .. } => body.iter().find_map(|s| s.find_statement(byte_index)),
 
@@ -716,6 +729,7 @@ impl TypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
+            | Self::Await { .. }
             | Self::NegateInt { .. }
             | Self::Invalid { .. } => false,
         }
@@ -745,6 +759,7 @@ impl TypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
+            | Self::Await { .. }
             | Self::NegateInt { .. }
             | Self::Invalid { .. } => false,
         }
@@ -767,6 +782,7 @@ impl TypedExpr {
             | Self::Block { location, .. }
             | Self::String { location, .. }
             | Self::NegateBool { location, .. }
+            | Self::Await { location, .. }
             | Self::NegateInt { location, .. }
             | Self::Pipeline { location, .. }
             | Self::BitArray { location, .. }
@@ -795,6 +811,7 @@ impl TypedExpr {
             | Self::String { location, .. }
             | Self::Panic { location, .. }
             | Self::NegateBool { location, .. }
+            | Self::Await { location, .. }
             | Self::NegateInt { location, .. }
             | Self::Pipeline { location, .. }
             | Self::BitArray { location, .. }
@@ -822,6 +839,7 @@ impl TypedExpr {
             | TypedExpr::Float { .. }
             | TypedExpr::Tuple { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::String { .. }
             | TypedExpr::Block { .. }
@@ -854,6 +872,7 @@ impl TypedExpr {
     pub fn type_(&self) -> Arc<Type> {
         match self {
             Self::NegateBool { .. } => bool(),
+            Self::Await { type_, .. } => type_.clone(),
             Self::NegateInt { value, .. } => value.type_(),
             Self::Var { constructor, .. } => constructor.type_.clone(),
             Self::Fn { type_, .. }
@@ -923,6 +942,7 @@ impl TypedExpr {
             | Self::Echo { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
+            | Self::Await { .. }
             | Self::NegateInt { .. }
             | Self::Invalid { .. } => false,
         }
@@ -937,7 +957,8 @@ impl TypedExpr {
                 ..
             } if operator.is_bool_operator() => left.is_known_bool() && right.is_known_bool(),
             TypedExpr::NegateBool { value, .. } => value.is_known_bool(),
-            TypedExpr::Int { .. }
+            TypedExpr::Await { .. }
+            | TypedExpr::Int { .. }
             | TypedExpr::Float { .. }
             | TypedExpr::String { .. }
             | TypedExpr::Block { .. }
@@ -999,6 +1020,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::PositionalAccess { .. }
             | TypedExpr::Invalid { .. } => None,
@@ -1042,6 +1064,9 @@ impl TypedExpr {
             TypedExpr::NegateBool { value, .. } | TypedExpr::NegateInt { value, .. } => {
                 value.is_pure_value_constructor()
             }
+
+            // Awaiting a promise waits for other work to run.
+            TypedExpr::Await { .. } => false,
 
             // Just selecting a value from a module never has any effects. The
             // selected thing might be a function but it has no side effects as
@@ -1159,6 +1184,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::PositionalAccess { .. }
             | TypedExpr::Invalid { .. } => Purity::Unknown,
@@ -1197,6 +1223,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }
@@ -1242,6 +1269,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }
@@ -1287,6 +1315,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -1332,6 +1361,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -1376,6 +1406,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -1417,6 +1448,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -1476,6 +1508,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { location, .. }
             | TypedExpr::RecordUpdate { location, .. }
             | TypedExpr::NegateBool { location, .. }
+            | TypedExpr::Await { location, .. }
             | TypedExpr::NegateInt { location, .. }
             | TypedExpr::Invalid { location, .. }
             | TypedExpr::Echo { location, .. }
@@ -1508,6 +1541,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
 
@@ -1819,6 +1853,14 @@ impl TypedExpr {
             ) => value.syntactically_eq(other_value),
             (TypedExpr::NegateBool { .. }, _) => false,
 
+            (
+                TypedExpr::Await { value, .. },
+                TypedExpr::Await {
+                    value: other_value, ..
+                },
+            ) => value.syntactically_eq(other_value),
+            (TypedExpr::Await { .. }, _) => false,
+
             (TypedExpr::NegateInt { value: n, .. }, TypedExpr::NegateInt { value: m, .. }) => {
                 n.syntactically_eq(m)
             }
@@ -1884,6 +1926,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }
@@ -1914,6 +1957,7 @@ impl TypedExpr {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }

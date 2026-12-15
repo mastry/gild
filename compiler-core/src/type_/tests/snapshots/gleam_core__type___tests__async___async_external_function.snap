@@ -1,0 +1,22 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\n@external(javascript, \"./ffi.mjs\", \"run\")\npub async fn run() -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "run")
+pub async fn run() -> Int
+
+
+----- ERROR
+error: Async external function
+  ┌─ /src/one/two.gleam:3:1
+  │
+3 │ pub async fn run() -> Int
+  │ ^^^^^^^^^^^^^^^^^^
+
+An external function can't be `async`, because its implementation isn't
+written in this language.
+
+Hint: Remove `async` and give the function a `Promise` or `JsPromise`
+return type.

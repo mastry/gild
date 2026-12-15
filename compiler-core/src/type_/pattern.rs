@@ -389,6 +389,7 @@ impl<'a, 'b> PatternTyper<'a, 'b> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }

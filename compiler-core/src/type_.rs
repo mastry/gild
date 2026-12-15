@@ -345,6 +345,26 @@ impl Type {
         }
     }
 
+    /// Whether this is the prelude's `JsPromise(a)`.
+    pub fn is_js_promise(&self) -> bool {
+        matches!(
+            self.named_type_information(),
+            Some((module, name, _)) if name == JS_PROMISE && is_prelude_module(&module)
+        )
+    }
+
+    /// For the prelude's `Promise(a)`, the type `a`.
+    pub fn promise_value_type(&self) -> Option<Arc<Self>> {
+        match self.named_type_information() {
+            Some((module, name, mut arguments))
+                if name == PROMISE && is_prelude_module(&module) =>
+            {
+                arguments.pop()
+            }
+            Some(_) | None => None,
+        }
+    }
+
     pub fn named_type_name(&self) -> Option<(EcoString, EcoString)> {
         match self {
             Self::Named { module, name, .. } => Some((module.clone(), name.clone())),

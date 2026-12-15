@@ -1,0 +1,26 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\nasync fn one() { 1 }\n\nfn each(f: fn(Int) -> a) -> a { f(1) }\n\npub async fn main() {\n  use x <- each\n  await one() + x\n}\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+fn each(f: fn(Int) -> a) -> a { f(1) }
+
+pub async fn main() {
+  use x <- each
+  await one() + x
+}
+
+
+----- ERROR
+error: Await outside an async function
+  ┌─ /src/one/two.gleam:8:3
+  │
+8 │   await one() + x
+  │   ^^^^^^^^^^^
+
+`await` can't be used here because it is inside a `use` callback. The rest
+of the block after `use` becomes an anonymous function, and that function
+isn't async.

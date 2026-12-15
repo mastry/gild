@@ -684,6 +684,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 self.negate_with(arena, EXCLAMATION_MARK_DOCUMENT, value)
             }
 
+            // TODO(phase 5c): unwrap the PromiseLayer and handle await inside
+            // IIFEs. The build stops with an error before code generation
+            // when a module contains async code, so this isn't reached yet.
+            TypedExpr::Await { value, .. } => self.negate_with(arena, AWAIT_SPACE_DOCUMENT, value),
+
             TypedExpr::NegateInt { value, .. } => {
                 self.negate_with(arena, MINUS_SPACE_DOCUMENT, value)
             }
@@ -1063,6 +1068,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => return self.wrap_expression(arena, expression),
         }
@@ -1597,6 +1603,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => (
                 self.wrap_expression(arena, subject),
@@ -1670,7 +1677,8 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 | BinOp::Concatenate => unreachable!("type checking should make this impossible"),
             },
             TypedExpr::NegateBool { value, .. } => self.wrap_expression(arena, value),
-            TypedExpr::Int { .. }
+            TypedExpr::Await { .. }
+            | TypedExpr::Int { .. }
             | TypedExpr::Float { .. }
             | TypedExpr::String { .. }
             | TypedExpr::Block { .. }
@@ -2115,6 +2123,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => {
                 let fun = self.not_in_tail_position(None, |this| {
@@ -2548,6 +2557,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             | TypedExpr::BitArray { .. }
             | TypedExpr::RecordUpdate { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => None,
         }
@@ -4052,6 +4062,7 @@ impl TypedExpr {
             | TypedExpr::TupleIndex { .. }
             | TypedExpr::BitArray { .. }
             | TypedExpr::NegateBool { .. }
+            | TypedExpr::Await { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::Invalid { .. } => false,
         }
@@ -4107,6 +4118,7 @@ fn expression_requires_semicolon(expression: &TypedExpr) -> bool {
         | TypedExpr::BitArray { .. }
         | TypedExpr::TupleIndex { .. }
         | TypedExpr::NegateBool { .. }
+        | TypedExpr::Await { .. }
         | TypedExpr::RecordAccess { .. }
         | TypedExpr::PositionalAccess { .. }
         | TypedExpr::ModuleSelect { .. } => true,

@@ -30,7 +30,9 @@ use crate::{
         ValueConstructorVariant, Warning,
         environment::*,
         error::{Error, FeatureKind, MissingAnnotation, Named, Problems, convert_unify_error},
-        expression::{ExprTyper, FunctionDefinition, Implementations, Purity},
+        expression::{
+            AwaitContext, ExprTyper, FunctionDefinition, Implementations, Purity, async_return_type,
+        },
         fields::FieldMapBuilder,
         hydrator::Hydrator,
         prelude::*,
@@ -547,10 +549,9 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             is_async,
         } = f;
         let (name_location, name) = name.expect("Function in a definition must be named");
-        // TODO(phase 5b): type check async functions instead of rejecting them.
-        if is_async {
+        if is_async && (external_erlang.is_some() || external_javascript.is_some()) {
             self.problems
-                .error(Error::AsyncNotYetSupported { location });
+                .error(Error::AsyncExternalFunction { location });
         }
         let target = environment.target;
         let body_location = body
@@ -565,6 +566,14 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         let (prereg_arguments_types, prereg_return_type) = preregistered_type
             .fn_types()
             .expect("Preregistered type for fn was not a fn");
+        // The body of an async function has the type inside the `Promise`.
+        let prereg_body_type = if is_async {
+            prereg_return_type
+                .promise_value_type()
+                .expect("Preregistered type for async fn did not return a Promise")
+        } else {
+            prereg_return_type
+        };
 
         // Ensure that folks are not writing inline JavaScript expressions as
         // the implementation for JS externals.
@@ -627,6 +636,9 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             }
 
             let mut expr_typer = ExprTyper::new(environment, definition, problems);
+            if is_async {
+                expr_typer.await_context = AwaitContext::Async;
+            }
             expr_typer.hydrator = self
                 .hydrators
                 .remove(&name)
@@ -636,12 +648,13 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                 Some(name.clone()),
                 typed_arguments.clone(),
                 body,
-                Some(prereg_return_type.clone()),
+                Some(prereg_body_type.clone()),
             )?;
             let arguments_types = arguments.iter().map(|a| a.type_.clone()).collect();
-            let return_type = body
+            let body_type = body
                 .last()
-                .map_or(prereg_return_type.clone(), |last| last.type_());
+                .map_or(prereg_body_type.clone(), |last| last.type_());
+            let return_type = async_return_type(is_async, body_type);
 
             // `dict.do_fold` is a bit special: since it belongs to the stdlib
             // it is considered pure by default.
@@ -713,7 +726,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                 self.problems.error(error);
                 let type_ = preregistered_type.clone();
                 let body = vec![Statement::Expression(TypedExpr::Invalid {
-                    type_: prereg_return_type.clone(),
+                    type_: prereg_body_type.clone(),
                     location: SrcSpan {
                         start: body_location.end,
                         end: body_location.end,
@@ -1604,7 +1617,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             return_type: _,
             implementations,
             purity,
-            is_async: _,
+            is_async,
         } = f;
         let (name_location, name) = name.as_ref().expect("A module's function must be named");
 
@@ -1681,7 +1694,9 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                 }
             };
 
-        let type_ = fn_(arguments_types, return_type);
+        // An async function's annotation is its body's type; callers get a
+        // `Promise` of it.
+        let type_ = fn_(arguments_types, async_return_type(*is_async, return_type));
         let _ = self.hydrators.insert(name.clone(), hydrator);
 
         let variant = ValueConstructorVariant::ModuleFn {

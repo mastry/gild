@@ -358,6 +358,15 @@ pub trait Visit<'ast> {
         visit_typed_expr_negate_bool(self, location, value);
     }
 
+    fn visit_typed_expr_await(
+        &mut self,
+        location: &'ast SrcSpan,
+        type_: &'ast Arc<Type>,
+        value: &'ast TypedExpr,
+    ) {
+        visit_typed_expr_await(self, location, type_, value);
+    }
+
     fn visit_typed_expr_negate_int(&mut self, location: &'ast SrcSpan, value: &'ast TypedExpr) {
         visit_typed_expr_negate_int(self, location, value);
     }
@@ -1339,6 +1348,7 @@ where
             body,
             return_annotation,
             purity: _,
+            is_async: _,
         } => v.visit_typed_expr_fn(location, type_, kind, arguments, body, return_annotation),
         TypedExpr::List {
             location,
@@ -1446,6 +1456,13 @@ where
             constructor,
             arguments,
         ),
+        TypedExpr::Await {
+            location,
+            type_,
+            value,
+        } => {
+            v.visit_typed_expr_await(location, type_, value);
+        }
         TypedExpr::NegateBool { location, value } => {
             v.visit_typed_expr_negate_bool(location, value);
         }
@@ -1773,6 +1790,17 @@ pub fn visit_typed_expr_record_update<'a, V>(
 
 pub fn visit_typed_expr_negate_bool<'a, V>(v: &mut V, _location: &'a SrcSpan, value: &'a TypedExpr)
 where
+    V: Visit<'a> + ?Sized,
+{
+    v.visit_typed_expr(value);
+}
+
+pub fn visit_typed_expr_await<'a, V>(
+    v: &mut V,
+    _location: &'a SrcSpan,
+    _type_: &'a Arc<Type>,
+    value: &'a TypedExpr,
+) where
     V: Visit<'a> + ?Sized,
 {
     v.visit_typed_expr(value);
