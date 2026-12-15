@@ -2083,6 +2083,7 @@ fn rename_external_function() {
 pub fn main() { wibble() }
 
 @external(erlang, "a", "a")
+@external(javascript, "./a.mjs", "a")
 fn wibble() -> Nil
 "#,
         "new_name",
@@ -4202,6 +4203,7 @@ fn rename_function_argument_label_of_external_function() {
     assert_rename!(
         "
 @external(erlang, \"wibble\", \"replace\")
+@external(javascript, \"./wibble.mjs\", \"replace\")
 pub fn replace(in string: String, each pattern: String) -> String
 
 pub fn main() {

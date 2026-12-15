@@ -36,6 +36,7 @@ fn assert_escript_compile(case: &str) -> Utf8PathBuf {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn escript_success() {
     let escript = assert_escript_compile("hello_joe");
     let status = process::Command::new("escript")
@@ -56,6 +57,7 @@ fn escript_success() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn escript_success_with_dependency() {
     let escript = assert_escript_compile("with_dependency");
     let status = process::Command::new("escript")
@@ -66,6 +68,7 @@ fn escript_success_with_dependency() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn escript_without_main_function() {
     let error = escript_compile("without_main_function")
         .expect_err("escripts require a main function")
@@ -74,6 +77,7 @@ fn escript_without_main_function() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn escript_with_wrong_arity_main_function() {
     let error = escript_compile("with_wrong_arity_main_function")
         .expect_err("escripts require a main function")
@@ -134,6 +138,7 @@ fn package_interface() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn compile_package_no_beam() {
     let temporary_directory = tempfile::TempDir::new().unwrap();
     let output_directory =
@@ -175,6 +180,7 @@ fn compile_package_no_beam() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn compile_package_beam() {
     let temporary_directory = tempfile::TempDir::new().unwrap();
     let output_directory =
@@ -216,6 +222,7 @@ fn compile_package_beam() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn compile_package_beam_no_dev() {
     let temporary_directory = tempfile::TempDir::new().unwrap();
     let output_directory =

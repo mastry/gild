@@ -47,7 +47,7 @@ pub(crate) fn main_with_warnings(
     } else {
         &cli::Reporter
     };
-    let target = options.target.unwrap_or(root_config.target);
+    let target = options.target.unwrap_or(root_config.target).ensure_supported()?;
     let io = fs::ProjectIO::new();
     // Initialise the BEAM compiler instance eagerly, so we don't have to wait
     // for it to boot when we come to use it for the first time.

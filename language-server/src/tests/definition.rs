@@ -791,6 +791,7 @@ fn main() -> MyType {
 fn goto_definition_of_external_function_in_same_module() {
     let code = "
 @external(erlang, \"wibble\", \"wobble\")
+@external(javascript, \"./wibble.mjs\", \"wobble\")
 fn external_function() -> Nil
 
 fn main() {

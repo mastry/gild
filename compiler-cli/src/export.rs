@@ -24,7 +24,7 @@ static ENTRYPOINT_TEMPLATE_POSIX_SHELL: &str =
 /// Generate a single file of precompiled Erlang, suitable for CLIs.
 ///
 pub fn escript(paths: &ProjectPaths) -> Result<()> {
-    let target = Target::Erlang;
+    let target = Target::Erlang.ensure_supported()?;
     let mode = Mode::Prod;
     let build = paths.build_directory_for_target(mode, target);
 
@@ -126,7 +126,7 @@ Your escript has been generated to {escript_path}.
 /// - include
 /// - priv
 pub(crate) fn erlang_shipment(paths: &ProjectPaths) -> Result<()> {
-    let target = Target::Erlang;
+    let target = Target::Erlang.ensure_supported()?;
     let mode = Mode::Prod;
     let build = paths.build_directory_for_target(mode, target);
     let out = paths.erlang_shipment_directory();

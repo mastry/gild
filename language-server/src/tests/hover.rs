@@ -333,6 +333,7 @@ fn main() {
 
     let hex_module = r#"
 @external(erlang, "my_mod_ffi", "renamed_fn")
+@external(javascript, "./my_mod_ffi.mjs", "renamed_fn")
 pub fn my_fn() -> Nil
 "#;
 

@@ -97,7 +97,6 @@ macro_rules! assert_output {
     ($project_name: expr) => {
         let snapshot_name = snapshot_name(None, None, $project_name);
         insta::allow_duplicates! {
-            assert_output!(&snapshot_name, Some(Target::Erlang), None, $project_name);
             assert_output!(&snapshot_name, Some(Target::JavaScript), Some(Runtime::Bun), $project_name);
             assert_output!(&snapshot_name, Some(Target::JavaScript), Some(Runtime::Deno), $project_name);
             assert_output!(&snapshot_name, Some(Target::JavaScript), Some(Runtime::NodeJs), $project_name);
@@ -112,9 +111,9 @@ macro_rules! assert_output {
                 assert_output!(&snapshot_name, Some($target), Some(Runtime::Deno), $project_name);
                 assert_output!(&snapshot_name, Some($target), Some(Runtime::NodeJs), $project_name);
             },
-            Target::Erlang => {
-                assert_output!(&snapshot_name, Some($target), None, $project_name);
-            }
+            // The Erlang target is disabled. Erlang-only tests are marked
+            // `#[ignore]`; mixed tests only check the JavaScript output.
+            Target::Erlang => {}
         }
     };
 
@@ -221,6 +220,7 @@ fn echo_tuple() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn echo_non_record_atom_tag() {
     assert_output!(Target::Erlang, "echo_non_record_atom_tag");
 }
@@ -246,16 +246,19 @@ fn function_capture_side_effect() {
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn linked_process_exit() {
     assert_output!(Target::Erlang, "linked_process_exit");
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn stack_trace() {
     assert_output!(Target::Erlang, "panic_stack_trace");
 }
 
 #[test]
+#[ignore = "Erlang target is disabled; remove with the Erlang code in phase 7"]
 fn assert() {
     assert_output!(Target::Erlang, "assert");
 }

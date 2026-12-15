@@ -51,7 +51,7 @@ pub fn command(options: CompilePackage) -> Result<()> {
             })
         }
     };
-    let target = match options.target {
+    let target = match options.target.ensure_supported()? {
         Target::Erlang => TargetCodegenConfiguration::Erlang {
             app_file,
             output: if options.skip_beam_compilation {

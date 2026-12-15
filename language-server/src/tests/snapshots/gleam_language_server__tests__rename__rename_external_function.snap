@@ -1,6 +1,6 @@
 ---
 source: language-server/src/tests/rename.rs
-expression: "\npub fn main() { wibble() }\n\n@external(erlang, \"a\", \"a\")\nfn wibble() -> Nil\n"
+expression: "\npub fn main() { wibble() }\n\n@external(erlang, \"a\", \"a\")\n@external(javascript, \"./a.mjs\", \"a\")\nfn wibble() -> Nil\n"
 ---
 ----- BEFORE RENAME
 -- app.gleam
@@ -8,6 +8,7 @@ expression: "\npub fn main() { wibble() }\n\n@external(erlang, \"a\", \"a\")\nfn
 pub fn main() { wibble() }
 
 @external(erlang, "a", "a")
+@external(javascript, "./a.mjs", "a")
 fn wibble() -> Nil
    ↑▔▔▔▔▔         
 
@@ -18,4 +19,5 @@ fn wibble() -> Nil
 pub fn main() { new_name() }
 
 @external(erlang, "a", "a")
+@external(javascript, "./a.mjs", "a")
 fn new_name() -> Nil

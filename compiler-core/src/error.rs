@@ -321,6 +321,10 @@ pub enum Error {
         invalid_runtime: Runtime,
     },
 
+    UnsupportedTarget {
+        target: Target,
+    },
+
     FailedToDownloadPackageVersionFromHex {
         name: String,
         version: String,
@@ -2737,6 +2741,17 @@ satisfying {required_version} but you are using v{gleam_version}.",
                 }]
             }
 
+            Error::UnsupportedTarget { target } => vec![Diagnostic {
+                title: "Unsupported target".into(),
+                text: format!(
+                    "The {target} target is not supported. JavaScript is the only supported target.",
+                    target = target.as_presentable_str(),
+                ),
+                hint: Some("If gleam.toml sets `target = \"erlang\"`, remove it.".into()),
+                location: None,
+                level: Level::Error,
+            }],
+
             Error::JavaScriptPreludeRequired => vec![Diagnostic {
                 title: "JavaScript prelude required".into(),
                 text: "The --javascript-prelude flag must be given when compiling to JavaScript."
@@ -2997,6 +3012,7 @@ not be found in the Hex package repository."
                 target,
                 invalid_runtime,
             } => eco_format!("Invalid runtime for target {target:?}: {invalid_runtime:?}"),
+            Error::UnsupportedTarget { target } => eco_format!("Unsupported target: {target:?}"),
             Error::FailedToDownloadPackageVersionFromHex {
                 name,
                 version,

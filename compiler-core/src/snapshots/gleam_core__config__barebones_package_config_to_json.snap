@@ -46,6 +46,6 @@ version = "1.0.0"
       "location": null
     }
   },
-  "target": "erlang",
+  "target": "javascript",
   "internal_modules": null
 }

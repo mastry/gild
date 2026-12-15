@@ -10,6 +10,7 @@ use gleam_core::{
 use std::process::Command;
 
 pub fn command(paths: &ProjectPaths) -> Result<(), Error> {
+    let _ = Target::Erlang.ensure_supported()?;
     // Build project
     let _ = crate::build::main(
         paths,

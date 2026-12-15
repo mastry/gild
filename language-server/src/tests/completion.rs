@@ -1104,6 +1104,7 @@ fn main(a, b, z) {
 fn internal_values_from_root_package_are_in_the_completions() {
     let dep = r#"
 @external(erlang, "rand", "uniform")
+@external(javascript, "./rand.mjs", "uniform")
 @internal pub fn random_float() -> Float
 @internal pub fn main() { 0 }
 @internal pub type Wibble { Wobble }

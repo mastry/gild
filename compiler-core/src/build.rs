@@ -98,6 +98,16 @@ impl Target {
     pub fn is_erlang(&self) -> bool {
         matches!(self, Self::Erlang)
     }
+
+    /// Returns the target if this compiler can build for it.
+    /// JavaScript is the only supported target. The Erlang code paths are
+    /// kept for now but are unreachable from the CLI and language server.
+    pub fn ensure_supported(self) -> Result<Self, crate::Error> {
+        match self {
+            Self::JavaScript => Ok(self),
+            Self::Erlang => Err(crate::Error::UnsupportedTarget { target: self }),
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]

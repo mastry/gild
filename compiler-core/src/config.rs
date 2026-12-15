@@ -31,8 +31,8 @@ fn default_version() -> Version {
     Version::parse("0.1.0").expect("default version")
 }
 
-fn erlang_target() -> Target {
-    Target::Erlang
+fn default_target() -> Target {
+    Target::JavaScript
 }
 
 fn default_javascript_runtime() -> Runtime {
@@ -202,7 +202,7 @@ pub struct PackageConfig {
     pub erlang: ErlangConfig,
     #[serde(default)]
     pub javascript: JavaScriptConfig,
-    #[serde(default = "erlang_target")]
+    #[serde(default = "default_target")]
     pub target: Target,
     #[serde(default)]
     pub internal_modules: Option<Vec<Glob>>,
@@ -756,7 +756,7 @@ impl Default for PackageConfig {
             licences: vec![],
             links: vec![],
             internal_modules: None,
-            target: Target::Erlang,
+            target: Target::JavaScript,
         }
     }
 }

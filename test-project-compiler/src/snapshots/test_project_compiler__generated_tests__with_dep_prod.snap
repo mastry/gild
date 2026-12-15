@@ -2,21 +2,12 @@
 source: test-project-compiler/src/generated_tests.rs
 expression: "./cases/with_dep"
 ---
-//// with_dep/build/prod/erlang/example/_gleam_artefacts/example@@main.erl
-<erlang entrypoint>
-
-//// with_dep/build/prod/erlang/example/ebin/example.app
-{application, example, [
-    {vsn, "1.0.0"},
-    {applications, [package_a]},
-    {description, ""},
-    {modules, []},
-    {registered, []}
-]}.
+//// with_dep/build/prod/javascript/example/gleam.mjs
+export * from "../prelude.mjs";
 
 
-//// with_dep/build/prod/erlang/example/ebin/example@@main.beam
-<0 byte binary>
-
-//// with_dep/build/prod/erlang/fingerprint
+//// with_dep/build/prod/javascript/fingerprint
 <gleam compiler version string> 0
+
+//// with_dep/build/prod/javascript/prelude.mjs
+<javascript prelude>
