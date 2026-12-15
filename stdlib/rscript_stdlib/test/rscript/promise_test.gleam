@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The rscript contributors
 
-import gleam/dynamic
 import gleam/dynamic/decode
+import rscript/js_error
 import rscript/promise
 
 // Test helpers. `await` doesn't exist yet, so these read a promise's value
@@ -28,7 +28,7 @@ pub fn from_js_fulfilled_test() {
 pub fn from_js_rejected_test() {
   use result <- then(promise.from_js(js_reject("boom")))
   let assert Error(reason) = result
-  assert decode.run(reason, decode.string) == Ok("boom")
+  assert js_error.message(reason) == "boom"
 }
 
 pub fn from_js_never_rejects_test() {
@@ -36,7 +36,8 @@ pub fn from_js_never_rejects_test() {
   assert !rejects
 }
 
-pub fn from_js_keeps_dynamic_reason_test() {
+pub fn from_js_keeps_the_rejection_reason_test() {
   use result <- then(promise.from_js(js_reject("boom")))
-  assert result == Error(dynamic.string("boom"))
+  let assert Error(reason) = result
+  assert decode.run(js_error.to_dynamic(reason), decode.string) == Ok("boom")
 }

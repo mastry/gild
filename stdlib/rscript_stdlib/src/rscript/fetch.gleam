@@ -21,22 +21,25 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response, Response}
 import gleam/result
 import gleam/uri
+import rscript/js_error.{type JsError}
 import rscript/promise
 
 /// The body of a response that hasn't been read yet. Read it with `text`,
 /// `bits` or `json`. A body can only be read once.
 pub type Body
 
+/// Why a request failed. Each variant carries what JavaScript threw; read it
+/// with `rscript/js_error`, for example `js_error.message(reason)`.
 pub type FetchError {
   /// The request couldn't be sent or no response came back: the network
   /// failed, the server refused the connection, or the request was invalid
   /// (for example a `GET` with a body).
-  NetworkError(reason: Dynamic)
+  NetworkError(reason: JsError)
   /// The body couldn't be read, for example because it was already read or
   /// the connection closed part way through.
-  BodyError(reason: Dynamic)
+  BodyError(reason: JsError)
   /// The body isn't valid JSON.
-  InvalidJson(reason: Dynamic)
+  InvalidJson(reason: JsError)
 }
 
 /// Send a request with a text body. An empty body is not sent, so `GET` and
@@ -138,4 +141,4 @@ fn read_text(response: Body) -> JsPromise(String)
 fn read_bytes(response: Body) -> JsPromise(BitArray)
 
 @external(javascript, "./fetch_ffi.mjs", "parse_json")
-fn parse_json(text: String) -> Result(Dynamic, Dynamic)
+fn parse_json(text: String) -> Result(Dynamic, JsError)

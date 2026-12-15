@@ -12,13 +12,15 @@ A Hex version requirement on a bundled package must accept the bundled version.
 | Package            | Upstream                                 | Version | Commit    |
 | ------------------ | ---------------------------------------- | ------- | --------- |
 | `gleam_javascript` | https://github.com/gleam-lang/javascript | 1.0.1   | `b51b436` |
-| `rscript_stdlib`   | (this repository)                        | 0.1.0   |           |
+| `rscript_stdlib`   | (this repository)                        | 0.2.0   |           |
 
 Only packages the compiler needs changed are bundled. `gleam_stdlib` and
 `gleam_http` come from Hex.
 
-`rscript_stdlib` has `rscript/promise` (`from_js`, for promises from JavaScript)
-and `rscript/fetch` (HTTP requests with `fetch`, using `gleam_http`'s types).
+`rscript_stdlib` has `rscript/promise` (`from_js`, for promises from JavaScript),
+`rscript/js_error` (the `JsError` type for values JavaScript throws or rejects
+with, and `try` for catching throws) and `rscript/fetch` (HTTP requests with
+`fetch`, using `gleam_http`'s types).
 
 `gleam_javascript` is Apache-2.0 licensed. It has no licence file upstream, so
 a copy of the Apache-2.0 text was added. Changes from upstream:

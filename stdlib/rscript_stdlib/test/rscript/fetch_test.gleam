@@ -8,6 +8,7 @@ import gleam/http/response
 import gleam/int
 import gleam/list
 import rscript/fetch
+import rscript/js_error
 
 @external(javascript, "./fetch_test_ffi.mjs", "start_server")
 fn start_server() -> Promise(Int)
@@ -80,7 +81,8 @@ pub async fn read_json_test() -> Nil {
 pub async fn invalid_json_test() -> Nil {
   let request = await request("/bad-json")
   let assert Ok(response) = await fetch.send(request)
-  let assert Error(fetch.InvalidJson(_)) = await fetch.json(response)
+  let assert Error(fetch.InvalidJson(reason)) = await fetch.json(response)
+  assert js_error.name(reason) == "SyntaxError"
   Nil
 }
 
