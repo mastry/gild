@@ -241,8 +241,6 @@ jobs:
           ls build/dev/docs/lib_project/css/index.css
           ls build/dev/docs/lib_project/js/highlight.min.js
           ls build/dev/docs/lib_project/js/highlightjs-gleam.js
-          ls build/dev/docs/lib_project/js/highlightjs-erlang.min.js
-          ls build/dev/docs/lib_project/js/highlightjs-elixir.min.js
           ls build/dev/docs/lib_project/js/highlightjs-javascript.min.js
           ls build/dev/docs/lib_project/js/highlightjs-typescript.min.js
           ls build/dev/docs/lib_project/js/lunr.min.js
