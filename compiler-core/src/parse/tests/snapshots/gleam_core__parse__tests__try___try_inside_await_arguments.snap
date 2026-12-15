@@ -1,0 +1,125 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: "async fn main() { await f(g()?) }"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 0,
+                            end: 15,
+                        },
+                        body_start: Some(
+                            16,
+                        ),
+                        end_position: 33,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 9,
+                                    end: 13,
+                                },
+                                "main",
+                            ),
+                        ),
+                        arguments: [],
+                        body: [
+                            Expression(
+                                Await {
+                                    location: SrcSpan {
+                                        start: 18,
+                                        end: 31,
+                                    },
+                                    value: Call {
+                                        location: SrcSpan {
+                                            start: 24,
+                                            end: 31,
+                                        },
+                                        fun: Var {
+                                            location: SrcSpan {
+                                                start: 24,
+                                                end: 25,
+                                            },
+                                            name: "f",
+                                        },
+                                        arguments: [
+                                            CallArg {
+                                                label: None,
+                                                location: SrcSpan {
+                                                    start: 26,
+                                                    end: 30,
+                                                },
+                                                value: Try {
+                                                    location: SrcSpan {
+                                                        start: 26,
+                                                        end: 30,
+                                                    },
+                                                    value: Call {
+                                                        location: SrcSpan {
+                                                            start: 26,
+                                                            end: 29,
+                                                        },
+                                                        fun: Var {
+                                                            location: SrcSpan {
+                                                                start: 26,
+                                                                end: 27,
+                                                            },
+                                                            name: "g",
+                                                        },
+                                                        arguments: [],
+                                                        open_parenthesis: 27,
+                                                    },
+                                                },
+                                                implicit: None,
+                                            },
+                                        ],
+                                        open_parenthesis: 25,
+                                    },
+                                },
+                            ),
+                        ],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: None,
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_erlang: true,
+                            can_run_on_javascript: true,
+                            uses_erlang_externals: false,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: true,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [],
+        trailing_commas: [],
+    },
+}

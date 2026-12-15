@@ -22,6 +22,7 @@ mod imports;
 mod lists;
 mod pipeline;
 mod record_update;
+mod try_;
 mod tuple;
 mod use_;
 

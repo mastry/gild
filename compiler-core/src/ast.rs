@@ -2040,6 +2040,7 @@ impl CallArg<UntypedExpr> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => false,
         }
     }

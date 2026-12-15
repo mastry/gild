@@ -295,6 +295,8 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
 
             UntypedExpr::Await { location, value } => self.fold_await(location, value),
 
+            UntypedExpr::Try { location, value } => self.fold_try(location, value),
+
             UntypedExpr::List {
                 location,
                 elements,
@@ -444,6 +446,11 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
             UntypedExpr::Await { location, value } => {
                 let value = Box::new(self.fold_expr(*value));
                 UntypedExpr::Await { location, value }
+            }
+
+            UntypedExpr::Try { location, value } => {
+                let value = Box::new(self.fold_expr(*value));
+                UntypedExpr::Try { location, value }
             }
 
             UntypedExpr::List {
@@ -796,6 +803,10 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
 
     fn fold_await(&mut self, location: SrcSpan, value: Box<UntypedExpr>) -> UntypedExpr {
         UntypedExpr::Await { location, value }
+    }
+
+    fn fold_try(&mut self, location: SrcSpan, value: Box<UntypedExpr>) -> UntypedExpr {
+        UntypedExpr::Try { location, value }
     }
 
     fn fold_list(

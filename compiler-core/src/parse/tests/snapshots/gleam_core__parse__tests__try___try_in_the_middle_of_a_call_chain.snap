@@ -1,0 +1,56 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: get(a)?.name
+---
+[
+    Expression(
+        FieldAccess {
+            location: SrcSpan {
+                start: 0,
+                end: 12,
+            },
+            label_location: SrcSpan {
+                start: 8,
+                end: 12,
+            },
+            label: "name",
+            container: Try {
+                location: SrcSpan {
+                    start: 0,
+                    end: 7,
+                },
+                value: Call {
+                    location: SrcSpan {
+                        start: 0,
+                        end: 6,
+                    },
+                    fun: Var {
+                        location: SrcSpan {
+                            start: 0,
+                            end: 3,
+                        },
+                        name: "get",
+                    },
+                    arguments: [
+                        CallArg {
+                            label: None,
+                            location: SrcSpan {
+                                start: 4,
+                                end: 5,
+                            },
+                            value: Var {
+                                location: SrcSpan {
+                                    start: 4,
+                                    end: 5,
+                                },
+                                name: "a",
+                            },
+                            implicit: None,
+                        },
+                    ],
+                    open_parenthesis: 3,
+                },
+            },
+        },
+    ),
+]

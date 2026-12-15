@@ -1,0 +1,51 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: "!check(b)?"
+---
+[
+    Expression(
+        NegateBool {
+            location: SrcSpan {
+                start: 0,
+                end: 10,
+            },
+            value: Try {
+                location: SrcSpan {
+                    start: 1,
+                    end: 10,
+                },
+                value: Call {
+                    location: SrcSpan {
+                        start: 1,
+                        end: 9,
+                    },
+                    fun: Var {
+                        location: SrcSpan {
+                            start: 1,
+                            end: 6,
+                        },
+                        name: "check",
+                    },
+                    arguments: [
+                        CallArg {
+                            label: None,
+                            location: SrcSpan {
+                                start: 7,
+                                end: 8,
+                            },
+                            value: Var {
+                                location: SrcSpan {
+                                    start: 7,
+                                    end: 8,
+                                },
+                                name: "b",
+                            },
+                            implicit: None,
+                        },
+                    ],
+                    open_parenthesis: 6,
+                },
+            },
+        },
+    ),
+]

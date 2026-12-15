@@ -263,6 +263,9 @@ impl<'a> CallGraphBuilder<'a> {
             | UntypedExpr::Await {
                 value: expression, ..
             }
+            | UntypedExpr::Try {
+                value: expression, ..
+            }
             | UntypedExpr::TupleIndex {
                 tuple: expression, ..
             }

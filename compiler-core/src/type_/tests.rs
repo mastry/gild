@@ -39,6 +39,7 @@ mod pipes;
 mod pretty;
 mod promises;
 mod target_implementations;
+mod try_;
 mod type_alias;
 mod use_;
 mod version_inference;

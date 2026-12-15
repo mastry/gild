@@ -220,6 +220,7 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::NegateBool { .. }
                 | UntypedExpr::Await { .. }
+                | UntypedExpr::Try { .. }
                 | UntypedExpr::NegateInt { .. } => (
                     PipelineAssignmentKind::FunctionCall,
                     self.infer_apply_pipe(call),
@@ -433,6 +434,7 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.expr_typer.infer(function),
         }
     }

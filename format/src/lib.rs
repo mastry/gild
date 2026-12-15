@@ -1346,6 +1346,8 @@ impl<'a, 'doc> Formatter<'a> {
 
             UntypedExpr::Await { value, .. } => self.await_(arena, value),
 
+            UntypedExpr::Try { value, .. } => self.expr(arena, value).append(arena, "?"),
+
             UntypedExpr::List {
                 elements,
                 tail,
@@ -1623,6 +1625,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, function),
         };
 
@@ -2007,6 +2010,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, side),
         };
         match side.bin_op_name() {
@@ -2624,6 +2628,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => BREAKABLE_SPACE_DOCUMENT
                 .append(arena, self.expr(arena, expression).group(arena))
                 .nest(arena, INDENT),
@@ -2661,6 +2666,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.case_clause_value(arena, expression),
         }
     }
@@ -3074,6 +3080,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, expression).group(arena),
         }
     }
@@ -3440,6 +3447,11 @@ impl<'a, 'doc> Formatter<'a> {
             UntypedExpr::BinOp { .. } | UntypedExpr::Pipeline { .. } => {
                 docvec![arena, AWAIT_SPACE_DOCUMENT, wrap_block(arena, doc)]
             }
+            // `await` applies to the call chain before the first `?`, so
+            // `await { f()? }` would change meaning without its braces.
+            _ if call_chain_contains_try(expression) => {
+                docvec![arena, AWAIT_SPACE_DOCUMENT, wrap_block(arena, doc)]
+            }
             _ => docvec![arena, AWAIT_SPACE_DOCUMENT, doc],
         }
     }
@@ -3475,6 +3487,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => {
                 docvec![
                     arena,
@@ -3518,7 +3531,8 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
-            | UntypedExpr::Await { .. } => {
+            | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. } => {
                 docvec![arena, SUB_INT_DOCUMENT, self.expr(arena, expression)]
             }
         }
@@ -3686,6 +3700,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. }
             | UntypedExpr::Block { .. } => self.expr(arena, expression),
         }
@@ -4290,6 +4305,7 @@ fn is_breakable_argument(expression: &UntypedExpr, arity: usize) -> bool {
         | UntypedExpr::RecordUpdate { .. }
         | UntypedExpr::NegateBool { .. }
         | UntypedExpr::Await { .. }
+        | UntypedExpr::Try { .. }
         | UntypedExpr::NegateInt { .. } => false,
     }
 }
@@ -4644,5 +4660,19 @@ fn pub_<'a, 'doc>(publicity: Publicity) -> Document<'a, 'doc> {
     match publicity {
         Publicity::Public | Publicity::Internal { .. } => PUB_SPACE_DOCUMENT,
         Publicity::Private => EMPTY_DOCUMENT,
+    }
+}
+
+/// Whether `?` appears along the call chain of an expression: in a called
+/// function, a field access container, or a tuple index target.
+fn call_chain_contains_try(expression: &UntypedExpr) -> bool {
+    match expression {
+        UntypedExpr::Try { .. } => true,
+        UntypedExpr::Call { fun: inner, .. }
+        | UntypedExpr::FieldAccess {
+            container: inner, ..
+        }
+        | UntypedExpr::TupleIndex { tuple: inner, .. } => call_chain_contains_try(inner),
+        _ => false,
     }
 }

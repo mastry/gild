@@ -1,0 +1,45 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: f(x)?
+---
+[
+    Expression(
+        Try {
+            location: SrcSpan {
+                start: 0,
+                end: 5,
+            },
+            value: Call {
+                location: SrcSpan {
+                    start: 0,
+                    end: 4,
+                },
+                fun: Var {
+                    location: SrcSpan {
+                        start: 0,
+                        end: 1,
+                    },
+                    name: "f",
+                },
+                arguments: [
+                    CallArg {
+                        label: None,
+                        location: SrcSpan {
+                            start: 2,
+                            end: 3,
+                        },
+                        value: Var {
+                            location: SrcSpan {
+                                start: 2,
+                                end: 3,
+                            },
+                            name: "x",
+                        },
+                        implicit: None,
+                    },
+                ],
+                open_parenthesis: 1,
+            },
+        },
+    ),
+]

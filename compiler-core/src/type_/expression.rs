@@ -486,6 +486,9 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
             UntypedExpr::Await { location, value } => Ok(self.infer_await(location, *value)),
 
+            // TODO(phase 6b): type check `?`.
+            UntypedExpr::Try { location, .. } => Err(Error::TryNotYetSupported { location }),
+
             UntypedExpr::Fn {
                 location,
                 kind: kind @ FunctionLiteralKind::Capture { .. },
@@ -1236,6 +1239,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 | UntypedExpr::NegateInt { .. }
                 | UntypedExpr::NegateBool { .. }
                 | UntypedExpr::Await { .. }
+                | UntypedExpr::Try { .. }
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::Tuple { .. }
                 | UntypedExpr::Fn { .. } => self.infer_fn(
@@ -1971,6 +1975,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                         | UntypedExpr::RecordUpdate { .. }
                         | UntypedExpr::NegateBool { .. }
                         | UntypedExpr::Await { .. }
+                        | UntypedExpr::Try { .. }
                         | UntypedExpr::NegateInt { .. } => (),
                     }
                 }
@@ -3927,6 +3932,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
             | UntypedExpr::Await { .. }
+            | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.infer(fun),
         };
 

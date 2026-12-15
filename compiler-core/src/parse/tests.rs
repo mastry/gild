@@ -54,6 +54,7 @@ macro_rules! assert_parse {
 }
 
 mod async_;
+mod try_;
 
 pub fn expect_module_error(src: &str) -> String {
     let result =

@@ -1,0 +1,39 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: x |> parse? |> h
+---
+[
+    Expression(
+        Pipeline {
+            expressions: [
+                Var {
+                    location: SrcSpan {
+                        start: 0,
+                        end: 1,
+                    },
+                    name: "x",
+                },
+                Try {
+                    location: SrcSpan {
+                        start: 5,
+                        end: 11,
+                    },
+                    value: Var {
+                        location: SrcSpan {
+                            start: 5,
+                            end: 10,
+                        },
+                        name: "parse",
+                    },
+                },
+                Var {
+                    location: SrcSpan {
+                        start: 15,
+                        end: 16,
+                    },
+                    name: "h",
+                },
+            ],
+        },
+    ),
+]

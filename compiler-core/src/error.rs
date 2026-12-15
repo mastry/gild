@@ -5592,6 +5592,24 @@ function isn't async."
         }
         }
 
+        TypeError::TryNotYetSupported { location } => Diagnostic {
+            title: "`?` not supported yet".to_string(),
+            text: wrap(
+                "`?` can be parsed and formatted, but type checking it is not implemented yet.",
+            ),
+            hint: None,
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![],
+            }),
+        },
+
         TypeError::AsyncExternalFunction { location } => Diagnostic {
             title: "Async external function".to_string(),
             text: wrap("An external function can't be `async`, because its implementation isn't written in this language."),

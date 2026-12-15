@@ -64,8 +64,9 @@ pub enum Token {
     // Other Punctuation
     Colon,
     Comma,
-    Hash, // '#'
-    Bang, // '!'
+    Hash,     // '#'
+    Bang,     // '!'
+    Question, // '?'
     Equal,
     EqualEqual, // '=='
     NotEqual,   // '!='
@@ -151,6 +152,7 @@ impl Token {
             | Self::Comma
             | Self::Hash
             | Self::Bang
+            | Self::Question
             | Self::Equal
             | Self::Vbar
             | Self::LtLt
@@ -250,6 +252,7 @@ impl Token {
             | Token::Comma
             | Token::Hash
             | Token::Bang
+            | Token::Question
             | Token::Equal
             | Token::EqualEqual
             | Token::NotEqual
@@ -293,6 +296,7 @@ impl fmt::Display for Token {
             Token::At => "@",
             Token::Auto => "auto",
             Token::Bang => "!",
+            Token::Question => "?",
             Token::Case => "case",
             Token::Colon => ":",
             Token::Comma => ",",

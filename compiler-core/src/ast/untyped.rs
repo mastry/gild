@@ -57,6 +57,13 @@ pub enum UntypedExpr {
         value: Box<Self>,
     },
 
+    /// `value?`: the `Ok` value of a `Result`, returning the `Error` from the
+    /// enclosing function.
+    Try {
+        location: SrcSpan,
+        value: Box<Self>,
+    },
+
     List {
         location: SrcSpan,
         elements: Vec<Self>,
@@ -191,6 +198,7 @@ impl UntypedExpr {
             | Self::NegateInt { location, .. }
             | Self::NegateBool { location, .. }
             | Self::Await { location, .. }
+            | Self::Try { location, .. }
             | Self::TupleIndex { location, .. }
             | Self::FieldAccess { location, .. }
             | Self::RecordUpdate { location, .. } => *location,
@@ -220,6 +228,7 @@ impl UntypedExpr {
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
             | Self::Await { .. }
+            | Self::Try { .. }
             | Self::NegateInt { .. } => self.location().start,
         }
     }
@@ -247,6 +256,7 @@ impl UntypedExpr {
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
             | Self::Await { .. }
+            | Self::Try { .. }
             | Self::NegateInt { .. } => u8::MAX,
         }
     }
@@ -269,6 +279,7 @@ impl UntypedExpr {
             UntypedExpr::NegateBool { value, .. }
             | UntypedExpr::NegateInt { value, .. }
             | UntypedExpr::Await { value, .. }
+            | UntypedExpr::Try { value, .. }
             | UntypedExpr::FieldAccess {
                 container: value, ..
             } => value.can_have_multiple_per_line(),

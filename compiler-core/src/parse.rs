@@ -238,6 +238,8 @@ pub struct Parser<T: Iterator<Item = LexResult>> {
     /// at the start of an expression is a keyword; everywhere else it is an
     /// ordinary name, so existing code such as `promise.await` still parses.
     in_async_function: bool,
+    /// Set while parsing the operand of `await`. See `parse_expression_unit`.
+    await_operand: bool,
 }
 impl<T> Parser<T>
 where
@@ -254,6 +256,7 @@ where
             doc_comments: VecDeque::new(),
             detached_doc_comments: Vec::new(),
             in_async_function: false,
+            await_operand: false,
         };
         parser.advance();
         parser.advance();
@@ -557,6 +560,11 @@ where
         &mut self,
         context: ExpressionUnitContext,
     ) -> Result<Option<UntypedExpr>, ParseError> {
+        // The operand of `await` stops before the first `?`, so the rest of
+        // the chain applies to the awaited value: `await f()?` is
+        // `(await f())?`. Nested expressions, such as call arguments, aren't
+        // affected.
+        let stop_at_try = std::mem::take(&mut self.await_operand);
         let mut expr = match self.token0.take() {
             Some((start, Token::String { value }, end)) => {
                 self.advance();
@@ -599,6 +607,7 @@ where
                 if name == "await" && self.in_async_function =>
             {
                 self.advance();
+                self.await_operand = true;
                 match self.parse_expression_unit(ExpressionUnitContext::Other)? {
                     Some(value) => UntypedExpr::Await {
                         location: SrcSpan {
@@ -1070,6 +1079,13 @@ where
                                 expr = make_call(expr, arguments, start, end, left_paren)?;
                             }
                         }
+                    } else if !stop_at_try && let Some((_, end)) = self.maybe_one(&Token::Question)
+                    {
+                        let start = expr.location().start;
+                        expr = UntypedExpr::Try {
+                            location: SrcSpan { start, end },
+                            value: Box::new(expr),
+                        };
                     } else {
                         // done
                         break;
@@ -4424,6 +4440,7 @@ functions are declared separately from types.";
                 | Token::Comma
                 | Token::Hash
                 | Token::Bang
+                | Token::Question
                 | Token::Equal
                 | Token::EqualEqual
                 | Token::NotEqual
@@ -4510,6 +4527,7 @@ functions are declared separately from types.";
                 | Token::Comma
                 | Token::Hash
                 | Token::Bang
+                | Token::Question
                 | Token::Equal
                 | Token::EqualEqual
                 | Token::NotEqual
@@ -5170,6 +5188,7 @@ fn token_to_binop(t: &Token) -> Option<BinOp> {
         | Token::Comma
         | Token::Hash
         | Token::Bang
+        | Token::Question
         | Token::Equal
         | Token::Vbar
         | Token::LtLt
@@ -5246,6 +5265,7 @@ fn token_to_bit_array_size_operator(t: &Token) -> Option<IntOperator> {
         | Token::Comma
         | Token::Hash
         | Token::Bang
+        | Token::Question
         | Token::Equal
         | Token::EqualEqual
         | Token::NotEqual

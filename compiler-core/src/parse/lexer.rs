@@ -395,6 +395,9 @@ impl<'a> Lexer<'a> {
                     }
                 }
             }
+            '?' => {
+                self.eat_single_char(Token::Question);
+            }
             '!' => {
                 let token_start = self.get_position();
                 let _ = self.next_char();

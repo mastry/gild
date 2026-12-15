@@ -556,6 +556,12 @@ pub enum Error {
         location: SrcSpan,
     },
 
+    /// `value?` was used, but type checking it isn't implemented yet.
+    /// Temporary: removed when `?` is type checked.
+    TryNotYetSupported {
+        location: SrcSpan,
+    },
+
     /// When the function to the right hand side of `<-` in a `use` expression
     /// is called with the wrong number of arguments (given already takes into
     /// account the use callback passed to the function).
@@ -1520,6 +1526,7 @@ impl Error {
             | Error::AwaitJsPromise { location }
             | Error::AwaitNonPromise { location, .. }
             | Error::AsyncExternalFunction { location }
+            | Error::TryNotYetSupported { location }
             | Error::UseCallbackIncorrectArity {
                 pattern_location: location,
                 ..
