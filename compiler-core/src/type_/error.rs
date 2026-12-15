@@ -524,6 +524,12 @@ pub enum Error {
         type_: Arc<Type>,
     },
 
+    /// `async fn` or `await` was used, but type checking them isn't
+    /// implemented yet. Temporary: removed when async/await is type checked.
+    AsyncNotYetSupported {
+        location: SrcSpan,
+    },
+
     /// When the function to the right hand side of `<-` in a `use` expression
     /// is called with the wrong number of arguments (given already takes into
     /// account the use callback passed to the function).
@@ -1484,6 +1490,7 @@ impl Error {
             | Error::DuplicateTypeParameter { location, .. }
             | Error::UnsupportedPublicFunctionTarget { location, .. }
             | Error::NotFnInUse { location, .. }
+            | Error::AsyncNotYetSupported { location }
             | Error::UseCallbackIncorrectArity {
                 pattern_location: location,
                 ..

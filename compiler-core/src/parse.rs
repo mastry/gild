@@ -234,6 +234,10 @@ pub struct Parser<T: Iterator<Item = LexResult>> {
     extra: ModuleExtra,
     doc_comments: VecDeque<(u32, EcoString)>,
     detached_doc_comments: Vec<SrcSpan>,
+    /// Whether we are parsing the body of an `async fn`. Inside one, `await`
+    /// at the start of an expression is a keyword; everywhere else it is an
+    /// ordinary name, so existing code such as `promise.await` still parses.
+    in_async_function: bool,
 }
 impl<T> Parser<T>
 where
@@ -249,6 +253,7 @@ where
             extra: ModuleExtra::new(),
             doc_comments: VecDeque::new(),
             detached_doc_comments: Vec::new(),
+            in_async_function: false,
         };
         parser.advance();
         parser.advance();
@@ -359,12 +364,29 @@ where
             // Function
             (Some((start, Token::Fn, _)), _) => {
                 self.advance();
-                self.parse_function(start, false, false, &mut attributes)
+                self.parse_function(start, false, false, false, &mut attributes)
             }
             (Some((start, Token::Pub, _)), Some((_, Token::Fn, _))) => {
                 self.advance();
                 self.advance();
-                self.parse_function(start, true, false, &mut attributes)
+                self.parse_function(start, true, false, false, &mut attributes)
+            }
+
+            // Async function. `async` is only a keyword directly before `fn`.
+            (Some((start, Token::Name { name }, _)), Some((_, Token::Fn, _)))
+                if name == "async" =>
+            {
+                self.advance();
+                self.advance();
+                self.parse_function(start, false, false, true, &mut attributes)
+            }
+            (Some((start, Token::Pub, _)), Some((_, Token::Name { name }, _)))
+                if name == "async" =>
+            {
+                self.advance();
+                self.advance();
+                let _ = self.expect_one(&Token::Fn)?;
+                self.parse_function(start, true, false, true, &mut attributes)
             }
 
             // Custom Types, and Type Aliases
@@ -558,6 +580,36 @@ where
                     location: SrcSpan { start, end },
                     value,
                     float_value,
+                }
+            }
+
+            // Async anonymous function. `async` is only a keyword directly
+            // before `fn`; otherwise it is an ordinary name.
+            Some((start, Token::Name { name }, _))
+                if name == "async" && matches!(self.token1, Some((_, Token::Fn, _))) =>
+            {
+                self.advance();
+                self.advance();
+                self.parse_anonymous_function(start, true)?
+            }
+
+            // `await` is only a keyword at the start of an expression inside
+            // an async function body.
+            Some((start, Token::Name { name }, end))
+                if name == "await" && self.in_async_function =>
+            {
+                self.advance();
+                match self.parse_expression_unit(ExpressionUnitContext::Other)? {
+                    Some(value) => UntypedExpr::Await {
+                        location: SrcSpan {
+                            start,
+                            end: value.location().end,
+                        },
+                        value: Box::new(value),
+                    },
+                    None => {
+                        return parse_error(ParseErrorType::ExpectedExpr, SrcSpan { start, end });
+                    }
                 }
             }
 
@@ -763,35 +815,7 @@ where
             }
             Some((start, Token::Fn, _)) => {
                 self.advance();
-                let mut attributes = Attributes::default();
-                match self.parse_function(start, false, true, &mut attributes)? {
-                    Some(Definition::Function(Function {
-                        location,
-                        arguments,
-                        body,
-                        return_annotation,
-                        end_position,
-                        ..
-                    })) => {
-                        let Ok(body) = Vec1::try_from_vec(body) else {
-                            return parse_error(ParseErrorType::ExpectedFunctionBody, location);
-                        };
-
-                        UntypedExpr::Fn {
-                            location: SrcSpan::new(location.start, end_position),
-                            end_of_head_byte_index: location.end,
-                            kind: FunctionLiteralKind::Anonymous { head: location },
-                            arguments,
-                            body,
-                            return_annotation,
-                        }
-                    }
-
-                    _ => {
-                        // this isn't just none, it could also be Some(UntypedExpr::..)
-                        return self.next_token_unexpected(vec!["An opening parenthesis.".into()]);
-                    }
-                }
+                self.parse_anonymous_function(start, false)?
             }
 
             // expression block  "{" "}"
@@ -2261,6 +2285,7 @@ where
         start: u32,
         public: bool,
         is_anon: bool,
+        is_async: bool,
         attributes: &mut Attributes,
     ) -> Result<Option<UntypedDefinition>, ParseError> {
         let documentation = if is_anon {
@@ -2318,7 +2343,12 @@ where
 
         let (body_start, body, end, end_position) = match self.maybe_one(&Token::LeftBrace) {
             Some((left_brace_start, _)) => {
-                let some_body = self.parse_statement_sequence()?;
+                // `await` is a keyword only directly inside an async body, so
+                // a nested non-async `fn` turns it back into a name.
+                let enclosing_is_async = std::mem::replace(&mut self.in_async_function, is_async);
+                let some_body = self.parse_statement_sequence();
+                self.in_async_function = enclosing_is_async;
+                let some_body = some_body?;
                 let (_, right_brace_end) = self.expect_one(&Token::RightBrace)?;
                 let end = return_annotation
                     .as_ref()
@@ -2366,7 +2396,46 @@ where
                 uses_javascript_externals: false,
             },
             purity: Purity::Pure,
+            is_async,
         })))
+    }
+
+    /// Parses an anonymous function after its `fn` (or `async fn`) keyword.
+    fn parse_anonymous_function(
+        &mut self,
+        start: u32,
+        is_async: bool,
+    ) -> Result<UntypedExpr, ParseError> {
+        let mut attributes = Attributes::default();
+        match self.parse_function(start, false, true, is_async, &mut attributes)? {
+            Some(Definition::Function(Function {
+                location,
+                arguments,
+                body,
+                return_annotation,
+                end_position,
+                ..
+            })) => {
+                let Ok(body) = Vec1::try_from_vec(body) else {
+                    return parse_error(ParseErrorType::ExpectedFunctionBody, location);
+                };
+
+                Ok(UntypedExpr::Fn {
+                    location: SrcSpan::new(location.start, end_position),
+                    end_of_head_byte_index: location.end,
+                    kind: FunctionLiteralKind::Anonymous { head: location },
+                    arguments,
+                    body,
+                    return_annotation,
+                    is_async,
+                })
+            }
+
+            _ => {
+                // this isn't just none, it could also be Some(UntypedExpr::..)
+                self.next_token_unexpected(vec!["An opening parenthesis.".into()])
+            }
+        }
     }
 
     fn add_anonymous_fn_hint(&self, mut err: ParseError) -> ParseError {
@@ -5499,6 +5568,7 @@ pub fn make_call(
 
         // An anon function using the capture syntax run(_, 1, 2)
         Some(hole_location) => Ok(UntypedExpr::Fn {
+            is_async: false,
             location: call.location(),
             end_of_head_byte_index: call.location().end,
             kind: FunctionLiteralKind::Capture {

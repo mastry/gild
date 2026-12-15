@@ -666,6 +666,8 @@ const_str!(EMPTY_BIT_ARRAY_DOCUMENT, "<<>>", 4);
 const_str!(OPEN_BIT_ARRAY_DOCUMENT, "<<", 2);
 const_str!(RIGHT_ARROW_DOCUMENT, "->", 2);
 const_str!(PUB_SPACE_DOCUMENT, "pub ", 4);
+const_str!(ASYNC_SPACE_DOCUMENT, "async ", 6);
+const_str!(AWAIT_SPACE_DOCUMENT, "await ", 6);
 const_str!(SIZE_DOCUMENT, "size", 4);
 const_str!(BYTES_DOCUMENT, "bytes", 5);
 const_str!(BITS_DOCUMENT, "bits", 4);

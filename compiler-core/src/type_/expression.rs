@@ -480,6 +480,14 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
             UntypedExpr::Pipeline { expressions } => Ok(self.infer_pipeline(expressions)),
 
+            // TODO(phase 5b): type check async functions and `await`.
+            UntypedExpr::Fn {
+                location,
+                is_async: true,
+                ..
+            }
+            | UntypedExpr::Await { location, .. } => Err(Error::AsyncNotYetSupported { location }),
+
             UntypedExpr::Fn {
                 location,
                 kind: kind @ FunctionLiteralKind::Capture { .. },
@@ -873,6 +881,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 location: use_.location,
             },
             body: statements,
+            is_async: false,
         };
 
         // Add this new callback function to the arguments to function call
@@ -1178,6 +1187,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                             annotation: None,
                         }],
                         body: vec1![Statement::Expression(call)],
+                        is_async: false,
                         return_annotation: None,
                     };
 
@@ -1212,6 +1222,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 | UntypedExpr::BitArray { .. }
                 | UntypedExpr::NegateInt { .. }
                 | UntypedExpr::NegateBool { .. }
+                | UntypedExpr::Await { .. }
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::Tuple { .. }
                 | UntypedExpr::Fn { .. } => {
@@ -1872,6 +1883,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                         | UntypedExpr::BitArray { .. }
                         | UntypedExpr::RecordUpdate { .. }
                         | UntypedExpr::NegateBool { .. }
+                        | UntypedExpr::Await { .. }
                         | UntypedExpr::NegateInt { .. } => (),
                     }
                 }
@@ -3795,6 +3807,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 arguments: fn_arguments,
                 body,
                 return_annotation,
+                is_async: false,
                 ..
             } if fn_arguments.len() == arguments.len() => self.infer_fn_with_call_context(
                 fn_arguments,
@@ -3823,6 +3836,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => self.infer(fun),
         };
 
@@ -4191,6 +4205,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                     return_annotation,
                     location,
                     kind,
+                    is_async: false,
                     ..
                 },
             ) if expected_arguments.len() == arguments.len() => self.infer_fn(

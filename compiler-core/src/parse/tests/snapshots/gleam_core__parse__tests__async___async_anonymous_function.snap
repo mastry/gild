@@ -1,0 +1,57 @@
+---
+source: compiler-core/src/parse/tests/async_.rs
+expression: "async fn(x) { await x }"
+---
+[
+    Expression(
+        Fn {
+            location: SrcSpan {
+                start: 0,
+                end: 23,
+            },
+            kind: Anonymous {
+                head: SrcSpan {
+                    start: 0,
+                    end: 11,
+                },
+            },
+            end_of_head_byte_index: 11,
+            arguments: [
+                Arg {
+                    names: Named {
+                        name: "x",
+                        location: SrcSpan {
+                            start: 9,
+                            end: 10,
+                        },
+                    },
+                    location: SrcSpan {
+                        start: 9,
+                        end: 10,
+                    },
+                    annotation: None,
+                    type_: (),
+                },
+            ],
+            body: [
+                Expression(
+                    Await {
+                        location: SrcSpan {
+                            start: 14,
+                            end: 21,
+                        },
+                        value: Var {
+                            location: SrcSpan {
+                                start: 20,
+                                end: 21,
+                            },
+                            name: "x",
+                        },
+                    },
+                ),
+            ],
+            return_annotation: None,
+            is_async: true,
+        },
+    ),
+]

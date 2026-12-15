@@ -5,6 +5,7 @@ use itertools::Itertools;
 use pretty_assertions::assert_eq;
 
 mod asignments;
+mod async_;
 mod binary_operators;
 mod bit_array;
 mod blocks;

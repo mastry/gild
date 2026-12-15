@@ -951,6 +951,8 @@ pub struct Function<T, Expr> {
     pub external_javascript: Option<(EcoString, EcoString, SrcSpan)>,
     pub implementations: Implementations,
     pub purity: Purity,
+    /// Whether the function was defined with `async fn`.
+    pub is_async: bool,
 }
 
 pub type TypedFunction = Function<Arc<Type>, TypedExpr>;
@@ -2036,6 +2038,7 @@ impl CallArg<UntypedExpr> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => false,
         }
     }

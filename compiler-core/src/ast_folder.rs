@@ -282,6 +282,7 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
                 arguments,
                 body,
                 return_annotation,
+                is_async,
             } => self.fold_fn(
                 location,
                 end_of_head_byte_index,
@@ -289,7 +290,10 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
                 arguments,
                 body,
                 return_annotation,
+                is_async,
             ),
+
+            UntypedExpr::Await { location, value } => self.fold_await(location, value),
 
             UntypedExpr::List {
                 location,
@@ -421,6 +425,7 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
                 arguments,
                 body,
                 return_annotation,
+                is_async,
             } => {
                 let arguments = arguments.into_iter().map(|a| self.fold_arg(a)).collect();
                 let return_annotation = return_annotation.map(|type_| self.fold_type(type_));
@@ -432,7 +437,13 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
                     arguments,
                     body,
                     return_annotation,
+                    is_async,
                 }
+            }
+
+            UntypedExpr::Await { location, value } => {
+                let value = Box::new(self.fold_expr(*value));
+                UntypedExpr::Await { location, value }
             }
 
             UntypedExpr::List {
@@ -760,6 +771,8 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
         UntypedExpr::Var { location, name }
     }
 
+    // One argument per field of `UntypedExpr::Fn`, like the other fold methods.
+    #[allow(clippy::too_many_arguments)]
     fn fold_fn(
         &mut self,
         location: SrcSpan,
@@ -768,6 +781,7 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
         arguments: Vec<UntypedArg>,
         body: Vec1<UntypedStatement>,
         return_annotation: Option<TypeAst>,
+        is_async: bool,
     ) -> UntypedExpr {
         UntypedExpr::Fn {
             location,
@@ -776,7 +790,12 @@ pub trait UntypedExprFolder: TypeAstFolder + UntypedConstantFolder + PatternFold
             arguments,
             body,
             return_annotation,
+            is_async,
         }
+    }
+
+    fn fold_await(&mut self, location: SrcSpan, value: Box<UntypedExpr>) -> UntypedExpr {
+        UntypedExpr::Await { location, value }
     }
 
     fn fold_list(

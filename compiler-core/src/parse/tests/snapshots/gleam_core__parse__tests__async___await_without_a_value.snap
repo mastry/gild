@@ -1,0 +1,13 @@
+---
+source: compiler-core/src/parse/tests/async_.rs
+expression: "async fn main() { await }"
+---
+----- SOURCE CODE
+async fn main() { await }
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:1:19
+  │
+1 │ async fn main() { await }
+  │                   ^^^^^ I was expecting an expression after this

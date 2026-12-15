@@ -1,0 +1,17 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "fn apply(f: fn() -> a) -> a { f() }\npub fn main() { apply(async fn() { 1 }) }"
+---
+----- SOURCE CODE
+fn apply(f: fn() -> a) -> a { f() }
+pub fn main() { apply(async fn() { 1 }) }
+
+----- ERROR
+error: Async not supported yet
+  ┌─ /src/one/two.gleam:2:23
+  │
+2 │ pub fn main() { apply(async fn() { 1 }) }
+  │                       ^^^^^^^^^^^^^^^^
+
+`async fn` and `await` can be parsed and formatted, but type checking them
+is not implemented yet.

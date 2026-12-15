@@ -1,0 +1,133 @@
+---
+source: compiler-core/src/parse/tests/async_.rs
+expression: "async fn main() { await a.b(c).d }"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 0,
+                            end: 15,
+                        },
+                        body_start: Some(
+                            16,
+                        ),
+                        end_position: 34,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 9,
+                                    end: 13,
+                                },
+                                "main",
+                            ),
+                        ),
+                        arguments: [],
+                        body: [
+                            Expression(
+                                Await {
+                                    location: SrcSpan {
+                                        start: 18,
+                                        end: 32,
+                                    },
+                                    value: FieldAccess {
+                                        location: SrcSpan {
+                                            start: 24,
+                                            end: 32,
+                                        },
+                                        label_location: SrcSpan {
+                                            start: 31,
+                                            end: 32,
+                                        },
+                                        label: "d",
+                                        container: Call {
+                                            location: SrcSpan {
+                                                start: 24,
+                                                end: 30,
+                                            },
+                                            fun: FieldAccess {
+                                                location: SrcSpan {
+                                                    start: 24,
+                                                    end: 27,
+                                                },
+                                                label_location: SrcSpan {
+                                                    start: 26,
+                                                    end: 27,
+                                                },
+                                                label: "b",
+                                                container: Var {
+                                                    location: SrcSpan {
+                                                        start: 24,
+                                                        end: 25,
+                                                    },
+                                                    name: "a",
+                                                },
+                                            },
+                                            arguments: [
+                                                CallArg {
+                                                    label: None,
+                                                    location: SrcSpan {
+                                                        start: 28,
+                                                        end: 29,
+                                                    },
+                                                    value: Var {
+                                                        location: SrcSpan {
+                                                            start: 28,
+                                                            end: 29,
+                                                        },
+                                                        name: "c",
+                                                    },
+                                                    implicit: None,
+                                                },
+                                            ],
+                                            open_parenthesis: 27,
+                                        },
+                                    },
+                                },
+                            ),
+                        ],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: None,
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_erlang: true,
+                            can_run_on_javascript: true,
+                            uses_erlang_externals: false,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: true,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [],
+        trailing_commas: [],
+    },
+}

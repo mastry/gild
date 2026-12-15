@@ -1056,6 +1056,7 @@ impl<'a, 'doc> Formatter<'a> {
             external_javascript,
             implementations: _,
             purity: _,
+            is_async,
         } = function;
 
         let attributes = AttributesPrinter::new()
@@ -1071,6 +1072,7 @@ impl<'a, 'doc> Formatter<'a> {
             .map(|argument| self.fn_arg(arena, argument))
             .collect_vec();
         let signature = pub_(*publicity)
+            .append(arena, async_(*is_async))
             .append(arena, FN_SPACE_DOCUMENT)
             .append(
                 arena,
@@ -1328,15 +1330,21 @@ impl<'a, 'doc> Formatter<'a> {
                 body,
                 location,
                 end_of_head_byte_index,
+                is_async,
                 ..
-            } => self.expr_fn(
+            } => async_(*is_async).append(
                 arena,
-                arguments,
-                return_annotation.as_ref(),
-                body,
-                location,
-                end_of_head_byte_index,
+                self.expr_fn(
+                    arena,
+                    arguments,
+                    return_annotation.as_ref(),
+                    body,
+                    location,
+                    end_of_head_byte_index,
+                ),
             ),
+
+            UntypedExpr::Await { value, .. } => self.await_(arena, value),
 
             UntypedExpr::List {
                 elements,
@@ -1614,6 +1622,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, function),
         };
 
@@ -1997,6 +2006,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, side),
         };
         match side.bin_op_name() {
@@ -2613,6 +2623,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::Echo { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => BREAKABLE_SPACE_DOCUMENT
                 .append(arena, self.expr(arena, expression).group(arena))
                 .nest(arena, INDENT),
@@ -2649,6 +2660,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => self.case_clause_value(arena, expression),
         }
     }
@@ -3061,6 +3073,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => self.expr(arena, expression).group(arena),
         }
     }
@@ -3415,6 +3428,22 @@ impl<'a, 'doc> Formatter<'a> {
         )
     }
 
+    fn await_(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        expression: &'a UntypedExpr,
+    ) -> Document<'a, 'doc> {
+        let doc = self.expr(arena, expression);
+        match expression {
+            // The parser only produces single expression units after
+            // `await`, but wrap operators in a block to be safe.
+            UntypedExpr::BinOp { .. } | UntypedExpr::Pipeline { .. } => {
+                docvec![arena, AWAIT_SPACE_DOCUMENT, wrap_block(arena, doc)]
+            }
+            _ => docvec![arena, AWAIT_SPACE_DOCUMENT, doc],
+        }
+    }
+
     fn negate_bool(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
@@ -3445,6 +3474,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::Echo { .. }
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. } => {
                 docvec![
                     arena,
@@ -3487,7 +3517,8 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::Echo { .. }
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
-            | UntypedExpr::NegateBool { .. } => {
+            | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. } => {
                 docvec![arena, SUB_INT_DOCUMENT, self.expr(arena, expression)]
             }
         }
@@ -3654,6 +3685,7 @@ impl<'a, 'doc> Formatter<'a> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
+            | UntypedExpr::Await { .. }
             | UntypedExpr::NegateInt { .. }
             | UntypedExpr::Block { .. } => self.expr(arena, expression),
         }
@@ -4257,6 +4289,7 @@ fn is_breakable_argument(expression: &UntypedExpr, arity: usize) -> bool {
         | UntypedExpr::Echo { .. }
         | UntypedExpr::RecordUpdate { .. }
         | UntypedExpr::NegateBool { .. }
+        | UntypedExpr::Await { .. }
         | UntypedExpr::NegateInt { .. } => false,
     }
 }
@@ -4596,6 +4629,14 @@ where
             .append(arena, OPEN_PAREN_DOCUMENT)
             .append(arena, eco_format!("{value}"))
             .append(arena, CLOSE_PAREN_DOCUMENT),
+    }
+}
+
+fn async_<'a, 'doc>(is_async: bool) -> Document<'a, 'doc> {
+    if is_async {
+        ASYNC_SPACE_DOCUMENT
+    } else {
+        EMPTY_DOCUMENT
     }
 }
 

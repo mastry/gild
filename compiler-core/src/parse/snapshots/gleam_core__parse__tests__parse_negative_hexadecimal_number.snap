@@ -56,6 +56,7 @@ Parsed {
                             uses_javascript_externals: false,
                         },
                         purity: Pure,
+                        is_async: false,
                     },
                 ),
                 target: None,

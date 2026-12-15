@@ -544,8 +544,14 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             return_type: (),
             implementations: _,
             purity: _,
+            is_async,
         } = f;
         let (name_location, name) = name.expect("Function in a definition must be named");
+        // TODO(phase 5b): type check async functions instead of rejecting them.
+        if is_async {
+            self.problems
+                .error(Error::AsyncNotYetSupported { location });
+        }
         let target = environment.target;
         let body_location = body
             .last()
@@ -824,6 +830,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             external_javascript,
             implementations,
             purity,
+            is_async,
         }
     }
 
@@ -1597,6 +1604,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             return_type: _,
             implementations,
             purity,
+            is_async: _,
         } = f;
         let (name_location, name) = name.as_ref().expect("A module's function must be named");
 
@@ -1951,6 +1959,7 @@ fn generalise_function(
         external_javascript,
         implementations,
         purity,
+        is_async,
     } = function;
 
     let (name_location, name) = name.expect("Function in a definition must be named");
@@ -2014,6 +2023,7 @@ fn generalise_function(
         external_javascript,
         implementations,
         purity,
+        is_async,
     }
 }
 

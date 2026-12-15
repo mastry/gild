@@ -5525,6 +5525,22 @@ Consider removing the deprecation attribute on the variant.",
             }
         }
 
+        TypeError::AsyncNotYetSupported { location } => Diagnostic {
+            title: "Async not supported yet".to_string(),
+            text: wrap("`async fn` and `await` can be parsed and formatted, but type checking them is not implemented yet."),
+            hint: None,
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![],
+            }),
+        },
+
         TypeError::EchoWithNoFollowingExpression { location } => Diagnostic {
             title: "Invalid echo use".to_string(),
             text: wrap("The `echo` keyword should be followed by a value to print."),

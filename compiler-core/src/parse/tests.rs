@@ -53,6 +53,8 @@ macro_rules! assert_parse {
     };
 }
 
+mod async_;
+
 pub fn expect_module_error(src: &str) -> String {
     let result =
         crate::parse::parse_module(Utf8PathBuf::from("test/path"), src, &WarningEmitter::null())

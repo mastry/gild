@@ -1,0 +1,39 @@
+---
+source: compiler-core/src/parse/tests/async_.rs
+expression: await(x)
+---
+[
+    Expression(
+        Call {
+            location: SrcSpan {
+                start: 0,
+                end: 8,
+            },
+            fun: Var {
+                location: SrcSpan {
+                    start: 0,
+                    end: 5,
+                },
+                name: "await",
+            },
+            arguments: [
+                CallArg {
+                    label: None,
+                    location: SrcSpan {
+                        start: 6,
+                        end: 7,
+                    },
+                    value: Var {
+                        location: SrcSpan {
+                            start: 6,
+                            end: 7,
+                        },
+                        name: "x",
+                    },
+                    implicit: None,
+                },
+            ],
+            open_parenthesis: 5,
+        },
+    ),
+]

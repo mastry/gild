@@ -260,6 +260,9 @@ impl<'a> CallGraphBuilder<'a> {
             | UntypedExpr::NegateBool {
                 value: expression, ..
             }
+            | UntypedExpr::Await {
+                value: expression, ..
+            }
             | UntypedExpr::TupleIndex {
                 tuple: expression, ..
             }

@@ -55,6 +55,7 @@ fn parse_and_order(
                 can_run_on_javascript: true,
             },
             purity: Purity::Impure,
+            is_async: false,
         })
         .collect_vec();
     let constants = constants

@@ -47,6 +47,14 @@ pub enum UntypedExpr {
         arguments: Vec<UntypedArg>,
         body: Vec1<UntypedStatement>,
         return_annotation: Option<TypeAst>,
+        /// Whether the function was written as `async fn`.
+        is_async: bool,
+    },
+
+    /// `await value`, only allowed inside an `async fn` body.
+    Await {
+        location: SrcSpan,
+        value: Box<Self>,
     },
 
     List {
@@ -182,6 +190,7 @@ impl UntypedExpr {
             | Self::BitArray { location, .. }
             | Self::NegateInt { location, .. }
             | Self::NegateBool { location, .. }
+            | Self::Await { location, .. }
             | Self::TupleIndex { location, .. }
             | Self::FieldAccess { location, .. }
             | Self::RecordUpdate { location, .. } => *location,
@@ -210,6 +219,7 @@ impl UntypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
+            | Self::Await { .. }
             | Self::NegateInt { .. } => self.location().start,
         }
     }
@@ -236,6 +246,7 @@ impl UntypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
+            | Self::Await { .. }
             | Self::NegateInt { .. } => u8::MAX,
         }
     }
@@ -257,6 +268,7 @@ impl UntypedExpr {
 
             UntypedExpr::NegateBool { value, .. }
             | UntypedExpr::NegateInt { value, .. }
+            | UntypedExpr::Await { value, .. }
             | UntypedExpr::FieldAccess {
                 container: value, ..
             } => value.can_have_multiple_per_line(),
