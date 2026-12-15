@@ -7,7 +7,7 @@ use gleam_core::{
     config::PackageConfig,
     error::{Error, FileIoAction, FileIoCause, FileKind},
     manifest::{Manifest, ManifestPackage, ManifestPackageSource},
-    paths::ProjectPaths,
+    paths::{ProjectPaths, SOURCE_EXTENSIONS},
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -30,11 +30,13 @@ pub fn find_package_config_for_module(
         }
 
         let root = package_root(package, project_paths);
-        let mut module_path = root.join("src").join(mod_path);
-        _ = module_path.set_extension("gleam");
+        let module_path = root.join("src").join(mod_path);
 
         // This package doesn't have the module we're looking for
-        if !module_path.is_file() {
+        if !SOURCE_EXTENSIONS
+            .iter()
+            .any(|extension| module_path.with_extension(extension).is_file())
+        {
             continue;
         }
 

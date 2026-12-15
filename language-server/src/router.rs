@@ -6,7 +6,7 @@ use gleam_core::{
     build::SourceFingerprint,
     error::{FileIoAction, FileIoCause, FileKind},
     io::{CommandExecutor, FileSystemReader, FileSystemWriter},
-    paths::ProjectPaths,
+    paths::{ProjectPaths, is_source_extension},
 };
 use std::{
     collections::{HashMap, hash_map::Entry},
@@ -156,12 +156,12 @@ where
 /// `gleam.toml` file.
 ///
 /// The file must be in either the `src`, `test` or `dev` directory if it is not a
-/// `.gleam` file.
+/// source file.
 fn find_gleam_project_parent<IO>(io: &IO, path: &Utf8Path) -> Option<Utf8PathBuf>
 where
     IO: FileSystemReader,
 {
-    let is_module = path.extension().map(|x| x == "gleam").unwrap_or(false);
+    let is_module = path.extension().is_some_and(is_source_extension);
     let mut directory = path.to_path_buf();
 
     // If we are finding the gleam project of a directory then we want to check the directory itself

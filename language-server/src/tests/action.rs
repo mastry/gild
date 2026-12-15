@@ -15410,7 +15410,7 @@ fn apply(x, k) {
 #[test]
 fn create_unknown_module_under_src() {
     assert_code_action!(
-        "Create src/wibble/wobble.gleam",
+        "Create src/wibble/wobble.gild",
         "
 import wibble/wobble
 
@@ -15436,7 +15436,7 @@ import wobble/woo",
     );
 
     assert_code_action!(
-        "Create dev/wobble/woo.gleam",
+        "Create dev/wobble/woo.gild",
         project,
         Origin::Dev,
         "wibble",
@@ -15459,7 +15459,7 @@ import wobble/woo",
     );
 
     assert_code_action!(
-        "Create test/wobble/woo.gleam",
+        "Create test/wobble/woo.gild",
         project,
         Origin::Test,
         "wibble",
@@ -15478,7 +15478,7 @@ pub fn main() {
 ";
 
     assert_no_code_actions!(
-        "Create src/wibble/wobble.gleam",
+        "Create src/wibble/wobble.gild",
         TestProject::for_source(code)
             .add_module("wibble/wobble", "pub type Wibble { Wobble(String) }"),
         find_position_of("wobble").to_selection()
@@ -15494,7 +15494,7 @@ pub fn main() {
 ";
 
     assert_no_code_actions!(
-        "Create src/wobble/wibble.gleam",
+        "Create src/wobble/wibble.gild",
         TestProject::for_source(code)
             .add_module("wobble/wibble", "pub type Wibble { Wobble(String) }"),
         find_position_of("wibble").to_selection()
@@ -15512,7 +15512,7 @@ pub fn main() {
 ";
 
     assert_no_code_actions!(
-        "Create src/wibble/wobble.gleam",
+        "Create src/wibble/wobble.gild",
         TestProject::for_source(code),
         find_position_of("main").to_selection()
     );

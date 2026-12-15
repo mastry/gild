@@ -18,7 +18,7 @@ use crate::{
     build::{Origin, module_loader::ModuleLoader},
     dep_tree,
     error::{DefinedModuleOrigin, FileIoAction, FileIoCause, FileKind, ImportCycleLocationDetails},
-    io::{CommandExecutor, FileSystemReader, FileSystemWriter, files_with_extension},
+    io::{CommandExecutor, FileSystemReader, FileSystemWriter, files_with_extension, source_files},
     metadata,
     paths::ProjectPaths,
     type_,
@@ -428,7 +428,7 @@ impl<'a> Inputs<'a> {
     }
 }
 
-/// A Gleam source file (`.gleam`) and the module name deduced from it
+/// A source file (`.gild` or `.gleam`) and the module name deduced from it
 pub struct GleamFile {
     pub path: Utf8PathBuf,
     pub module_name: EcoString,
@@ -444,9 +444,9 @@ impl GleamFile {
         }
     }
 
-    /// Iterates over Gleam source files (`.gleam`) in a certain directory.
-    /// Symlinks are followed.
-    /// If the there is a .gleam file with a path that would be an
+    /// Iterates over source files (`.gild` and `.gleam`) in a certain
+    /// directory. Symlinks are followed.
+    /// If the there is a source file with a path that would be an
     /// invalid module name it should not be loaded. For example, if it
     /// has a uppercase letter in it.
     pub fn iterate_files_in_directory<'b>(
@@ -454,7 +454,7 @@ impl GleamFile {
         dir: &'b Utf8Path,
     ) -> impl Iterator<Item = Result<Self, crate::Warning>> + 'b {
         tracing::trace!("gleam_source_files {:?}", dir);
-        files_with_extension(io, dir, "gleam").map(move |path| {
+        source_files(io, dir).map(move |path| {
             if Self::is_gleam_path(&path, dir) {
                 Ok(Self::new(dir, path))
             } else {
@@ -490,9 +490,10 @@ impl GleamFile {
         IS_GLEAM_PATH_PATTERN
             .get_or_init(|| {
                 Regex::new(&format!(
-                    "^({module}{slash})*{module}\\.gleam$",
+                    "^({module}{slash})*{module}\\.({extensions})$",
                     module = "[a-z][_a-z0-9]*",
                     slash = "(/|\\\\)",
+                    extensions = crate::paths::source_extensions_pattern(),
                 ))
                 .expect("is_gleam_path() RE regex")
             })

@@ -139,7 +139,8 @@ impl<'a, 'doc> Generator<'a> {
                 let module_name = module.name.clone();
                 let output_path = format!("{module_name}.mjs");
                 let module_alias = module_name.split('/').next_back().unwrap_or(&module_name);
-                let input_path = format!("{module_alias}.gleam",);
+                let extension = module.type_info.src_path.extension().unwrap_or("gleam");
+                let input_path = format!("{module_alias}.{extension}");
                 let mut source_map_builder = sourcemap::SourceMapBuilder::new(Some(&output_path));
                 let _ = source_map_builder.add_source(&input_path);
                 Some(Rc::new(RefCell::new(DebugIgnore(source_map_builder))))

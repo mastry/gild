@@ -598,6 +598,27 @@ fn conflicting_gleam_and_javascript_modules_result_in_an_error() {
 }
 
 #[test]
+fn mjs_conflicting_with_gild_module() {
+    let fs = InMemoryFileSystem::new();
+    fs.write(&Utf8Path::new("/src/wibble.gild"), "1").unwrap();
+    fs.write(&Utf8Path::new("/src/wibble.mjs"), "1").unwrap();
+
+    let copier = NativeFileCopier::new(fs.clone(), root(), root_out());
+    match copier.run() {
+        Err(crate::Error::ClashingGleamModuleAndNativeFileName {
+            module,
+            gleam_file,
+            native_file,
+        }) => {
+            assert_eq!(module, "wibble");
+            assert_eq!(gleam_file, Utf8PathBuf::from("wibble.gild"));
+            assert_eq!(native_file, Utf8PathBuf::from("wibble.mjs"));
+        }
+        other => panic!("expected a clashing module error, got {other:?}"),
+    }
+}
+
+#[test]
 fn differently_nested_gleam_and_javascript_modules_with_same_name_are_ok() {
     let fs = InMemoryFileSystem::new();
     fs.write(&Utf8Path::new("/src/a/b/c/wibble.gleam"), "1")

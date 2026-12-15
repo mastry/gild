@@ -435,9 +435,10 @@ fn is_gleam_path(path: &Utf8Path, dir: impl AsRef<Utf8Path>) -> bool {
     IS_GLEAM_PATH_PATTERN
         .get_or_init(|| {
             Regex::new(&format!(
-                "^({module}{slash})*{module}\\.gleam$",
+                "^({module}{slash})*{module}\\.({extensions})$",
                 module = "[a-z][_a-z0-9]*",
                 slash = "(/|\\\\)",
+                extensions = gleam_core::paths::source_extensions_pattern(),
             ))
             .expect("is_gleam_path() RE regex")
         })

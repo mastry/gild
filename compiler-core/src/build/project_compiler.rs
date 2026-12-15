@@ -39,7 +39,7 @@ use camino::Utf8PathBuf;
 /// doesn't change when this fork changes the format, so this is part of the
 /// build fingerprint too: changing it makes existing build directories be
 /// rebuilt instead of failing to read their caches.
-const CACHE_FORMAT: u32 = 1;
+const CACHE_FORMAT: u32 = 2;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Options {

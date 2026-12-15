@@ -3,7 +3,7 @@
 use crate::{
     build,
     config::{PackageConfig, Repository},
-    paths::ProjectPaths,
+    paths::{ProjectPaths, SOURCE_EXTENSIONS},
 };
 use src_span::{LineNumbers, SrcSpan};
 
@@ -26,7 +26,12 @@ impl SourceLinker {
             .join(module.name.as_str())
             .strip_prefix(paths.root())
             .expect("path is not in root")
-            .with_extension("gleam");
+            .with_extension(
+                module
+                    .input_path
+                    .extension()
+                    .unwrap_or(SOURCE_EXTENSIONS[1]),
+            );
 
         let path_in_repo = match project_config
             .repository

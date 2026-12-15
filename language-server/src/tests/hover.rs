@@ -54,7 +54,7 @@ pub fn show_hover(code: &str, range: Range, position: Position) -> String {
     buffer
 }
 
-fn pretty_hover_contents(contents: Contents) -> String {
+pub(super) fn pretty_hover_contents(contents: Contents) -> String {
     let (kind, content) = match contents {
         Contents::MarkedString(marked_string) => ("markdown", pretty_marked_string(marked_string)),
         Contents::MarkedStringList(marked_strings) => (

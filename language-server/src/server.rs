@@ -17,6 +17,7 @@ use gleam_core::{
     Result,
     diagnostic::{Diagnostic, ExtraLabel, Level},
     io::{CommandExecutor, FileSystemReader, FileSystemWriter},
+    paths::SOURCE_EXTENSIONS,
 };
 use itertools::Itertools;
 use lsp_server::ResponseError;
@@ -624,7 +625,7 @@ fn initialisation_handshake(connection: &lsp_server::Connection) -> Result<Initi
                     filters: vec![FileOperationFilter {
                         scheme: Some("file".into()),
                         pattern: FileOperationPattern {
-                            glob: "**/*.gleam".into(),
+                            glob: format!("**/*.{{{}}}", SOURCE_EXTENSIONS.join(",")),
                             matches: Some(FileOperationPatternKind::File),
                             options: None,
                         },

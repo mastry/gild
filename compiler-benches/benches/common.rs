@@ -18,7 +18,7 @@ pub fn package_modules(package: &str) -> Vec<String> {
         panic!("{source} not found. Run `gleam deps download` in {CORPUS} first.");
     }
 
-    let mut modules: Vec<_> = gleam_core::io::files_with_extension(&io, &source, "gleam")
+    let mut modules: Vec<_> = gleam_core::io::source_files(&io, &source)
         .map(|path| io.read(&path).expect("read module source"))
         .collect();
     modules.sort();

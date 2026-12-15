@@ -111,3 +111,34 @@ pub fn read_stdin() -> Result<String> {
         })?;
     Ok(src)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_gild_and_gleam_files_in_a_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(dir.path().to_path_buf()).unwrap();
+        let unformatted = "pub fn   main(){1}";
+        for name in ["one.gild", "two.gleam", "three.txt"] {
+            std::fs::write(root.join(name), unformatted).unwrap();
+        }
+
+        run(false, false, vec![root.to_string()]).unwrap();
+
+        let formatted = "pub fn main() {\n  1\n}\n";
+        assert_eq!(
+            std::fs::read_to_string(root.join("one.gild")).unwrap(),
+            formatted
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("two.gleam")).unwrap(),
+            formatted
+        );
+        assert_eq!(
+            std::fs::read_to_string(root.join("three.txt")).unwrap(),
+            unformatted
+        );
+    }
+}

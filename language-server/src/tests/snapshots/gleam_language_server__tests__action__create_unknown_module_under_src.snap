@@ -15,4 +15,4 @@ pub fn main() {
 ----- AFTER ACTION
 
 ----- FILE OPERATIONS -----
-- Create /src/wibble/wobble.gleam
+- Create /src/wibble/wobble.gild

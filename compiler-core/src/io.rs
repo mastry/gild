@@ -335,6 +335,20 @@ pub fn files_with_extension<'a>(
         .filter(|path| path.extension() == Some(extension))
 }
 
+/// Iterates over the source files (`.gild` and `.gleam`) in a directory.
+pub fn source_files<'a>(
+    io: &'a impl FileSystemReader,
+    dir: &'a Utf8Path,
+) -> impl Iterator<Item = Utf8PathBuf> + 'a {
+    DirWalker::new(dir.to_path_buf())
+        .into_file_iter(io)
+        .filter_map(Result::ok)
+        .filter(|path| {
+            path.extension()
+                .is_some_and(crate::paths::is_source_extension)
+        })
+}
+
 /// A trait used to run other programs.
 pub trait CommandExecutor {
     fn exec(&self, command: Command) -> Result<i32, Error>;

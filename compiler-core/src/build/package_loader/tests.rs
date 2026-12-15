@@ -449,3 +449,89 @@ fn cache_files_are_removed_when_source_removed() {
 
     assert_eq!(fs.files().len(), 0);
 }
+
+#[test]
+fn loads_gild_source_files() {
+    let fs = InMemoryFileSystem::new();
+    let root = Utf8Path::new("/");
+    let artefact = Utf8Path::new("/artefact");
+
+    write_src(&fs, "/src/one.gild", 0, "const x = 1");
+    write_src(&fs, "/src/two.gleam", 0, "const x = 1");
+    write_src(&fs, "/test/three.gild", 0, "const x = 1");
+
+    let mut loaded = run_loader(fs, root, artefact);
+    loaded.to_compile.sort();
+    assert_eq!(
+        loaded.to_compile,
+        vec![
+            EcoString::from("one"),
+            EcoString::from("three"),
+            EcoString::from("two"),
+        ]
+    );
+    assert!(loaded.warnings.is_empty());
+}
+
+#[test]
+fn invalid_module_name_in_gild_file_is_a_warning() {
+    let fs = InMemoryFileSystem::new();
+    let root = Utf8Path::new("/");
+    let artefact = Utf8Path::new("/artefact");
+
+    write_src(&fs, "/src/One.gild", 0, "const x = 1");
+
+    let loaded = run_loader(fs, root, artefact);
+    assert!(loaded.to_compile.is_empty());
+    assert_eq!(
+        loaded.warnings,
+        vec![Warning::InvalidSource {
+            path: Utf8PathBuf::from("/src/One.gild")
+        }]
+    );
+}
+
+#[test]
+fn gild_and_gleam_with_same_module_name() {
+    let fs = InMemoryFileSystem::new();
+    let root = Utf8Path::new("/");
+    let artefact = Utf8Path::new("/artefact");
+
+    write_src(&fs, "/src/x.gild", 0, "const x = 1");
+    write_src(&fs, "/src/x.gleam", 0, "const x = 1");
+
+    let mut defined = imbl::HashMap::new();
+    let (emitter, _warnings) = WarningEmitter::vector();
+    let loader = PackageLoader {
+        io: fs.clone(),
+        ids: UniqueIdGenerator::new(),
+        mode: Mode::Dev,
+        paths: ProjectPaths::new(root.into()),
+        warnings: &emitter,
+        codegen: CodegenRequired::Yes,
+        artefact_directory: &artefact,
+        package_name: &"my_package".into(),
+        stale_modules: &mut StaleTracker::default(),
+        already_defined_modules: &mut defined,
+        incomplete_modules: &mut HashSet::new(),
+        cached_warnings: CachedWarnings::Ignore,
+    };
+    let Err(Error::DuplicateModule {
+        module,
+        first,
+        second,
+    }) = loader.run()
+    else {
+        panic!("expected a duplicate module error");
+    };
+    assert_eq!(module, "x");
+    let mut paths = vec![first.path, second.path];
+    paths.sort();
+    assert_eq!(
+        paths,
+        vec![
+            Utf8PathBuf::from("/src/x.gild"),
+            Utf8PathBuf::from("/src/x.gleam")
+        ]
+    );
+}

@@ -1307,7 +1307,7 @@ where
         })
     }
 
-    /// Triggers after the renaming of one or more `.gleam` files, updating any
+    /// Triggers after the renaming of one or more source files, updating any
     /// imports to those modules.
     pub fn rename_files(&mut self, renames: Vec<(Url, Url)>) -> Response<Option<WorkspaceEdit>> {
         self.respond(|this| {
@@ -1622,9 +1622,10 @@ Unused labelled fields:
             .components()
             .skip(1)
             .map(|c| c.as_os_str().to_string_lossy());
-        let name = Itertools::intersperse(components, "/".into())
-            .collect::<String>()
-            .strip_suffix(".gleam")?
+        let path = Itertools::intersperse(components, "/".into()).collect::<String>();
+        let name = path
+            .strip_suffix(".gild")
+            .or_else(|| path.strip_suffix(".gleam"))?
             .into();
         Some(name)
     }

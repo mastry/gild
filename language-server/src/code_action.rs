@@ -21,7 +21,7 @@ use gleam_core::{
     config::PackageConfig,
     exhaustiveness::CompiledCase,
     parse::{extra::ModuleExtra, lexer::string_to_keyword},
-    paths::ProjectPaths,
+    paths::{ProjectPaths, SOURCE_EXTENSIONS},
     reference::{LabelKey, LabelOwner, LabelSyntax},
     strings::{to_snake_case, to_upper_camel_case},
     type_::{
@@ -13498,14 +13498,18 @@ impl<'a, IO> CreateUnknownModule<'a, IO> {
             Origin::Dev => self.paths.dev_directory(),
         };
 
-        let uri = url_from_path(&format!("{origin_directory}/{}.gleam", unknown_module_name))
-            .expect("origin directory is absolute");
+        let uri = url_from_path(&format!(
+            "{origin_directory}/{unknown_module_name}.{}",
+            SOURCE_EXTENSIONS[0]
+        ))
+        .expect("origin directory is absolute");
 
         let mut actions = vec![];
         CodeActionBuilder::new(&format!(
-            "Create {}/{}.gleam",
+            "Create {}/{}.{}",
             self.module.origin.folder_name(),
-            unknown_module_name
+            unknown_module_name,
+            SOURCE_EXTENSIONS[0]
         ))
         .kind(CodeActionKind::QuickFix)
         .document_changes(vec![DocumentChange::CreateFile(CreateFile {

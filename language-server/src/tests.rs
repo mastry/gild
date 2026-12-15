@@ -8,6 +8,7 @@ mod definition;
 mod document_highlight;
 mod document_symbols;
 mod folding_range;
+mod gild_files;
 mod hover;
 mod reference;
 mod rename;

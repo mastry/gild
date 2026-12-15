@@ -12,7 +12,7 @@ use ecow::{EcoString, eco_format};
 use crate::{
     Error, Result,
     io::{DirWalker, FileSystemReader, FileSystemWriter},
-    paths::ProjectPaths,
+    paths::{ProjectPaths, is_source_extension},
 };
 
 pub(crate) struct NativeFileCopier<'a, IO> {
@@ -76,10 +76,10 @@ where
             .expect("copy_native_files strip prefix")
             .to_path_buf();
 
-        // No need to run duplicate native file checks for .gleam files, but we
-        // still need to check for conflicting `.gleam` and `.mjs` files, so we
-        // add a special case for `.gleam`.
-        if extension == "gleam" {
+        // No need to run duplicate native file checks for source files, but we
+        // still need to check for conflicting `.gild`/`.gleam` and `.mjs`
+        // files, so we add a special case for them.
+        if is_source_extension(extension) {
             self.check_for_conflicting_javascript_modules(&relative_path)?;
             return Ok(());
         }
@@ -95,7 +95,7 @@ where
         self.check_for_duplicate(&relative_path)?;
 
         // Check for JavaScript modules conflicting between each other within
-        // the same relative path. We need to do this as '.gleam' files can
+        // the same relative path. We need to do this as source files can
         // also cause a conflict, despite not being native files, as they are
         // compiled to `.mjs`.
         self.check_for_conflicting_javascript_modules(&relative_path)?;
@@ -136,7 +136,9 @@ where
         relative_path: &Utf8PathBuf,
     ) -> Result<(), Error> {
         let mjs_path = match relative_path.extension() {
-            Some("gleam") => eco_format!("{}", relative_path.with_extension("mjs")),
+            Some(extension) if is_source_extension(extension) => {
+                eco_format!("{}", relative_path.with_extension("mjs"))
+            }
             Some("mjs") => eco_format!("{}", relative_path),
             _ => return Ok(()),
         };
@@ -151,8 +153,9 @@ where
             return Ok(());
         };
 
-        let existing_is_gleam = existing.extension() == Some("gleam");
-        if existing_is_gleam || relative_path.extension() == Some("gleam") {
+        let is_source_file = |path: &Utf8PathBuf| path.extension().is_some_and(is_source_extension);
+        let existing_is_gleam = is_source_file(&existing);
+        if existing_is_gleam || is_source_file(relative_path) {
             let (gleam_file, native_file) = if existing_is_gleam {
                 (&existing, relative_path)
             } else {

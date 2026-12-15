@@ -7,7 +7,7 @@ export * from "../prelude.mjs";
 
 
 //// javascript_source_maps/build/prod/javascript/fingerprint
-<gleam compiler version string> cache-format-1 2
+<gleam compiler version string> cache-format-2 2
 
 //// javascript_source_maps/build/prod/javascript/prelude.mjs
 <javascript prelude>

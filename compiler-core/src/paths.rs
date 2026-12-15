@@ -10,6 +10,20 @@ use camino::{Utf8Path, Utf8PathBuf};
 
 pub const ARTEFACT_DIRECTORY_NAME: &str = "_gleam_artefacts";
 
+/// The file extensions of source modules. The first is the one used for files
+/// created by tooling; the rest are still read everywhere.
+pub const SOURCE_EXTENSIONS: [&str; 2] = ["gild", "gleam"];
+
+pub fn is_source_extension(extension: &str) -> bool {
+    SOURCE_EXTENSIONS.contains(&extension)
+}
+
+/// A regex alternation matching any source extension, for example
+/// `gild|gleam`.
+pub fn source_extensions_pattern() -> String {
+    SOURCE_EXTENSIONS.join("|")
+}
+
 #[derive(Debug, Clone)]
 pub struct ProjectPaths {
     root: Utf8PathBuf,
