@@ -336,52 +336,6 @@ pub fn make_executable(_path: impl AsRef<Utf8Path>) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(target_family = "unix")]
-pub fn write_private(path: &Utf8Path, text: &str) -> Result<(), Error> {
-    use std::os::unix::fs::OpenOptionsExt;
-    tracing::debug!(path=?path, "writing_private_file");
-
-    let dir_path = path.parent().ok_or_else(|| Error::FileIo {
-        action: FileIoAction::FindParent,
-        kind: FileKind::Directory,
-        path: path.to_path_buf(),
-        cause: FileIoCause::NotFound,
-    })?;
-
-    std::fs::create_dir_all(dir_path).map_err(|e| Error::FileIo {
-        action: FileIoAction::Create,
-        kind: FileKind::Directory,
-        path: dir_path.to_path_buf(),
-        cause: FileIoCause::std_io(e),
-    })?;
-
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(path)
-        .map_err(|e| Error::FileIo {
-            action: FileIoAction::Create,
-            kind: FileKind::File,
-            path: path.to_path_buf(),
-            cause: FileIoCause::std_io(e),
-        })?;
-
-    f.write_all(text.as_bytes()).map_err(|e| Error::FileIo {
-        action: FileIoAction::WriteTo,
-        kind: FileKind::File,
-        path: path.to_path_buf(),
-        cause: FileIoCause::std_io(e),
-    })?;
-    Ok(())
-}
-
-#[cfg(not(target_family = "unix"))]
-pub fn write_private(path: &Utf8Path, text: &str) -> Result<(), Error> {
-    write(path, text)
-}
-
 pub fn write_bytes(path: &Utf8Path, bytes: &[u8]) -> Result<(), Error> {
     tracing::debug!(path=?path, "writing_file");
 
@@ -528,36 +482,6 @@ pub fn priv_directory_files(dir: &Utf8Path) -> impl Iterator<Item = Utf8PathBuf>
         })
         .map(ignore::DirEntry::into_path)
         .map(|path| Utf8PathBuf::from_path_buf(path).expect("Non Utf-8 Path"))
-}
-
-pub fn create_tar_archive(outputs: Vec<OutputFile>) -> Result<Vec<u8>, Error> {
-    tracing::debug!("creating_tar_archive");
-
-    let encoder = flate2::write::GzEncoder::new(vec![], flate2::Compression::default());
-    let mut builder = tar::Builder::new(encoder);
-
-    for file in outputs {
-        let mut header = tar::Header::new_gnu();
-        header.set_path(&file.path).map_err(|error| Error::AddTar {
-            path: file.path.clone(),
-            err: error.to_string(),
-        })?;
-        header.set_mode(0o600);
-        header.set_size(file.content.as_bytes().len() as u64);
-        header.set_cksum();
-        builder
-            .append(&header, file.content.as_bytes())
-            .map_err(|error| Error::AddTar {
-                path: file.path.clone(),
-                err: error.to_string(),
-            })?;
-    }
-
-    builder
-        .into_inner()
-        .map_err(|error| Error::TarFinish(error.to_string()))?
-        .finish()
-        .map_err(|error| Error::Gzip(error.to_string()))
 }
 
 pub fn mkdir(path: impl AsRef<Utf8Path> + Debug) -> Result<(), Error> {

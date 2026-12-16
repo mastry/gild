@@ -12,7 +12,7 @@ use gleam_core::{
     analyse::TargetSupport,
     build::{Codegen, Compile, Mode, Options, Package, Target},
     config::{DocsPage, PackageConfig},
-    docs::{Dependency, DependencyKind, DocContext},
+    docs::{Dependency, DependencyKind},
     error::Error,
     manifest::ManifestPackageSource,
     paths::ProjectPaths,
@@ -82,7 +82,6 @@ pub fn build(paths: &ProjectPaths, options: BuildOptions) -> Result<()> {
         &config,
         dependencies,
         &mut built.root_package,
-        DocContext::Build,
         &built.module_interfaces,
     )?;
 
@@ -124,7 +123,6 @@ pub(crate) fn build_documentation(
     config: &PackageConfig,
     dependencies: HashMap<EcoString, Dependency>,
     compiled: &mut Package,
-    is_hex_publish: DocContext,
     cached_modules: &imbl::HashMap<EcoString, type_::ModuleInterface>,
 ) -> Result<Vec<gleam_core::io::OutputFile>, Error> {
     compiled.attach_doc_and_module_comments();
@@ -143,7 +141,6 @@ pub(crate) fn build_documentation(
             analysed: compiled.modules.as_slice(),
             docs_pages: &pages,
             rendering_timestamp: SystemTime::now(),
-            context: is_hex_publish,
         },
         ProjectIO::new(),
     )?;

@@ -249,10 +249,7 @@ where
         flags.set(0, js && self.config.javascript.typescript_declarations);
         flags.set(1, js && self.config.javascript.source_maps);
 
-        let fingerprint = format!(
-            "{GILD_VERSION} cache-format-{CACHE_FORMAT} {}",
-            flags.bits
-        );
+        let fingerprint = format!("{GILD_VERSION} cache-format-{CACHE_FORMAT} {}", flags.bits);
 
         if self.io.is_file(&path) {
             let previous = self.io.read(&path)?;

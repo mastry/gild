@@ -26,13 +26,10 @@ x509-parser = "0.18"
 # Protobuf runtime
 prost = "0.14.4"
 
-clap = { workspace = true, features = ["derive"] }
 ecow = { workspace = true, features = ["serde"] }
 http.workspace = true
 pubgrub.workspace = true
-regex.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 
 [dev-dependencies]
 base16.workspace = true

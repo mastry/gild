@@ -36,7 +36,7 @@ use std::sync::Arc;
 use termcolor::Buffer;
 use vec1::Vec1;
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8PathBuf;
 
 pub type Name = EcoString;
 
@@ -209,15 +209,6 @@ pub enum Error {
         error: String,
     },
 
-    AddTar {
-        path: Utf8PathBuf,
-        err: String,
-    },
-
-    TarFinish(String),
-
-    Gzip(String),
-
     ShellProgramNotFound {
         program: String,
         os: OS,
@@ -357,15 +348,6 @@ pub enum Error {
         repo: String,
     },
 
-    MissingHexPublishFields {
-        description_missing: bool,
-        licence_missing: bool,
-    },
-
-    PublishNonHexDependencies {
-        package: String,
-    },
-
     UnsupportedBuildTool {
         package: String,
         build_tools: Vec<EcoString>,
@@ -387,64 +369,10 @@ pub enum Error {
 
     JavaScriptPreludeRequired,
 
-    CannotPublishTodo {
-        unfinished: Vec<EcoString>,
-    },
-
-    CannotPublishEcho {
-        unfinished: Vec<EcoString>,
-    },
-
-    CannotPublishLeakedInternalType {
-        unfinished: Vec<EcoString>,
-    },
-
-    CannotPublishEmptyModules {
-        unfinished: Vec<EcoString>,
-    },
-
-    CannotPublishWithInvalidReadme {
-        reason: InvalidReadmeReason,
-    },
-
-    HexPackageSquatting,
-
-    CannotPublishWithDefaultMain {
-        package_name: EcoString,
-    },
-
     CorruptManifest,
-
-    HexPublishReplaceRequired {
-        version: String,
-    },
-
-    HexPublishAccessDenied {
-        name: String,
-        version: String,
-    },
-
-    CannotPublishWrongVersion {
-        minimum_required_version: SmallVersion,
-        wrongfully_allowed_version: SmallVersion,
-    },
-
-    FailedToEncryptLocalHexApiKey {
-        detail: String,
-    },
-
-    FailedToDecryptLocalHexApiKey,
 
     CannotAddSelfAsDependency {
         name: EcoString,
-    },
-
-    HexSessionRevoked,
-
-    IncorrectHexOneTimePassword,
-
-    TarPathOutsideOfProjectRoot {
-        path: Utf8PathBuf,
     },
 
     CouldNotCreateTempFile {
@@ -479,15 +407,6 @@ pub enum Error {
         version: Version,
         error: String,
     },
-    /// This happens when someone tries publishing a v0 package.
-    CannotPublishV0,
-}
-
-#[derive(Debug, Eq, PartialEq, Clone, Copy)]
-pub enum InvalidReadmeReason {
-    Missing,
-    Empty,
-    Default,
 }
 
 // A wrapper that ignores the inner value for equality:
@@ -501,31 +420,6 @@ impl<T> PartialEq for NeverEqual<T> {
 }
 impl<T> Eq for NeverEqual<T> {}
 
-/// This is to make clippy happy and not make the error variant too big by
-/// storing an entire `hexpm::version::Version` in the error.
-///
-/// This is enough to report wrong Gleam compiler versions.
-///
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
-pub struct SmallVersion {
-    major: u8,
-    minor: u8,
-    patch: u8,
-}
-
-impl SmallVersion {
-    pub fn from_hexpm(version: Version) -> Self {
-        Self {
-            major: version.major as u8,
-            minor: version.minor as u8,
-            patch: version.patch as u8,
-        }
-    }
-
-    pub fn to_semver_string(&self) -> String {
-        format!("{}.{}.{}", self.major, self.minor, self.patch)
-    }
-}
 #[derive(Debug, Clone, Eq, PartialEq, Copy)]
 pub enum OS {
     Linux(Distro),
@@ -668,49 +562,7 @@ impl Error {
     }
 
     pub fn hex(error: hexpm::ApiError) -> Error {
-        match error {
-            hexpm::ApiError::Json(_)
-            | hexpm::ApiError::Io(_)
-            | hexpm::ApiError::RateLimited
-            | hexpm::ApiError::InvalidCredentials
-            | hexpm::ApiError::UnexpectedResponse(_, _)
-            | hexpm::ApiError::InvalidPackageNameFormat(_)
-            | hexpm::ApiError::IncorrectPayloadSignature
-            | hexpm::ApiError::InvalidProtobuf(_)
-            | hexpm::ApiError::InvalidVersionFormat(_)
-            | hexpm::ApiError::NotFound
-            | hexpm::ApiError::InvalidVersionRequirementFormat(_)
-            | hexpm::ApiError::IncorrectChecksum
-            | hexpm::ApiError::Forbidden
-            | hexpm::ApiError::NotReplacing
-            | hexpm::ApiError::LateModification
-            | hexpm::ApiError::LateDeletion
-            | hexpm::ApiError::OAuthTimeout
-            | hexpm::ApiError::OAuthAccessDenied
-            | hexpm::ApiError::ExpiredToken => Self::Hex(error.summarise()),
-
-            hexpm::ApiError::OAuthRefreshTokenRejected => Self::HexSessionRevoked,
-
-            hexpm::ApiError::IncorrectOneTimePassword => Self::IncorrectHexOneTimePassword,
-        }
-    }
-
-    pub fn add_tar<P, E>(path: P, error: E) -> Error
-    where
-        P: AsRef<Utf8Path>,
-        E: std::error::Error,
-    {
-        Self::AddTar {
-            path: path.as_ref().to_path_buf(),
-            err: error.to_string(),
-        }
-    }
-
-    pub fn finish_tar<E>(error: E) -> Error
-    where
-        E: std::error::Error,
-    {
-        Self::TarFinish(error.to_string())
+        Self::Hex(error.summarise())
     }
 
     pub fn dependency_resolution_failed<T: PackageFetcher>(
@@ -1202,141 +1054,6 @@ errors."
 
     pub fn to_diagnostics(&self) -> Vec<Diagnostic> {
         match self {
-            Error::HexSessionRevoked => vec![Diagnostic {
-                title: "Hex session revoked".into(),
-                text: "Your Hex session has been revoked or has expired.
-
-You'll need to re-authenticate to continue using Hex."
-                    .into(),
-                hint: Some("Run 'gleam hex authenticate' to log in again.".into()),
-                level: Level::Error,
-                location: None,
-            }],
-
-            Error::TarPathOutsideOfProjectRoot { path } => vec![Diagnostic {
-                title: "Cannot add path to tar archive".into(),
-                text: wrap(&format!(
-                    "The path {path} is outside this Gleam project, \
-so we cannot safely add it to the archive for publishing. If we permitted this \
-then malicious actors could abuse this functionality to trick you into sharing \
-your private information.
-
-Move the file into your Gleam project and try again."
-                )),
-                hint: None,
-                level: Level::Error,
-                location: None,
-            }],
-
-            Error::IncorrectHexOneTimePassword => {
-                let text =
-                    "That two-factor authentication code was rejected by Hex, please try again.
-
-If you need to reconfigure your Hex two-factor security it can be done
-via the Hex website: https://hex.pm/dashboard/security
-"
-                    .into();
-
-                vec![Diagnostic {
-                    title: "Incorrect two-factor authentication code".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: None,
-                }]
-            }
-
-            Error::HexPackageSquatting => {
-                let text =
-                    "You appear to be attempting to reserve a name on Hex rather than publishing a
-working package. This is against the Hex terms of service and can result in
-package deletion or account suspension.
-"
-                    .into();
-
-                vec![Diagnostic {
-                    title: "Invalid Hex package".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: None,
-                }]
-            }
-
-            Error::CannotPublishWithInvalidReadme {
-                reason: InvalidReadmeReason::Default,
-            } => {
-                let text =
-                    "You appear to be attempting to publish a package with the default README
-generated by the `gild new` command. That is meant as a placeholder and a
-published package should have its own carefully written README.
-"
-                    .into();
-
-                vec![Diagnostic {
-                    title: "Cannot publish with default README".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: Some(
-                        "Update your project's README to describe it before publishing".into(),
-                    ),
-                }]
-            }
-
-            Error::CannotPublishWithInvalidReadme {
-                reason: InvalidReadmeReason::Missing,
-            } => {
-                let text = "You appear to be attempting to publish a package with no README.
-All published packages should have one.
-"
-                .into();
-
-                vec![Diagnostic {
-                    title: "Cannot publish with no README".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: Some("Add a README to your project before publishing.".into()),
-                }]
-            }
-
-            Error::CannotPublishWithInvalidReadme {
-                reason: InvalidReadmeReason::Empty,
-            } => {
-                let text = "You appear to be attempting to publish a package with an empty README.
-All published packages should have a non empty README.
-"
-                .into();
-
-                vec![Diagnostic {
-                    title: "Cannot publish with empty README".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: Some(
-                        "Update your project's README to describe it before publishing".into(),
-                    ),
-                }]
-            }
-
-            Error::CannotPublishWithDefaultMain { package_name } => {
-                let text = wrap_format!(
-                    "Packages with the default main function cannot be published
-
-Remove or modify the main function that contains only:
-    `io.println(\"Hello from {package_name}!\")`"
-                );
-
-                vec![Diagnostic {
-                    title: "Cannot publish with default main function".into(),
-                    text,
-                    level: Level::Error,
-                    location: None,
-                    hint: None,
-                }]
-            }
-
             Error::InvalidProjectName { name, reason } => {
                 let text = format_invalid_project_name_error(name, reason, &None);
 
@@ -1555,124 +1272,6 @@ be updated.
                 location: None,
             }],
 
-            Error::CannotPublishTodo { unfinished } => vec![Diagnostic {
-                title: "Cannot publish unfinished code".into(),
-                text: format!(
-                    "These modules contain todo expressions and cannot be published:
-
-{}
-
-Please remove them and try again.
-",
-                    unfinished
-                        .iter()
-                        .map(|name| format!("  - {}", name.as_str()))
-                        .join("\n")
-                ),
-                level: Level::Error,
-                hint: None,
-                location: None,
-            }],
-
-            Error::CannotPublishEcho { unfinished } => vec![Diagnostic {
-                title: "Cannot publish unfinished code".into(),
-                text: format!(
-                    "These modules contain echo expressions and cannot be published:
-
-{}
-
-`echo` is only meant for debug printing, please remove them and try again.
-",
-                    unfinished
-                        .iter()
-                        .map(|name| format!("  - {}", name.as_str()))
-                        .join("\n")
-                ),
-                level: Level::Error,
-                hint: None,
-                location: None,
-            }],
-
-            Error::CannotPublishWrongVersion {
-                minimum_required_version,
-                wrongfully_allowed_version,
-            } => {
-                let minimum_required_version = minimum_required_version.to_semver_string();
-                let wrongfully_allowed_version = wrongfully_allowed_version.to_semver_string();
-
-                vec![Diagnostic {
-                    title: "Cannot publish package with wrong Gleam version range".into(),
-                    text: wrap(&format!(
-                        "Your package uses features that require at least v{minimum_required_version}.
-But the Gleam version range specified in your `gild.toml` would allow this \
-code to run on an earlier version like v{wrongfully_allowed_version}, \
-resulting in compilation errors!"
-                    )),
-                    level: Level::Error,
-                    hint: Some(format!(
-                        "Remove the version constraint from your `gild.toml` or update it to be:
-
-    gleam = \">= {minimum_required_version}\""
-                    )),
-                    location: None,
-                }]
-            }
-
-            Error::CannotPublishLeakedInternalType { unfinished } => vec![Diagnostic {
-                title: "Cannot publish unfinished code".into(),
-                text: format!(
-                    "These modules leak internal types in their public API and cannot be published:
-
-{}
-
-Please make sure internal types do not appear in public functions and try again.
-",
-                    unfinished
-                        .iter()
-                        .map(|name| format!("  - {}", name.as_str()))
-                        .join("\n")
-                ),
-                level: Level::Error,
-                hint: None,
-                location: None,
-            }],
-
-            Error::CannotPublishEmptyModules { unfinished } => vec![Diagnostic {
-                title: "Cannot publish empty modules".into(),
-                text: wrap_format!(
-                    "These modules contain no public definitions and cannot be published:
-
-{}
-
-Please add public functions, types, or constants to these modules, or remove them and try again.",
-                    unfinished
-                        .iter()
-                        .map(|name| format!("  - {}", name.as_str()))
-                        .join("\n")
-                ),
-                level: Level::Error,
-                hint: None,
-                location: None,
-            }],
-
-            Error::CannotPublishV0 => vec![Diagnostic {
-                title: "Cannot publish v0 package".into(),
-                text: wrap_format!(
-                    "Gleam's package manager relies on semantic versioning to \
-resolve versions and update packages, but semantic versioning does not apply \
-to 0.x.x releases. Change this package's version to 1.0.0 to release it."
-                ),
-                level: Level::Error,
-                location: None,
-                hint: Some(
-                    "If you are looking to get feedback on a pre release, \
-consider publishing the package as a release candidate or using Git \
-dependencies instead: \
-https://gleam.run/documentation/gleam-toml-reference/#Git-dependencies"
-                        .into(),
-                ),
-            }],
-
             Error::AmbiguousPackageConfig { directory } => vec![Diagnostic {
                 title: "Ambiguous package configuration".into(),
                 text: format!(
@@ -1836,41 +1435,6 @@ The error from the shell command was:
                 }]
             }
 
-            Error::Gzip(detail) => {
-                let text = format!(
-                    "There was a problem when applying gzip compression.
-
-This was error from the gzip library:
-
-    {detail}"
-                );
-                vec![Diagnostic {
-                    title: "Gzip compression failure".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
-            Error::AddTar { path, err } => {
-                let text = wrap_format!(
-                    "There was a problem when attempting to add the file {path} \
-to a tar archive.
-
-This was error from the tar library:
-
-    {err}"
-                );
-                vec![Diagnostic {
-                    title: "Failure creating tar archive".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
             Error::ExpandTar { error } => {
                 let text = format!(
                     "There was a problem when attempting to expand a to a tar archive.
@@ -1881,23 +1445,6 @@ This was error from the tar library:
                 );
                 vec![Diagnostic {
                     title: "Failure opening tar archive".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
-            Error::TarFinish(detail) => {
-                let text = format!(
-                    "There was a problem when creating a tar archive.
-
-This was error from the tar library:
-
-    {detail}"
-                );
-                vec![Diagnostic {
-                    title: "Failure creating tar archive".into(),
                     text,
                     hint: None,
                     level: Level::Error,
@@ -2053,41 +1600,6 @@ https://learn.microsoft.com/en-us/windows/apps/get-started/enable-your-device-fo
                     title: "File IO failure".into(),
                     text,
                     hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
-            Error::FailedToEncryptLocalHexApiKey { detail } => {
-                let text = wrap_format!(
-                    "A problem was encountered \
-encrypting the local Hex API key with the given password.
-The error from the encryption library was:
-
-    {detail}"
-                );
-                vec![Diagnostic {
-                    title: "Failed to encrypt data".into(),
-                    text,
-                    hint: None,
-                    level: Level::Error,
-                    location: None,
-                }]
-            }
-
-            Error::FailedToDecryptLocalHexApiKey => {
-                let text = wrap_format!(
-                    "Unable to decrypt the local Hex API key with the given password.
-Did you make a typo? Please try again."
-                );
-                vec![Diagnostic {
-                    title: "Failed to decrypt local Hex API key".into(),
-                    text,
-                    hint: Some(
-                        "If you have forgotten your local password you can create a new one
-with `gleam hex authenticate`."
-                            .into(),
-                    ),
                     level: Level::Error,
                     location: None,
                 }]
@@ -2585,48 +2097,6 @@ dev_dependencies sections of the gild.toml file."
                 }]
             }
 
-            Error::MissingHexPublishFields {
-                description_missing,
-                licence_missing,
-            } => {
-                let mut text =
-                    "Licence information and package description are required to publish a
-package to Hex.\n"
-                        .to_string();
-                text.push_str(if *description_missing && *licence_missing {
-                    r#"Add the licences and description fields to your gild.toml file.
-
-description = ""
-licences = ["Apache-2.0"]"#
-                } else if *description_missing {
-                    r#"Add the description field to your gild.toml file.
-
-description = """#
-                } else {
-                    r#"Add the licences field to your gild.toml file.
-
-licences = ["Apache-2.0"]"#
-                });
-                vec![Diagnostic {
-                    title: "Missing required package fields".into(),
-                    text,
-                    hint: None,
-                    location: None,
-                    level: Level::Error,
-                }]
-            }
-
-            Error::PublishNonHexDependencies { package } => vec![Diagnostic {
-                title: "Unpublished dependencies".into(),
-                text: wrap_format!(
-                    "The package cannot be published to Hex \
-because dependency `{package}` is not a Hex dependency.",
-                ),
-                hint: None,
-                location: None,
-                level: Level::Error,
-            }],
-
             Error::UnsupportedBuildTool {
                 package,
                 build_tools,
@@ -2726,34 +2196,6 @@ issue in our tracker: https://github.com/gleam-lang/gleam/issues",
                 level: Level::Error,
                 location: None,
                 hint: Some("Please run `gild update` to fix it.".into()),
-            }],
-
-            Error::HexPublishReplaceRequired { version } => vec![Diagnostic {
-                title: "Version already published".into(),
-                text: wrap_format!(
-                    "Version v{version} has already been published.
-This release has been recently published so you can replace it \
-or you can publish it using a different version number"
-                ),
-                level: Level::Error,
-                location: None,
-                hint: Some(
-                    "Please add the --replace flag if you want to replace the release.".into(),
-                ),
-            }],
-            Error::HexPublishAccessDenied { name, version } => vec![Diagnostic {
-                title: "Access denied".to_string(),
-                text: wrap_format!(
-                    "You are not one of the maintainers of the {name} package, so \
-you cannot publish a new {version} version. Are you logged into the correct account?
-
-If you are trying to publish a new package then you will need to pick another, \
-as this one is already in use.
-"
-                ),
-                level: Level::Error,
-                location: None,
-                hint: None,
             }],
 
             Error::CannotAddSelfAsDependency { name } => vec![Diagnostic {
@@ -2896,9 +2338,6 @@ not be found in the Hex package repository."
             Error::Format { .. } => "source code incorrectly formatted".into(),
             Error::Hex(error) => eco_format!("Hex error: {error}"),
             Error::ExpandTar { error } => EcoString::from(error.to_string()),
-            Error::AddTar { err, .. } => EcoString::from(err.to_string()),
-            Error::TarFinish(error) => EcoString::from(error.to_string()),
-            Error::Gzip(error) => EcoString::from(error.to_string()),
             Error::ShellProgramNotFound { program, .. } => {
                 eco_format!("shell program `{program}` not found")
             }
@@ -2992,12 +2431,6 @@ not be found in the Hex package repository."
             } => eco_format!(
                 "The path {path} does not exist in the git repository {repo} for package {package}"
             ),
-            Error::MissingHexPublishFields { .. } => {
-                "The package was missing required fields for publishing".into()
-            }
-            Error::PublishNonHexDependencies { package } => {
-                eco_format!("Dependency {package:?} has not been published to Hex")
-            }
             Error::UnsupportedBuildTool {
                 package,
                 build_tools,
@@ -3031,50 +2464,10 @@ not be found in the Hex package repository."
             Error::JavaScriptPreludeRequired => {
                 "The --javascript-prelude flag must be given when compiling to JavaScript".into()
             }
-            Error::CannotPublishTodo { unfinished } => eco_format!(
-                "The modules {unfinished:?} contain todo expressions and so \
-cannot be published"
-            ),
-            Error::CannotPublishEcho { unfinished } => eco_format!(
-                "The modules {unfinished:?} contain todo expressions and so \
-cannot be published"
-            ),
-            Error::CannotPublishLeakedInternalType { unfinished } => eco_format!(
-                "The modules {unfinished:?} contain internal types in their \
-public API so cannot be published"
-            ),
-            Error::CannotPublishEmptyModules { unfinished } => {
-                eco_format!("The modules {unfinished:?} are empty and so cannot be published")
-            }
-            Error::CannotPublishWithInvalidReadme { .. } => {
-                "Publishing packages with an invalid README is not permitted".into()
-            }
-            Error::HexPackageSquatting => {
-                "Publishing packages to reserve names is not permitted".into()
-            }
-            Error::CannotPublishWithDefaultMain { .. } => {
-                "The package includes the default main function so cannot be published".into()
-            }
             Error::CorruptManifest => "Corrupt manifest.toml".into(),
-            Error::HexPublishReplaceRequired { .. } => "Version already published".into(),
-            Error::HexPublishAccessDenied { name, version } => {
-                eco_format!("Insufficient permissions to publish {name} {version}")
-            }
-            Error::CannotPublishWrongVersion { .. } => {
-                "The gleam version constraint is wrong and so cannot be published".into()
-            }
-            Error::FailedToEncryptLocalHexApiKey { .. } => {
-                "Failed to encrypt local Hex API key".into()
-            }
-            Error::FailedToDecryptLocalHexApiKey => "Failed to decrypt local Hex API key".into(),
             Error::CannotAddSelfAsDependency { .. } => {
                 "Cannot add a package with the same name as a dependency".into()
             }
-            Error::HexSessionRevoked => "Hex session revoked".into(),
-            Error::IncorrectHexOneTimePassword => "Incorrect Hex one-time-password".into(),
-            Error::TarPathOutsideOfProjectRoot { path } => eco_format!(
-                "{path} could not be added to the tarball as it is outside the project root"
-            ),
             Error::CouldNotCreateTempFile { error } => {
                 eco_format!("could not create temp file: {error}")
             }
@@ -3093,7 +2486,6 @@ public API so cannot be published"
             Error::ReadPackageMetadata { error, .. } => {
                 eco_format!("reading package metadata failed: {error}")
             }
-            Error::CannotPublishV0 => "Cannot publish a v0 package".into(),
         }
     }
 }
@@ -6200,7 +5592,9 @@ fn incompatible_version_description(
     gleam_compat_version: &str,
 ) -> String {
     if key == "gild" {
-        format!("requires a Gild version satisfying {required_version} but you are using Gild {gild_version}")
+        format!(
+            "requires a Gild version satisfying {required_version} but you are using Gild {gild_version}"
+        )
     } else {
         format!(
             "requires a Gleam version satisfying {required_version} but you are using \

@@ -4,6 +4,7 @@
 use super::*;
 use crate::io::memory::InMemoryFileSystem;
 use camino::Utf8PathBuf;
+use hexpm::version::Version;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicUsize, Ordering},

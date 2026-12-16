@@ -76,7 +76,6 @@ pub mod config;
 pub mod dependency;
 pub mod diagnostic;
 pub mod docs;
-pub mod encryption;
 pub mod error;
 pub mod hex;
 pub mod io;
@@ -91,7 +90,6 @@ pub mod strings;
 pub mod type_;
 pub mod uid;
 pub mod version;
-pub mod version_bump;
 pub mod warning;
 
 pub(crate) mod ast_folder;

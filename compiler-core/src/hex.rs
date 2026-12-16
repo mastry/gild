@@ -7,15 +7,12 @@ mod tests;
 use std::io::Read;
 
 use camino::Utf8Path;
-use clap::ValueEnum;
 use debug_ignore::DebugIgnore;
 use ecow::EcoString;
 use erlang_consult::Term;
 use flate2::read::GzDecoder;
 use futures::future;
-use hexpm::{ApiError, WriteActionCredentials, version::Version};
 use itertools::Itertools;
-use strum::{EnumString, VariantNames};
 use tar::Archive;
 
 use crate::{
@@ -35,165 +32,6 @@ J1i2xWFndWa6nfFnRxZmCStCOZWYYPlaxr+FZceFbpMwzTNs4g3d4tLNUcbKAIH4
 0wIDAQAB
 -----END PUBLIC KEY-----
 ";
-
-fn key_name(hostname: &str) -> String {
-    format!("gleam-{hostname}")
-}
-
-pub async fn publish_package<Http: HttpClient>(
-    release_tarball: Vec<u8>,
-    version: String,
-    name: &str,
-    api_key: &WriteActionCredentials,
-    config: &hexpm::Config,
-    replace: bool,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!("Publishing package, replace: {}", replace);
-    let request = hexpm::api_publish_package_request(release_tarball, api_key, config, replace);
-    let response = http.send(request).await?;
-    hexpm::api_publish_package_response(response).map_err(|error| match error {
-        ApiError::NotReplacing => Error::HexPublishReplaceRequired { version },
-        ApiError::Forbidden => Error::HexPublishAccessDenied {
-            name: name.into(),
-            version,
-        },
-        ApiError::Json(_)
-        | ApiError::Io(_)
-        | ApiError::RateLimited
-        | ApiError::InvalidCredentials
-        | ApiError::UnexpectedResponse(..)
-        | ApiError::InvalidPackageNameFormat(_)
-        | ApiError::IncorrectPayloadSignature
-        | ApiError::InvalidProtobuf(_)
-        | ApiError::InvalidVersionFormat(_)
-        | ApiError::NotFound
-        | ApiError::InvalidVersionRequirementFormat(_)
-        | ApiError::IncorrectChecksum
-        | ApiError::OAuthTimeout
-        | ApiError::OAuthAccessDenied
-        | ApiError::ExpiredToken
-        | ApiError::OAuthRefreshTokenRejected
-        | ApiError::IncorrectOneTimePassword
-        | ApiError::LateDeletion
-        | ApiError::LateModification => Error::hex(error),
-    })
-}
-
-pub async fn add_owner<Http: HttpClient>(
-    api_key: &WriteActionCredentials,
-    package_name: String,
-    new_owner_username_or_email: String,
-    level: hexpm::OwnerLevel,
-    config: &hexpm::Config,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!(
-        "Adding {} as owner of `{}`",
-        new_owner_username_or_email,
-        package_name
-    );
-    let request = hexpm::api_add_owner_request(
-        &package_name,
-        &new_owner_username_or_email,
-        level,
-        api_key,
-        config,
-    );
-    let response = http.send(request).await?;
-    hexpm::api_add_owner_response(response).map_err(Error::hex)
-}
-
-pub async fn transfer_owner<Http: HttpClient>(
-    api_key: &WriteActionCredentials,
-    package_name: String,
-    new_owner_username_or_email: String,
-    config: &hexpm::Config,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!(
-        "Transferring ownership of `{}` to {}",
-        package_name,
-        new_owner_username_or_email
-    );
-    let request = hexpm::api_transfer_owner_request(
-        &package_name,
-        &new_owner_username_or_email,
-        api_key,
-        config,
-    );
-    let response = http.send(request).await?;
-    hexpm::api_transfer_owner_response(response).map_err(Error::hex)
-}
-
-#[derive(Debug, EnumString, VariantNames, ValueEnum, Clone, Copy, PartialEq, Eq)]
-#[strum(serialize_all = "lowercase")]
-pub enum RetirementReason {
-    Other,
-    Invalid,
-    Security,
-    Deprecated,
-    Renamed,
-}
-
-impl RetirementReason {
-    pub fn to_library_enum(&self) -> hexpm::RetirementReason {
-        match self {
-            RetirementReason::Other => hexpm::RetirementReason::Other,
-            RetirementReason::Invalid => hexpm::RetirementReason::Invalid,
-            RetirementReason::Security => hexpm::RetirementReason::Security,
-            RetirementReason::Deprecated => hexpm::RetirementReason::Deprecated,
-            RetirementReason::Renamed => hexpm::RetirementReason::Renamed,
-        }
-    }
-}
-
-pub async fn retire_release<Http: HttpClient>(
-    package: &str,
-    version: &str,
-    reason: RetirementReason,
-    message: Option<&str>,
-    api_key: &WriteActionCredentials,
-    config: &hexpm::Config,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!(package=%package, version=%version, "retiring_hex_release");
-    let request = hexpm::api_retire_release_request(
-        package,
-        version,
-        reason.to_library_enum(),
-        message,
-        api_key,
-        config,
-    );
-    let response = http.send(request).await?;
-    hexpm::api_retire_release_response(response).map_err(Error::hex)
-}
-
-pub async fn unretire_release<Http: HttpClient>(
-    package: &str,
-    version: &str,
-    api_key: &WriteActionCredentials,
-    config: &hexpm::Config,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!(package=%package, version=%version, "retiring_hex_release");
-    let request = hexpm::api_unretire_release_request(package, version, api_key, config);
-    let response = http.send(request).await?;
-    hexpm::api_unretire_release_response(response).map_err(Error::hex)
-}
-
-pub async fn remove_api_key<Http: HttpClient>(
-    hostname: &str,
-    config: &hexpm::Config,
-    auth_key: &WriteActionCredentials,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!("Deleting API key from Hex");
-    let request = hexpm::api_remove_api_key_request(&key_name(hostname), auth_key, config);
-    let response = http.send(request).await?;
-    hexpm::api_remove_api_key_response(response).map_err(Error::hex)
-}
 
 #[derive(Debug)]
 pub struct Downloader {
@@ -401,22 +239,6 @@ fn hex_outer_checksum(package: &ManifestPackage) -> &Base16Checksum {
             panic!("Attempt to download non-hex package from hex")
         }
     }
-}
-
-pub async fn publish_documentation<Http: HttpClient>(
-    name: &str,
-    version: &Version,
-    archive: Vec<u8>,
-    api_key: &WriteActionCredentials,
-    config: &hexpm::Config,
-    http: &Http,
-) -> Result<()> {
-    tracing::info!("publishing_documentation");
-    let request =
-        hexpm::api_publish_docs_request(name, &version.to_string(), archive, api_key, config)
-            .map_err(Error::hex)?;
-    let response = http.send(request).await?;
-    hexpm::api_publish_docs_response(response).map_err(Error::hex)
 }
 
 /// Build metadata read from a Hex package tarball's metadata.config

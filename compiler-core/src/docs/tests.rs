@@ -18,7 +18,7 @@ use crate::{
         TargetCodegenConfiguration,
     },
     config::{DocsPage, PackageConfig, Repository},
-    docs::{DocContext, search_item_for_module, search_item_for_type, search_item_for_value},
+    docs::{search_item_for_module, search_item_for_type, search_item_for_value},
     io::{FileSystemWriter, memory::InMemoryFileSystem},
     parse::extra::ModuleExtra,
     paths::ProjectPaths,
@@ -34,16 +34,10 @@ use http::Uri;
 use itertools::Itertools;
 use serde_json::to_string as serde_to_string;
 
-#[derive(Default)]
-struct CompileWithMarkdownPagesOpts {
-    hex_publish: Option<DocContext>,
-}
-
 fn compile_with_markdown_pages(
     config: PackageConfig,
     modules: Vec<(&str, &str)>,
     markdown_pages: Vec<(&str, &str)>,
-    opts: CompileWithMarkdownPagesOpts,
 ) -> EcoString {
     let fs = InMemoryFileSystem::new();
     for (name, src) in modules {
@@ -114,11 +108,6 @@ fn compile_with_markdown_pages(
             analysed: &modules,
             docs_pages: &docs_pages,
             rendering_timestamp: SystemTime::UNIX_EPOCH,
-            context: if let Some(doc_context) = opts.hex_publish {
-                doc_context
-            } else {
-                DocContext::HexPublish
-            },
         },
         pages_fs,
     )
@@ -132,10 +121,7 @@ fn compile_with_markdown_pages(
             file.path.as_str(),
             file.content
                 .text()?
-                .replace(
-                    &format!("?v={GILD_VERSION}"),
-                    "?v=GLEAM_VERSION_HERE",
-                )
+                .replace(&format!("?v={GILD_VERSION}"), "?v=GLEAM_VERSION_HERE",)
         ))
     })
     .collect::<String>()
@@ -144,12 +130,7 @@ fn compile_with_markdown_pages(
 }
 
 pub fn compile(config: PackageConfig, modules: Vec<(&str, &str)>) -> EcoString {
-    compile_with_markdown_pages(
-        config,
-        modules,
-        vec![],
-        CompileWithMarkdownPagesOpts::default(),
-    )
+    compile_with_markdown_pages(config, modules, vec![])
 }
 
 fn compile_documentation(
@@ -493,12 +474,7 @@ pub fn indentation_test() {
 }
 ```",
     )];
-    insta::assert_snapshot!(compile_with_markdown_pages(
-        config,
-        vec![],
-        pages,
-        CompileWithMarkdownPagesOpts::default()
-    ));
+    insta::assert_snapshot!(compile_with_markdown_pages(config, vec![], pages));
 }
 
 #[test]
@@ -691,86 +667,6 @@ fn source_link_for_hex_backup_uses_only_the_start_line() {
         html.contains("https://hex.pm/packages/test_project_name/1.2.3/files/src/app.gleam#L1\"")
     );
     assert!(!html.contains("#L1-L3"));
-}
-
-#[test]
-fn canonical_link() {
-    let mut config = PackageConfig::default();
-    config.name = EcoString::from("test_project_name");
-    let modules = vec![
-        (
-            "app.gleam",
-            r#"
-/// Here is some documentation
-pub fn one() {
-  1
-}
-"#,
-        ),
-        (
-            "gleam/otp/actor.gleam",
-            r#"
-/// Here is some documentation
-pub fn one() {
-  1
-}
-"#,
-        ),
-    ];
-
-    let pages = vec![(
-        "LICENSE",
-        r#"
-# LICENSE
-    "#,
-    )];
-    insta::assert_snapshot!(compile_with_markdown_pages(
-        config,
-        modules,
-        pages,
-        CompileWithMarkdownPagesOpts::default()
-    ));
-}
-
-#[test]
-fn no_hex_publish() {
-    let mut config = PackageConfig::default();
-    config.name = EcoString::from("test_project_name");
-    let modules = vec![
-        (
-            "app.gleam",
-            r#"
-/// Here is some documentation
-pub fn one() {
-  1
-}
-"#,
-        ),
-        (
-            "gleam/otp/actor.gleam",
-            r#"
-/// Here is some documentation
-pub fn one() {
-  1
-}
-"#,
-        ),
-    ];
-
-    let pages = vec![(
-        "LICENSE",
-        r#"
-# LICENSE
-    "#,
-    )];
-    insta::assert_snapshot!(compile_with_markdown_pages(
-        config,
-        modules,
-        pages,
-        CompileWithMarkdownPagesOpts {
-            hex_publish: Some(DocContext::Build)
-        }
-    ));
 }
 
 fn create_sample_search_data() -> SearchData {

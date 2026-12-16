@@ -29,12 +29,6 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use serde_json::to_string as serde_to_string;
 
-#[derive(PartialEq, Eq, Copy, Clone, Debug)]
-pub enum DocContext {
-    HexPublish,
-    Build,
-}
-
 #[derive(PartialEq, Debug, Serialize, Deserialize)]
 pub struct PackageInformation {
     #[serde(rename = "gleam.toml")]
@@ -63,7 +57,6 @@ pub struct DocumentationConfig<'a> {
     pub analysed: &'a [Module],
     pub docs_pages: &'a [DocsPage],
     pub rendering_timestamp: SystemTime,
-    pub context: DocContext,
 }
 
 pub fn generate_html<IO: FileSystemReader>(
@@ -77,7 +70,6 @@ pub fn generate_html<IO: FileSystemReader>(
         analysed,
         docs_pages,
         rendering_timestamp,
-        context: is_hex_publish,
     } = config;
 
     let modules = analysed
@@ -114,23 +106,7 @@ pub fn generate_html<IO: FileSystemReader>(
             path,
         });
 
-    let url = if is_hex_publish == DocContext::HexPublish {
-        &format!("https://{}.hexdocs.pm", config.name.replace("_", "-"))
-    } else {
-        ""
-    };
-
-    // https://github.com/gleam-lang/gleam/issues/3020
-    let links: Vec<_> = match is_hex_publish {
-        DocContext::HexPublish => doc_links
-            .chain(repo_link)
-            .chain([Link {
-                name: "Hex".into(),
-                path: format!("https://hex.pm/packages/{0}", config.name),
-            }])
-            .collect(),
-        DocContext::Build => doc_links.chain(repo_link).collect(),
-    };
+    let links: Vec<_> = doc_links.chain(repo_link).collect();
 
     let mut files = vec![];
 
@@ -190,11 +166,9 @@ pub fn generate_html<IO: FileSystemReader>(
             project_name: &config.name,
             page_title: &page_title,
             page_meta_description: &page_meta_description,
-            file_path: &path.clone(),
             project_version: &config.version.to_string(),
             content: rendered_content,
             rendering_timestamp: &rendering_timestamp,
-            url,
             unnest: &unnest,
         };
 
@@ -247,7 +221,6 @@ pub fn generate_html<IO: FileSystemReader>(
 
         let template = ModuleTemplate {
             gleam_version: GILD_VERSION,
-            url,
             unnest,
             links: &links,
             pages: &pages,
@@ -257,7 +230,6 @@ pub fn generate_html<IO: FileSystemReader>(
             page_title: &page_title,
             page_meta_description,
             module_name: EcoString::from(&name),
-            file_path: &path.clone(),
             project_version: &config.version.to_string(),
             types,
             values,
@@ -662,10 +634,8 @@ struct DocsValues<'a> {
 struct PageTemplate<'a> {
     gleam_version: &'a str,
     unnest: &'a str,
-    url: &'a str,
     page_title: &'a str,
     page_meta_description: &'a str,
-    file_path: &'a Utf8PathBuf,
     project_name: &'a str,
     project_version: &'a str,
     pages: &'a [Link],
@@ -680,10 +650,8 @@ struct PageTemplate<'a> {
 struct ModuleTemplate<'a> {
     gleam_version: &'a str,
     unnest: String,
-    url: &'a str,
     page_title: &'a str,
     page_meta_description: &'a str,
-    file_path: &'a Utf8PathBuf,
     module_name: EcoString,
     project_name: &'a str,
     project_version: &'a str,

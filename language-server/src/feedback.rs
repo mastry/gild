@@ -312,7 +312,7 @@ mod tests {
             }),
         };
 
-        let locationless_error = Error::Gzip("Hello!".into());
+        let locationless_error = Error::Hex("Hello!".into());
 
         let feedback = book_keeper.build_with_error(
             &locationless_error,
