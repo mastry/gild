@@ -10,7 +10,7 @@ Thanks for contributing to Gild!
 Before continuing please read our [code of conduct][code-of-conduct] which all
 contributors are expected to adhere to.
 
-[code-of-conduct]: https://github.com/mastry/rscript/blob/main/CODE_OF_CONDUCT.md
+[code-of-conduct]: https://github.com/mastry/gild/blob/main/CODE_OF_CONDUCT.md
 
 
 ## Contributing bug reports
@@ -19,7 +19,7 @@ If you have found a bug in Gild please check to see if there is an open
 ticket for this problem on [our GitHub issue tracker][issues]. If you cannot
 find an existing ticket for the bug please open a new one.
 
-[issues]: https://github.com/mastry/rscript/issues
+[issues]: https://github.com/mastry/gild/issues
 
 A bug may be a technical problem such as a compiler crash or an incorrect
 return value from a library function, or a user experience issue such as

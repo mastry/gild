@@ -39,7 +39,7 @@ fn print_compiler_bug_message(info: &PanicHookInfo<'_>) {
         buffer,
         "This is a bug in the Gild compiler, sorry!
 
-Please report this crash to https://github.com/mastry/rscript/issues/new
+Please report this crash to https://github.com/mastry/gild/issues/new
 and include this error message with your report.
 
 Panic: {location}{message}
