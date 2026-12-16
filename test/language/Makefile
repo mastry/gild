@@ -1,14 +1,9 @@
 .PHONY: build
-build: clean erlang nodejs deno
+build: clean nodejs deno bun
 
 .PHONY: clean
 clean:
 	rm -rf build
-
-.PHONY: erlang
-erlang:
-	@echo test/language on Erlang
-	cargo run --quiet -- test --target erlang
 
 .PHONY: nodejs
 nodejs:

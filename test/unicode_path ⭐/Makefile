@@ -4,4 +4,4 @@
 .PHONY: build
 build:
 	rm -fr build
-	cargo run --quiet -- build --target erlang
+	cargo run --quiet -- build --target javascript

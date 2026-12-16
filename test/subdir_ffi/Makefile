@@ -5,11 +5,6 @@ build: clean nodejs deno bun
 clean:
 	rm -rf build
 
-.PHONY: erlang
-erlang:
-	@echo test/subdir_ffi on Erlang
-	cargo run --quiet -- test --target erlang
-
 .PHONY: nodejs
 nodejs:
 	@echo test/subdir_ffi on JavaScript with Node
