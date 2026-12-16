@@ -596,7 +596,31 @@ pub enum DependencyResolutionFailureReason {
     MissingSignedChecksum { package: String, version: Version },
 }
 
+/// A hint for a requirement on a package that was renamed when the language
+/// became Gild.
+fn renamed_package_hint(package: &str) -> Option<String> {
+    (package == "rscript_stdlib").then(|| {
+        wrap_format!(
+            "`rscript_stdlib` was renamed to `gild_stdlib`. Require `gild_stdlib` \
+instead and import its modules as `gild/*` rather than `rscript/*`."
+        )
+    })
+}
+
 impl DependencyResolutionFailureReason {
+    /// The package the failure is about, if it names one.
+    fn package(&self) -> Option<&str> {
+        match self {
+            DependencyResolutionFailureReason::ErrorRetrievingDependencies { package, .. }
+            | DependencyResolutionFailureReason::ErrorChoosingVersion { package, .. }
+            | DependencyResolutionFailureReason::MissingSignedVersion { package, .. }
+            | DependencyResolutionFailureReason::MissingSignedChecksum { package, .. } => {
+                Some(package)
+            }
+            DependencyResolutionFailureReason::ErrorFetchingPackage { .. } => None,
+        }
+    }
+
     pub fn summarise(&self) -> EcoString {
         match self {
             DependencyResolutionFailureReason::ErrorRetrievingDependencies {
@@ -2427,7 +2451,7 @@ manifest.toml and a version range specified in gild.toml:
             Error::DependencyResolutionError { reason } => vec![Diagnostic {
                 title: "Dependency resolution failed".into(),
                 text: wrap(&reason.summarise()),
-                hint: None,
+                hint: reason.package().and_then(renamed_package_hint),
                 location: None,
                 level: Level::Error,
             }],
@@ -2444,8 +2468,13 @@ manifest.toml and a version range specified in gild.toml:
                     )
                     .print(),
                 );
+                let renamed_hint = derivation_tree
+                    .0
+                    .packages()
+                    .iter()
+                    .find_map(|name| renamed_package_hint(name));
                 let hint = match bundled_packages.as_slice() {
-                    [] => None,
+                    [] => renamed_hint,
                     [(name, version)] => Some(wrap_format!(
                         "`{name}` is bundled with the compiler, so only its bundled \
 version, v{version}, can be used. A package that requires another version of \

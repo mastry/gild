@@ -1,0 +1,6 @@
+---
+source: compiler-core/src/error/tests.rs
+expression: "diagnostics[0].hint.clone().unwrap()"
+---
+`rscript_stdlib` was renamed to `gild_stdlib`. Require `gild_stdlib`
+instead and import its modules as `gild/*` rather than `rscript/*`.

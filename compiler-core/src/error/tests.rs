@@ -482,3 +482,26 @@ fn io_metadata_cache_error() {
     .pretty_string();
     assert_snapshot!(error);
 }
+
+#[test]
+fn renamed_stdlib_package_gets_a_hint() {
+    let error = Error::DependencyResolutionError {
+        reason: DependencyResolutionFailureReason::ErrorChoosingVersion {
+            package: "rscript_stdlib".into(),
+            reason: Box::new(Error::Http("not found".into())),
+        },
+    };
+    let diagnostics = error.to_diagnostics();
+    assert_snapshot!(diagnostics[0].hint.clone().unwrap());
+}
+
+#[test]
+fn other_packages_get_no_renamed_hint() {
+    let error = Error::DependencyResolutionError {
+        reason: DependencyResolutionFailureReason::ErrorChoosingVersion {
+            package: "unknown".into(),
+            reason: Box::new(Error::Http("not found".into())),
+        },
+    };
+    assert_eq!(error.to_diagnostics()[0].hint, None);
+}
