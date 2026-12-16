@@ -402,3 +402,13 @@ fn new_project_does_not_write_gleam_files() {
     assert!(!path.join("src/my_project.gleam").exists());
     assert!(!path.join("test/my_project_test.gleam").exists());
 }
+
+#[test]
+fn default_readme_has_no_hex_links() {
+    let readme = super::default_readme("my_project");
+    assert!(readme.starts_with("# my_project\n"));
+    assert!(!readme.contains("hex.pm"));
+    assert!(!readme.contains("hexdocs"));
+    assert!(!readme.contains("gild add"));
+    assert!(readme.contains("gild test"));
+}
