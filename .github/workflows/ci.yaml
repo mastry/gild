@@ -121,7 +121,7 @@ jobs:
         uses: clechasseur/rs-cargo@v5.1.1
         with:
           command: install
-          args: "--path gleam-bin --target ${{ matrix.target }} --debug --locked --force"
+          args: "--path gild-bin --target ${{ matrix.target }} --debug --locked --force"
           tool: ${{ matrix.cargo-tool }}
         if: ${{ matrix.run-integration-tests }}
 

@@ -4,7 +4,7 @@
 [workspace]
 resolver = "2"
 members = [
-  "gleam-bin",
+  "gild-bin",
   "compiler-benches",
   "compiler-cli",
   "compiler-core",
