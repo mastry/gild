@@ -47,7 +47,7 @@ pub fn package_config_path(
             directory: directory.to_path_buf(),
         }),
         (false, true) => Ok(gleam),
-        (true, false) | (false, false) => Ok(gild),
+        (_, false) => Ok(gild),
     }
 }
 
