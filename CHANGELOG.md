@@ -40,6 +40,10 @@
   Erlang, they only match valid codepoints. `utf8_codepoint` and
   `utf16_codepoint` patterns are still not supported.
 
+- gild_stdlib 0.4.0 adds `gild/uint8_array`, for converting between
+  `BitArray` and JavaScript `Uint8Array` without copying, and `copy` for when
+  JavaScript code keeps writing to a buffer.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))
