@@ -24,8 +24,9 @@ existing Gleam libraries work as dependencies.
   `.gild` files would break for Gleam users.
 - Tests run with the bundled gleeunit, which finds `.gild` and `.gleam` test
   files.
-- Deno projects that restrict reads must include `gild.toml` in
-  `javascript.deno.allow_read` in their config, because gleeunit reads it.
+- Deno projects with a `gild.toml` that restrict reads must include `gild.toml`
+  in `javascript.deno.allow_read`, because gleeunit reads it. Projects with a
+  `gleam.toml` keep `gleam.toml` there.
 
 ```sh
 gild new my_project

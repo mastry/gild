@@ -57,7 +57,10 @@ the bundled gleeunit finds `.gild` tests. The compiler reads `gild.toml` or
     (`.replace(".gleam", ".mjs")` became `.replace(/\.(gild|gleam)$/, ".mjs")`).
   - A new `readProjectConfig()` reads `gild.toml`, then `gleam.toml`, and
     `readRootPackageName` takes the package name from whichever it found. The
-    error message names that file.
+    error message names that file. On Deno it first tries the candidates whose
+    read permission is already granted (`Deno.permissions.querySync`), so a
+    `gleam.toml` project with upstream's `allow_read` list is not prompted for
+    `gild.toml`; if neither is granted it uses the order above.
 - SPDX licence headers added, dated with the upstream repository's first year (2021). `README.md` is otherwise unchanged and still describes `gleam.toml`.
 
 Run each package's tests with `gild test` in its directory.

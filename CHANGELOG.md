@@ -24,8 +24,9 @@
   `GILD_LOG`, `GILD_LOG_NOCOLOUR` and `GILD_CACERTS_PATH`, and the global cache
   directory is `gild`. `rscript_stdlib` is now `gild_stdlib`, with `gild/*`
   modules. The bundled gleeunit finds tests in `.gild` and `.gleam` files and
-  reads `gild.toml` or `gleam.toml`. Deno projects that restrict reads need
-  `gild.toml` in `javascript.deno.allow_read`.
+  reads `gild.toml` or `gleam.toml`. Deno projects with a `gild.toml` that
+  restrict reads need `gild.toml` in `javascript.deno.allow_read`. Projects with
+  a `gleam.toml` keep `gleam.toml` there.
 
   Publishing is disabled: `publish`, the `hex` command group,
   `docs publish`, `docs remove` and `export hex-tarball` are removed, because

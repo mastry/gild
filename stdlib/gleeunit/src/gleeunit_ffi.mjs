@@ -28,8 +28,21 @@ async function* gleamFiles(directory) {
   }
 }
 
+// On Deno, reading a file that is not covered by `allow_read` prompts, so the
+// config file that is already readable is tried first.
+function canRead(file) {
+  if (!globalThis.Deno) return true;
+  try {
+    return Deno.permissions.querySync({ name: "read", path: file }).state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 async function readProjectConfig() {
-  for (let file of ["gild.toml", "gleam.toml"]) {
+  let files = ["gild.toml", "gleam.toml"];
+  let readable = files.filter(canRead);
+  for (let file of readable.length > 0 ? readable : files) {
     try {
       return [file, await async_read_file(file, "utf-8")];
     } catch {
