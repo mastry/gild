@@ -15,10 +15,11 @@ The extension runs `gild` from the PATH. If `gild` isn't on the PATH, set
 { "gild.path": "/path/to/gild/target/release/gild" }
 ```
 
-Relative paths are resolved against the workspace folders. In untrusted
-workspaces VS Code ignores a `gild.path` set in the workspace's settings, so a
-cloned repo can't make the extension run its own executable. Set it in your
-user settings, or trust the workspace.
+Relative paths are resolved against the workspace folders, only in trusted
+workspaces. In untrusted workspaces VS Code also ignores a `gild.path` set in
+the workspace's settings. Without a setting, `gild` is looked up on the PATH
+(absolute entries only, never the current directory), so a cloned repo can't
+make the extension run its own executable.
 
 ### `.gleam` files
 

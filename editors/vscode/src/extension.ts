@@ -21,6 +21,15 @@ export function activate(context: vscode.ExtensionContext) {
     }),
     vscode.commands.registerCommand(RESTART_COMMAND, restartServer),
     vscode.workspace.onDidOpenTextDocument(onDocumentOpened),
+    vscode.workspace.onDidGrantWorkspaceTrust(() => {
+      // A relative gild.path is only resolved once the workspace is trusted.
+      if (!client && serverStart) {
+        serverStart = undefined;
+        if (vscode.workspace.textDocuments.some((d) => d.languageId === LANGUAGE_ID)) {
+          void startServer();
+        }
+      }
+    }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(`${LANGUAGE_ID}.${HANDLE_GLEAM_FILES}`)) {
         vscode.workspace.textDocuments.forEach(applyGleamFileLanguage);
@@ -77,17 +86,22 @@ async function createLanguageClient(): Promise<LanguageClient | undefined> {
   const folders = (vscode.workspace.workspaceFolders ?? []).map(
     (folder) => folder.uri.fsPath,
   );
-  const command = await resolveGildCommand(configured, folders);
+  const resolution = await resolveGildCommand({
+    configured,
+    workspaceFolders: folders,
+    trusted: vscode.workspace.isTrusted,
+    pathEnv: process.env.PATH,
+    platform: process.platform,
+    pathExt: process.env.PATHEXT,
+  });
 
-  if (!command) {
-    vscode.window.showErrorMessage(
-      `Could not find the gild executable "${configured}". Set "gild.path" to a valid gild executable, or leave it empty to use gild from the PATH.`,
-    );
+  if (resolution.kind === "not-found") {
+    vscode.window.showErrorMessage(resolution.reason);
     return undefined;
   }
 
   const serverOptions: ServerOptions = {
-    command,
+    command: resolution.command,
     args: ["lsp"],
     options: {
       env: { ...process.env, GILD_LOG: "info", GILD_LOG_NOCOLOUR: "1" },
