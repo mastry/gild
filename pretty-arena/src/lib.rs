@@ -855,7 +855,11 @@ const_str!(
 const_str!(SPACE_INSTANCE_OF_EMPTY_DOCUMENT, " instanceof $Empty", 18);
 const_str!(DOT_BYTE_AT_OPEN_PAREN_DOCUMENT, ".byteAt(", 8);
 const_str!(COMMA_SPACE_DOCUMENT, ", ", 2);
-const_str!(IS_VALID_CODEPOINT_OPEN_PAREN_DOCUMENT, "isValidCodepoint(", 17);
+const_str!(
+    IS_VALID_CODEPOINT_OPEN_PAREN_DOCUMENT,
+    "isValidCodepoint(",
+    17
+);
 const_str!(
     NEW_UTF_CODEPOINT_OPEN_PAREN_DOCUMENT,
     "new $UtfCodepoint(",

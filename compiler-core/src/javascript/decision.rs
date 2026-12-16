@@ -1631,8 +1631,8 @@ impl<'generator, 'module, 'a, 'doc> Variables<'generator, 'module, 'a, 'doc> {
                             ]
                         }
                     };
-                    let check =
-                        self.bit_array_slice_to_int(arena, value, start_doc, end, endianness, false);
+                    let check = self
+                        .bit_array_slice_to_int(arena, value, start_doc, end, endianness, false);
                     self.expression_generator.tracker.is_valid_codepoint_used = true;
 
                     docvec![
@@ -1842,7 +1842,8 @@ impl<'generator, 'module, 'a, 'doc> Variables<'generator, 'module, 'a, 'doc> {
             ReadType::BitArray => self.bit_array_slice_with_end(arena, bit_array, from, end),
             ReadType::UtfCodepoint => {
                 self.expression_generator.tracker.utf_codepoint_class_used = true;
-                let int = self.bit_array_slice_to_int(arena, bit_array, start, end, endianness, false);
+                let int =
+                    self.bit_array_slice_to_int(arena, bit_array, start, end, endianness, false);
                 docvec![
                     arena,
                     NEW_UTF_CODEPOINT_OPEN_PAREN_DOCUMENT,

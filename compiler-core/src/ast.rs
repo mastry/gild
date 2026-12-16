@@ -3988,11 +3988,12 @@ impl<Value, Type> BitArraySegment<Value, Type> {
     }
 
     pub fn endianness(&self) -> Endianness {
-        if self
-            .options
-            .iter()
-            .any(|x| matches!(x, BitArrayOption::Little { .. } | BitArrayOption::Native { .. }))
-        {
+        if self.options.iter().any(|x| {
+            matches!(
+                x,
+                BitArrayOption::Little { .. } | BitArrayOption::Native { .. }
+            )
+        }) {
             Endianness::Little
         } else {
             Endianness::Big
