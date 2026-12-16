@@ -6,6 +6,5 @@
 .idea/*
 erl_crash.dump
 node_modules/
-compiler-cli/build/
 compiler-cli/_gild/
 gleam-licences.html
