@@ -109,7 +109,7 @@ where
     // Basic category checking
     for option in input_options {
         match option {
-            Utf8Codepoint { .. } | Utf16Codepoint { .. } | Utf32Codepoint { .. }
+            Utf8Codepoint { .. } | Utf16Codepoint { .. }
                 if mode == TypeOptionsMode::Pattern && target == Target::JavaScript =>
             {
                 return err(

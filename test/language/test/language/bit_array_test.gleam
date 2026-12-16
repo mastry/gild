@@ -182,10 +182,30 @@ pub fn pattern_match_utf16_codepoint_little_test() {
   assert codepoint == ffi.utf_codepoint(127_757)
 }
 
-@target(erlang)
 pub fn pattern_match_utf32_codepoint_little_test() {
   let assert <<codepoint:utf32_codepoint-little>> = <<"🌍":utf32-little>>
   assert codepoint == ffi.utf_codepoint(127_757)
+}
+
+pub fn pattern_match_utf32_codepoint_big_test() {
+  let assert <<c:utf32_codepoint, rest:bits>> = <<"🌍a":utf32>>
+  assert c == ffi.utf_codepoint(127_757)
+  assert rest == <<"a":utf32>>
+}
+
+pub fn pattern_match_utf32_codepoint_boundaries_test() {
+  let check = fn(bits) {
+    case bits {
+      <<_:utf32_codepoint>> -> True
+      _ -> False
+    }
+  }
+  assert check(<<0x10FFFF:32>>)
+  assert check(<<0:32>>)
+  assert !check(<<0x110000:32>>)
+  assert !check(<<0xD800:32>>)
+  assert !check(<<0xDFFF:32>>)
+  assert !check(<<0x41:24>>)
 }
 
 pub fn unicode_overflow_test() {

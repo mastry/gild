@@ -358,7 +358,8 @@ impl Branch {
                                     | BitArrayTest::Match(_)
                                     | BitArrayTest::CatchAllIsBytes { .. }
                                     | BitArrayTest::ReadSizeIsNotNegative { .. }
-                                    | BitArrayTest::SegmentIsFiniteFloat { .. } => break true,
+                                    | BitArrayTest::SegmentIsFiniteFloat { .. }
+                                    | BitArrayTest::SegmentIsUtf32Codepoint { .. } => break true,
                                 },
 
                                 // If a bit array pattern has no tests then it's always
@@ -640,7 +641,8 @@ impl Pattern {
                         BitArrayTest::Size(_)
                         | BitArrayTest::CatchAllIsBytes { .. }
                         | BitArrayTest::ReadSizeIsNotNegative { .. }
-                        | BitArrayTest::SegmentIsFiniteFloat { .. } => None,
+                        | BitArrayTest::SegmentIsFiniteFloat { .. }
+                        | BitArrayTest::SegmentIsUtf32Codepoint { .. } => None,
 
                         BitArrayTest::Match(MatchTest { value, read_action }) => {
                             value.is_impossible_segment(read_action)
@@ -1058,6 +1060,15 @@ pub enum BitArrayTest {
     SegmentIsFiniteFloat {
         read_action: ReadAction,
     },
+
+    /// This test checks that the 32 bits read by the given read action are a
+    /// valid Unicode codepoint: at most `0x10FFFF` and not a surrogate
+    /// (`0xD800..=0xDFFF`). A `utf32_codepoint` segment only matches valid
+    /// codepoints, even when its value is discarded.
+    ///
+    SegmentIsUtf32Codepoint {
+        read_action: ReadAction,
+    },
 }
 
 impl BitArrayTest {
@@ -1081,7 +1092,8 @@ impl BitArrayTest {
             BitArrayTest::Size(_)
             | BitArrayTest::CatchAllIsBytes { .. }
             | BitArrayTest::ReadSizeIsNotNegative { .. }
-            | BitArrayTest::SegmentIsFiniteFloat { .. } => false,
+            | BitArrayTest::SegmentIsFiniteFloat { .. }
+            | BitArrayTest::SegmentIsUtf32Codepoint { .. } => false,
         }
     }
 
@@ -1095,7 +1107,8 @@ impl BitArrayTest {
             | BitArrayTest::Size(_)
             | BitArrayTest::CatchAllIsBytes { .. }
             | BitArrayTest::ReadSizeIsNotNegative { .. }
-            | BitArrayTest::SegmentIsFiniteFloat { .. } => false,
+            | BitArrayTest::SegmentIsFiniteFloat { .. }
+            | BitArrayTest::SegmentIsUtf32Codepoint { .. } => false,
         }
     }
 
@@ -1113,6 +1126,9 @@ impl BitArrayTest {
             }
 
             BitArrayTest::SegmentIsFiniteFloat {
+                read_action: ReadAction { from, size, .. },
+            }
+            | BitArrayTest::SegmentIsUtf32Codepoint {
                 read_action: ReadAction { from, size, .. },
             }
             | BitArrayTest::Match(MatchTest {
@@ -1577,6 +1593,12 @@ impl BitArrayTest {
                 BitArrayTest::SegmentIsFiniteFloat { read_action: other },
             ) => one == other,
             (BitArrayTest::SegmentIsFiniteFloat { .. }, _) => false,
+
+            (
+                BitArrayTest::SegmentIsUtf32Codepoint { read_action: one },
+                BitArrayTest::SegmentIsUtf32Codepoint { read_action: other },
+            ) => one == other,
+            (BitArrayTest::SegmentIsUtf32Codepoint { .. }, _) => false,
         }
     }
 
@@ -3933,6 +3955,11 @@ impl CaseToCompile {
                     read_action: read_action.clone(),
                 });
             }
+            if matches!(type_, ReadType::UtfCodepoint) {
+                tests.push_back(BitArrayTest::SegmentIsUtf32Codepoint {
+                    read_action: read_action.clone(),
+                });
+            }
             tests.push_back(BitArrayTest::Match(MatchTest { value, read_action }));
 
             previous_end = previous_end.add_size(&segment_size);
@@ -4119,6 +4146,9 @@ fn segment_size(
         // If there's no size option we go for a default: 8 bits for int
         // segments, and 64 for anything else.
         None if segment.type_.is_int() => ReadSize::ConstantBits(8.into()),
+        // A `utf32_codepoint` segment is always 32 bits. The other codepoint
+        // segments are variable-width and are rejected in patterns.
+        None if segment.has_utf32_codepoint_option() => ReadSize::ConstantBits(32.into()),
         None => match pattern {
             ast::Pattern::Assign { pattern, .. } => {
                 segment_size(segment, pattern_variables, Some(pattern))

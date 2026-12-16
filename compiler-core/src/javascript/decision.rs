@@ -1607,6 +1607,42 @@ impl<'generator, 'module, 'a, 'doc> Variables<'generator, 'module, 'a, 'doc> {
                     ]
                 }
 
+                BitArrayTest::SegmentIsUtf32Codepoint {
+                    read_action:
+                        ReadAction {
+                            from: start,
+                            size,
+                            endianness,
+                            ..
+                        },
+                } => {
+                    let start_doc = self.offset_to_doc(arena, start, false);
+                    let end = match (start.constant_bits(), size.constant_bits()) {
+                        (Some(start), _) if start == BigInt::ZERO => self
+                            .read_size_to_doc(arena, size)
+                            .expect("unexpected catch all size"),
+                        (Some(start), Some(end)) => (start + end).to_doc(arena),
+                        (_, _) => {
+                            docvec![
+                                arena,
+                                start_doc,
+                                SPACE_PLUS_SPACE_DOCUMENT,
+                                self.read_size_to_doc(arena, size).expect("empty size")
+                            ]
+                        }
+                    };
+                    let check =
+                        self.bit_array_slice_to_int(arena, value, start_doc, end, endianness, false);
+                    self.expression_generator.tracker.is_valid_codepoint_used = true;
+
+                    docvec![
+                        arena,
+                        IS_VALID_CODEPOINT_OPEN_PAREN_DOCUMENT,
+                        check,
+                        CLOSE_PAREN_DOCUMENT
+                    ]
+                }
+
                 // Here we need to make sure that the bit array has a specific
                 // size.
                 BitArrayTest::Size(SizeTest { operator, size }) => {
@@ -1804,7 +1840,17 @@ impl<'generator, 'module, 'a, 'doc> Variables<'generator, 'module, 'a, 'doc> {
                 self.bit_array_slice_to_float(arena, bit_array, start, end, endianness)
             }
             ReadType::BitArray => self.bit_array_slice_with_end(arena, bit_array, from, end),
-            ReadType::String | ReadType::UtfCodepoint => {
+            ReadType::UtfCodepoint => {
+                self.expression_generator.tracker.utf_codepoint_class_used = true;
+                let int = self.bit_array_slice_to_int(arena, bit_array, start, end, endianness, false);
+                docvec![
+                    arena,
+                    NEW_UTF_CODEPOINT_OPEN_PAREN_DOCUMENT,
+                    int,
+                    CLOSE_PAREN_DOCUMENT
+                ]
+            }
+            ReadType::String => {
                 panic!("invalid slice type made it to code generation: {type_:#?}")
             }
         }

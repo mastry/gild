@@ -1,0 +1,61 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 3077
+expression: "\npub fn go(x) {\n  case x {\n    <<c:utf32_codepoint, n, data:bytes-size(n)>> -> #(c, data)\n    _ -> panic\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn go(x) {
+  case x {
+    <<c:utf32_codepoint, n, data:bytes-size(n)>> -> #(c, data)
+    _ -> panic
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  makeError,
+  bitArraySlice,
+  bitArraySliceToInt,
+  isValidCodepoint,
+  UtfCodepoint as $UtfCodepoint,
+} from "../gleam.mjs";
+
+const FILEPATH = "src/module.gleam";
+
+export function go(x) {
+  if (
+    x.bitSize >= 32 &&
+    isValidCodepoint(bitArraySliceToInt(x, 0, 32, true, false)) &&
+    x.bitSize >= 40
+  ) {
+    let n = x.byteAt(4);
+    if (x.bitSize === 40 + n * 8) {
+      let c = new $UtfCodepoint(bitArraySliceToInt(x, 0, 32, true, false));
+      let n$1 = n;
+      let data = bitArraySlice(x, 40, 40 + n$1 * 8);
+      return [c, data];
+    } else {
+      throw makeError(
+        "panic",
+        FILEPATH,
+        "my/mod",
+        5,
+        "go",
+        "`panic` expression evaluated.",
+        {}
+      )
+    }
+  } else {
+    throw makeError(
+      "panic",
+      FILEPATH,
+      "my/mod",
+      5,
+      "go",
+      "`panic` expression evaluated.",
+      {}
+    )
+  }
+}

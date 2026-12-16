@@ -324,6 +324,14 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "stringToUtf32", None);
         }
 
+        if self.tracker.is_valid_codepoint_used {
+            self.register_prelude_usage(arena, &mut imports, "isValidCodepoint", None);
+        }
+
+        if self.tracker.utf_codepoint_class_used {
+            self.register_prelude_usage(arena, &mut imports, "UtfCodepoint", Some("$UtfCodepoint"));
+        }
+
         if self.tracker.codepoint_bit_array_segment_used {
             self.register_prelude_usage(arena, &mut imports, "codepointBits", None);
         }
@@ -1625,6 +1633,8 @@ pub(crate) struct UsageTracker {
     pub codepoint_bit_array_segment_used: bool,
     pub codepoint_utf16_bit_array_segment_used: bool,
     pub codepoint_utf32_bit_array_segment_used: bool,
+    pub is_valid_codepoint_used: bool,
+    pub utf_codepoint_class_used: bool,
     pub float_bit_array_segment_used: bool,
     pub echo_used: bool,
     pub promise_layer_used: bool,

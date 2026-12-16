@@ -334,6 +334,18 @@ export class UtfCodepoint {
 }
 
 /**
+ * Whether an unsigned integer is a valid Unicode codepoint: at most `0x10FFFF`
+ * and not a surrogate (`0xD800` to `0xDFFF`). Used by `utf32_codepoint`
+ * patterns.
+ *
+ * @param {number} value
+ * @returns {boolean}
+ */
+export function isValidCodepoint(value) {
+  return value <= 0x10ffff && (value < 0xd800 || value > 0xdfff);
+}
+
+/**
  * Slices a bit array to produce a new bit array. If `end` is not supplied then
  * all bits from `start` onward are returned.
  *

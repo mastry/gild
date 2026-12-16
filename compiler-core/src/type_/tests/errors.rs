@@ -3390,17 +3390,6 @@ pub fn main() {
 }
 
 #[test]
-fn utf32_codepoint_javascript_target() {
-    assert_js_module_error!(
-        "
-pub fn main() {
-  let assert <<a:utf32_codepoint>> = <<10>>
-}
-"
-    );
-}
-
-#[test]
 fn private_opaque_type() {
     assert_module_error!(
         "

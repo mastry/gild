@@ -3033,3 +3033,55 @@ pub fn go(x) {
 "#,
     );
 }
+
+#[test]
+fn utf32_codepoint_pattern() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  let assert <<c:utf32_codepoint>> = x
+  c
+}
+"#,
+    );
+}
+
+#[test]
+fn utf32_codepoint_little_pattern() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  let assert <<c:utf32_codepoint-little>> = x
+  c
+}
+"#,
+    );
+}
+
+#[test]
+fn utf32_codepoint_discard_pattern() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  case x {
+    <<_:utf32_codepoint, rest:bits>> -> rest
+    _ -> x
+  }
+}
+"#,
+    );
+}
+
+#[test]
+fn utf32_codepoint_then_variable_size() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  case x {
+    <<c:utf32_codepoint, n, data:bytes-size(n)>> -> #(c, data)
+    _ -> panic
+  }
+}
+"#,
+    );
+}

@@ -1,0 +1,43 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 3051
+expression: "\npub fn go(x) {\n  let assert <<c:utf32_codepoint-little>> = x\n  c\n}\n"
+---
+----- SOURCE CODE
+
+pub fn go(x) {
+  let assert <<c:utf32_codepoint-little>> = x
+  c
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  makeError,
+  bitArraySliceToInt,
+  isValidCodepoint,
+  UtfCodepoint as $UtfCodepoint,
+} from "../gleam.mjs";
+
+const FILEPATH = "src/module.gleam";
+
+export function go(x) {
+  let c;
+  if (
+    x.bitSize === 32 &&
+    isValidCodepoint(bitArraySliceToInt(x, 0, 32, false, false))
+  ) {
+    c = new $UtfCodepoint(bitArraySliceToInt(x, 0, 32, false, false));
+  } else {
+    throw makeError(
+      "let_assert",
+      FILEPATH,
+      "my/mod",
+      3,
+      "go",
+      "Pattern match failed, no pattern matched the value.",
+      { value: x, start: 18, end: 61, pattern_start: 29, pattern_end: 57 }
+    )
+  }
+  return c;
+}

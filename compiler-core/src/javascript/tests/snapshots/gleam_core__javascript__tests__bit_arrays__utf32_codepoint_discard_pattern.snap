@@ -1,0 +1,29 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 3063
+expression: "\npub fn go(x) {\n  case x {\n    <<_:utf32_codepoint, rest:bits>> -> rest\n    _ -> x\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn go(x) {
+  case x {
+    <<_:utf32_codepoint, rest:bits>> -> rest
+    _ -> x
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { bitArraySlice, bitArraySliceToInt, isValidCodepoint } from "../gleam.mjs";
+
+export function go(x) {
+  if (
+    x.bitSize >= 32 &&
+    isValidCodepoint(bitArraySliceToInt(x, 0, 32, true, false))
+  ) {
+    let rest = bitArraySlice(x, 32);
+    return rest;
+  } else {
+    return x;
+  }
+}

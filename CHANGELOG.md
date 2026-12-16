@@ -36,6 +36,10 @@
 - The `native` endianness option is now supported in bit arrays. JavaScript
   engines are little-endian, so it is the same as `little`.
 
+- `utf32_codepoint` segments can now be used in bit array patterns. Like on
+  Erlang, they only match valid codepoints. `utf8_codepoint` and
+  `utf16_codepoint` patterns are still not supported.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

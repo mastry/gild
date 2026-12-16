@@ -1,3 +1,8 @@
+<!--
+  SPDX-License-Identifier: Apache-2.0
+  SPDX-FileCopyrightText: 2026 The Gild contributors
+-->
+
 # Bit array gaps on JavaScript: design
 
 Approved 2026-12-16. Part 1 of the JS-specific semantics plan

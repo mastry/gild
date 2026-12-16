@@ -1,5 +1,6 @@
 ---
 source: compiler-core/src/type_/tests/errors.rs
+assertion_line: 3383
 expression: "\npub fn main() {\n  let assert <<a:utf16_codepoint>> = <<10>>\n}\n"
 ---
 ----- SOURCE CODE
@@ -16,5 +17,6 @@ error: Invalid bit array segment
 3 │   let assert <<a:utf16_codepoint>> = <<10>>
   │                  ^^^^^^^^^^^^^^^ UTF-codepoint pattern matching is not supported
 
-The JavaScript target does not support UTF-codepoint pattern matching.
+The JavaScript target supports only `utf32_codepoint` in patterns, not
+`utf8_codepoint` or `utf16_codepoint`.
 See: https://tour.gleam.run/data-types/bit-arrays/

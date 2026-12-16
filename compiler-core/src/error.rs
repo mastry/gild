@@ -4072,8 +4072,8 @@ a size are only allowed at the end of a bin pattern.",
                 } => (
                     "UTF-codepoint pattern matching is not supported",
                     vec![wrap_format!(
-                        "The {target} target does not support \
-UTF-codepoint pattern matching.",
+                        "The {target} target supports only `utf32_codepoint` \
+in patterns, not `utf8_codepoint` or `utf16_codepoint`.",
                         target = target.as_presentable_str(),
                     )],
                 ),
