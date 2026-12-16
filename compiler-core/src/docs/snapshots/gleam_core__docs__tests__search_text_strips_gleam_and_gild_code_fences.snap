@@ -1,0 +1,44 @@
+---
+source: compiler-core/src/docs/tests.rs
+expression: output
+---
+------ SOURCE CODE
+
+/// ```gild
+/// first()
+/// ```
+///
+/// ```gleam
+/// second()
+/// ```
+pub fn example() { Nil }
+
+------------------------------------
+
+TITLE:         main
+PARENT TITLE:  main
+TYPE:          Module
+REFERENCE:     main.html
+CONTENT:
+
+------------------------------------
+TITLE:         example
+PARENT TITLE:  module
+TYPE:          Value
+REFERENCE:     module.html#example
+CONTENT:
+```
+pub fn example() -> Nil
+```
+ 
+ first()
+ 
+
+ 
+ second()
+ 
+
+Synonyms:
+module.example
+module example
+------------------------------------

@@ -64,6 +64,7 @@ mod edits;
 mod engine;
 mod feedback;
 mod files;
+mod markdown;
 mod messages;
 mod progress;
 mod reference;

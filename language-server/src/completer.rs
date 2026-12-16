@@ -1444,7 +1444,7 @@ impl<'a, IO> Completer<'a, IO> {
         let documentation = value.get_documentation().map(|documentation| {
             Documentation::MarkupContent(MarkupContent {
                 kind: MarkupKind::Markdown,
-                value: documentation.into(),
+                value: crate::markdown::gild_code_fences(documentation).into_owned(),
             })
         });
 

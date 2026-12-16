@@ -5,7 +5,7 @@ hljs.registerLanguage("gleam", function (hljs) {
   const KEYWORDS = {
     className: "keyword",
     beginKeywords:
-      "as assert auto case const delegate derive echo else fn if " +
+      "as assert async auto await case const delegate derive echo else fn if " +
       "implement import let macro opaque panic pub test todo type use",
   };
   const STRING = {
@@ -49,7 +49,7 @@ hljs.registerLanguage("gleam", function (hljs) {
 
   return {
     name: "Gleam",
-    aliases: ["gleam"],
+    aliases: ["gleam", "gild"],
     contains: [
       hljs.C_LINE_COMMENT_MODE,
       STRING,

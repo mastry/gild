@@ -210,7 +210,14 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 ### Language server
 
 - Code blocks in hover text are now labelled `gild` instead of `gleam`, so
-  editors highlight them with the Gild grammar.
+  editors highlight them with the Gild grammar. This includes `gleam` code
+  blocks in doc comments, which are relabelled in hover, completion and
+  signature help.
+
+- Generated HTML docs highlight `gild` code blocks, and the search index
+  strips `gild` code fences as it does `gleam` ones.
+
+- The `gild new` README template labels its example `gild`.
 
 - The language server will now offer "Discard unused variable" on each of
   alternative patterns.

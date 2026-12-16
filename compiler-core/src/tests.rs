@@ -115,6 +115,12 @@ fn all_files_have_copyright_notice() {
             let file_name = path.file_name().and_then(|s| s.to_str())?;
             let extension = path.extension()?;
 
+            // Editor extensions are separate packages with their own licence
+            // file, and are mostly JSON, which can't carry a licence comment.
+            if path.starts_with("../editors/") {
+                return None;
+            }
+
             match extension.to_str().expect("file extension") {
                 // Test files.
                 "new" => return None,

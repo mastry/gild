@@ -547,7 +547,10 @@ fn text_documentation(doc: &Option<(u32, EcoString)>) -> String {
         .unwrap_or_else(|| "".into());
 
     // TODO: parse markdown properly and extract the text nodes
-    raw_text.replace("```gleam", "").replace("```", "")
+    raw_text
+        .replace("```gleam", "")
+        .replace("```gild", "")
+        .replace("```", "")
 }
 
 fn markdown_documentation(doc: &Option<(u32, EcoString)>) -> String {

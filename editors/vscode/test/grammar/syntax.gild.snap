@@ -1,5 +1,6 @@
 >//// Module documentation.
-#^^^^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.module.gild
+#^^^^ source.gild comment.line.documentation.module.gild punctuation.definition.comment.gild
+#    ^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.module.gild
 >
 >import gleam/result.{type Result, Ok}
 #^^^^^^ source.gild keyword.control.gild
@@ -14,7 +15,8 @@
 #                                    ^^ source.gild
 >
 >/// A documented constant.
-#^^^^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.gild
+#^^^ source.gild comment.line.documentation.gild punctuation.definition.comment.gild
+#   ^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.gild
 >pub const limit = 1_000
 #^^^ source.gild keyword.control.gild
 #   ^ source.gild
@@ -201,4 +203,14 @@
 #^^^^ source.gild
 >}
 #^^ source.gild
+>
+>/// Calls `load` with `id`.
+#^^^ source.gild comment.line.documentation.gild punctuation.definition.comment.gild
+#   ^^^^^^^ source.gild comment.line.documentation.gild
+#          ^^^^^^ source.gild comment.line.documentation.gild markup.inline.raw.gild
+#                ^^^^^^ source.gild comment.line.documentation.gild
+#                      ^^^^ source.gild comment.line.documentation.gild markup.inline.raw.gild
+#                          ^ source.gild comment.line.documentation.gild
+>// A plain comment with `ticks`.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.double-slash.gild
 >

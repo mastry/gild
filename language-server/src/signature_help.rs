@@ -156,7 +156,7 @@ fn signature_help(
             documentation: fun.get_documentation().map(|d| {
                 Documentation::MarkupContent(MarkupContent {
                     kind: MarkupKind::Markdown,
-                    value: d.into(),
+                    value: crate::markdown::gild_code_fences(d).into_owned(),
                 })
             }),
             parameters: Some(parameters),

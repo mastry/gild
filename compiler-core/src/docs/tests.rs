@@ -1343,6 +1343,24 @@ pub type Option(inner) {
 }
 
 #[test]
+fn search_text_strips_gleam_and_gild_code_fences() {
+    let output = generate_search_data(
+        "module",
+        "
+/// ```gild
+/// first()
+/// ```
+///
+/// ```gleam
+/// second()
+/// ```
+pub fn example() { Nil }
+",
+    );
+    insta::assert_snapshot!(output);
+}
+
+#[test]
 fn search_item_for_type_alias() {
     let output = generate_search_data(
         "module",

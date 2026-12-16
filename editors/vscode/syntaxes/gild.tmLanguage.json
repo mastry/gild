@@ -2,26 +2,64 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Gild",
   "scopeName": "source.gild",
-  "fileTypes": ["gild"],
+  "fileTypes": [
+    "gild"
+  ],
   "patterns": [
-    { "include": "#comments" },
-    { "include": "#attributes" },
-    { "include": "#keywords" },
-    { "include": "#strings" },
-    { "include": "#constant" },
-    { "include": "#entity" },
-    { "include": "#discards" }
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#attributes"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#constant"
+    },
+    {
+      "include": "#entity"
+    },
+    {
+      "include": "#discards"
+    }
   ],
   "repository": {
     "comments": {
       "patterns": [
         {
           "name": "comment.line.documentation.module.gild",
-          "match": "////.*"
+          "begin": "////",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.gild"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#doc_inline_code"
+            }
+          ]
         },
         {
           "name": "comment.line.documentation.gild",
-          "match": "///.*"
+          "begin": "///",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.gild"
+            }
+          },
+          "end": "$",
+          "patterns": [
+            {
+              "include": "#doc_inline_code"
+            }
+          ]
         },
         {
           "name": "comment.line.double-slash.gild",
@@ -32,8 +70,12 @@
     "attributes": {
       "match": "(@)([[:lower:]][[:word:]]*)",
       "captures": {
-        "1": { "name": "punctuation.definition.attribute.gild" },
-        "2": { "name": "entity.name.function.decorator.gild" }
+        "1": {
+          "name": "punctuation.definition.attribute.gild"
+        },
+        "2": {
+          "name": "entity.name.function.decorator.gild"
+        }
       }
     },
     "keywords": {
@@ -121,10 +163,18 @@
     },
     "constant": {
       "patterns": [
-        { "include": "#binary_number" },
-        { "include": "#octal_number" },
-        { "include": "#hexadecimal_number" },
-        { "include": "#decimal_number" },
+        {
+          "include": "#binary_number"
+        },
+        {
+          "include": "#octal_number"
+        },
+        {
+          "include": "#hexadecimal_number"
+        },
+        {
+          "include": "#decimal_number"
+        },
         {
           "name": "entity.name.type.gild",
           "match": "\\b[[:upper:]][[:alnum:]]*\\b"
@@ -152,9 +202,15 @@
         {
           "begin": "\\b([[:lower:]][[:word:]]*)\\b[[:space:]]*\\(",
           "end": "\\)",
-          "patterns": [{ "include": "$self" }],
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ],
           "captures": {
-            "1": { "name": "entity.name.function.gild" }
+            "1": {
+              "name": "entity.name.function.gild"
+            }
           }
         },
         {
@@ -170,6 +226,10 @@
     "discards": {
       "name": "comment.unused.gild",
       "match": "\\b_(?:[[:word:]]+)?\\b"
+    },
+    "doc_inline_code": {
+      "name": "markup.inline.raw.gild",
+      "match": "(`+)[^`]+?\\1"
     }
   }
 }

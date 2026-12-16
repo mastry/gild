@@ -1,0 +1,25 @@
+---
+source: language-server/src/tests/hover.rs
+expression: "\n/// Appends two strings.\n///\n/// ```gleam\n/// append(\"a\", \"b\")\n/// ```\nfn append(x, y) {\n  x <> y\n}\n"
+---
+
+/// Appends two strings.
+///
+/// ```gleam
+/// append("a", "b")
+/// ```
+fn append(x, y) {
+▔▔▔↑▔▔▔▔▔▔▔▔▔▔▔  
+  x <> y
+}
+
+
+----- Hover content (markdown) -----
+```gild
+fn(String, String) -> String
+```
+ Appends two strings.
+
+ ```gild
+ append("a", "b")
+ ```

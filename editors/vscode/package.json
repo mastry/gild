@@ -74,6 +74,19 @@
     "configurationDefaults": {
       "[gild]": {
         "editor.formatOnSave": true
+      },
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": [
+              "comment.line.documentation.gild",
+              "comment.line.documentation.module.gild"
+            ],
+            "settings": {
+              "fontStyle": "italic"
+            }
+          }
+        ]
       }
     },
     "configuration": {

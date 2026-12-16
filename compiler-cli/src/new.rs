@@ -125,7 +125,7 @@ pub fn default_readme(project_name: &str) -> String {
     format!(
         r#"# {project_name}
 
-```gleam
+```gild
 import {project_name}
 
 pub fn main() -> Nil {{

@@ -88,6 +88,26 @@ use super::{
 /// the fence's language name, so this must name the Gild language.
 const CODE_FENCE: &str = "```gild";
 
+/// Relabels `gleam` code blocks in a hover's documentation as `gild`.
+fn relabel_hover_code_fences(hover: Hover) -> Hover {
+    let relabel = |text: String| crate::markdown::gild_code_fences(&text).into_owned();
+    let relabel_marked = |marked: MarkedString| match marked {
+        MarkedString::String(text) => MarkedString::String(relabel(text)),
+        with_language @ MarkedString::MarkedStringWithLanguage(_) => with_language,
+    };
+    let contents = match hover.contents {
+        Contents::MarkedString(marked) => Contents::MarkedString(relabel_marked(marked)),
+        Contents::MarkedStringList(marked) => {
+            Contents::MarkedStringList(marked.into_iter().map(relabel_marked).collect())
+        }
+        Contents::MarkupContent(markup) => Contents::MarkupContent(MarkupContent {
+            value: relabel(markup.value),
+            kind: markup.kind,
+        }),
+    };
+    Hover { contents, ..hover }
+}
+
 #[derive(Debug)]
 pub struct Response<T> {
     pub result: Result<T, Error>,
@@ -1567,7 +1587,8 @@ Unused labelled fields:
                 Located::ClauseGuard(guard) => Some(hover_for_clause_guard(guard, lines, module)),
 
                 Located::TypeVariable { .. } => None,
-            })
+            }
+            .map(relabel_hover_code_fences))
         })
     }
 

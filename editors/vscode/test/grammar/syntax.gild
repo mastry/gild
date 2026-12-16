@@ -24,3 +24,6 @@ pub async fn load(id: Int) -> Result(String, Nil) {
     _ -> body |> result.map(fn(x) { x })
   }
 }
+
+/// Calls `load` with `id`.
+// A plain comment with `ticks`.

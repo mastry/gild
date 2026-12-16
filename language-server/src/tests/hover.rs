@@ -428,6 +428,23 @@ fn append(x, y) {
 }
 
 #[test]
+fn hover_relabels_gleam_code_blocks_in_docs() {
+    assert_hover!(
+        "
+/// Appends two strings.
+///
+/// ```gleam
+/// append(\"a\", \"b\")
+/// ```
+fn append(x, y) {
+  x <> y
+}
+",
+        find_position_of("append(x")
+    );
+}
+
+#[test]
 fn hover_function_argument() {
     assert_hover!(
         "

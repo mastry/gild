@@ -35,6 +35,15 @@ The setting can be per workspace, so you can turn it on only in Gild
 projects. Turning it off hands open `.gleam` files back to the Gleam
 extension, or to plain text if the Gleam extension isn't installed.
 
+### Doc comments
+
+`///` and `////` doc comments are shown in italics, and `` `code` `` inside them
+is highlighted as inline code, so they stand apart from `//` comments. To style
+them yourself, target the scopes `comment.line.documentation.gild` and
+`comment.line.documentation.module.gild` in `editor.tokenColorCustomizations`.
+If you set your own `textMateRules` there, they replace this default, so
+include a rule for these scopes to keep the italics.
+
 ## Development
 
 ```sh
