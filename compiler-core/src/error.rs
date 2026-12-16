@@ -2109,10 +2109,10 @@ dev_dependencies sections of the gild.toml file."
 
                 let text = wrap_format!(
                     "The package `{}` cannot be built as it does not use \
-a build tool supported by Gleam.{}
+a build tool supported by Gild.{}
 
 If you would like us to support this package please let us know by opening an \
-issue in our tracker: https://github.com/gleam-lang/gleam/issues",
+issue in our tracker: https://github.com/mastry/gild/issues",
                     package,
                     used_build_tools
                 );

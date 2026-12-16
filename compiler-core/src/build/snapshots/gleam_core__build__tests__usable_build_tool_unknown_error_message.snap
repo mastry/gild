@@ -5,7 +5,7 @@ expression: "usable_build_tools(&ManifestPackage::default().with_build_tools(&[\
 error: Unsupported build tool
 
 The package `` cannot be built as it does not use a build tool supported by
-Gleam. It uses unknown.
+Gild. It uses unknown.
 
 If you would like us to support this package please let us know by opening
-an issue in our tracker: https://github.com/gleam-lang/gleam/issues
+an issue in our tracker: https://github.com/mastry/gild/issues

@@ -1094,7 +1094,6 @@ dependencies = [
  "ctrlc",
  "debug-ignore",
  "ecow",
- "erlang-consult",
  "flate2",
  "fs_extra",
  "fslock",
