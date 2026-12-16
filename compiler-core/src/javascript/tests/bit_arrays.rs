@@ -3085,3 +3085,22 @@ pub fn go(x) {
 "#,
     );
 }
+
+#[test]
+fn utf32_codepoint_pattern_with_echo_imports_codepoint_once() {
+    let compiled = crate::javascript::tests::compile_js(
+        r#"
+pub fn go(x) {
+  echo 1
+  let assert <<c:utf32_codepoint>> = x
+  c
+}
+"#,
+        vec![],
+    );
+    assert_eq!(
+        compiled.matches("UtfCodepoint as $UtfCodepoint").count(),
+        1,
+        "{compiled}"
+    );
+}

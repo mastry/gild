@@ -16,6 +16,9 @@ fn to_list(array: Uint8Array) -> List(Int)
 @external(javascript, "./uint8_array_test_ffi.mjs", "subarray")
 fn subarray(array: Uint8Array, start: Int, end: Int) -> Uint8Array
 
+@external(javascript, "./uint8_array_test_ffi.mjs", "sharing_slice_array")
+fn sharing_slice_array(bytes: List(Int)) -> Uint8Array
+
 pub fn round_trip_test() {
   assert uint8_array.to_bit_array(of([1, 2, 3])) == <<1, 2, 3>>
   assert uint8_array.from_bit_array(<<1, 2, 3>>) |> result.map(to_list)
@@ -64,6 +67,13 @@ pub fn subarray_view_test() {
 
 pub fn copy_does_not_share_test() {
   let array = of([1, 2])
+  let copied = uint8_array.copy(array)
+  set(array, 0, 9)
+  assert to_list(copied) == [1, 2]
+}
+
+pub fn copy_of_subclass_does_not_share_test() {
+  let array = sharing_slice_array([1, 2])
   let copied = uint8_array.copy(array)
   set(array, 0, 9)
   assert to_list(copied) == [1, 2]

@@ -328,7 +328,9 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "isValidCodepoint", None);
         }
 
-        if self.tracker.utf_codepoint_class_used {
+        // `echo` imports the same class under the same alias, so only one of
+        // them may register it.
+        if self.tracker.utf_codepoint_class_used && !self.tracker.echo_used {
             self.register_prelude_usage(arena, &mut imports, "UtfCodepoint", Some("$UtfCodepoint"));
         }
 

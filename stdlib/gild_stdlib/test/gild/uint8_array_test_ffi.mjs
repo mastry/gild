@@ -19,3 +19,15 @@ export function to_list(array) {
 export function subarray(array, start, end) {
   return array.subarray(start, end);
 }
+
+// Like Node's Buffer, whose deprecated `slice` returns a view that shares
+// memory instead of a copy.
+class SharingSliceArray extends Uint8Array {
+  slice(start, end) {
+    return this.subarray(start, end);
+  }
+}
+
+export function sharing_slice_array(list) {
+  return SharingSliceArray.from(list.toArray());
+}

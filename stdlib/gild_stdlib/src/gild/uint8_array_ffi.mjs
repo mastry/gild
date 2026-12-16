@@ -18,5 +18,7 @@ export function to_bit_array(array) {
 }
 
 export function copy(array) {
-  return array.slice();
+  // Not `array.slice()`: Node's Buffer overrides it to return a view that
+  // shares memory.
+  return new Uint8Array(array);
 }
