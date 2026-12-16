@@ -1,0 +1,26 @@
+//// Module documentation.
+
+import gleam/result.{type Result, Ok}
+
+/// A documented constant.
+pub const limit = 1_000
+
+@external(javascript, "./ffi.mjs", "now")
+fn now() -> Int
+
+pub type Shape {
+  Circle(radius: Float)
+  Square(side: Float)
+}
+
+pub async fn load(id: Int) -> Result(String, Nil) {
+  let body = await fetch(id)?
+  let _ignored = !True && False || id >= 0
+  let area = 2.0 *. 3.5 +. 0.5
+  let bits = <<0xFF, 0b1010, 0o17>>
+  let text = "a\"b\u{1F600}" <> "c"
+  case id {
+    0 -> Ok(text)
+    _ -> body |> result.map(fn(x) { x })
+  }
+}

@@ -1,0 +1,204 @@
+>//// Module documentation.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.module.gild
+>
+>import gleam/result.{type Result, Ok}
+#^^^^^^ source.gild keyword.control.gild
+#      ^^^^^^ source.gild
+#            ^ source.gild keyword.operator.arithmetic.int.gild
+#             ^^^^^^^^ source.gild
+#                     ^^^^ source.gild keyword.control.gild
+#                         ^ source.gild
+#                          ^^^^^^ source.gild entity.name.type.gild
+#                                ^^ source.gild
+#                                  ^^ source.gild entity.name.type.gild
+#                                    ^^ source.gild
+>
+>/// A documented constant.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^ source.gild comment.line.documentation.gild
+>pub const limit = 1_000
+#^^^ source.gild keyword.control.gild
+#   ^ source.gild
+#    ^^^^^ source.gild keyword.control.gild
+#         ^^^^^^^ source.gild
+#                ^ source.gild keyword.operator.assignment.gild
+#                 ^ source.gild
+#                  ^^^^^ source.gild constant.numeric.decimal.gild
+>
+>@external(javascript, "./ffi.mjs", "now")
+#^ source.gild punctuation.definition.attribute.gild
+# ^^^^^^^^ source.gild entity.name.function.decorator.gild
+#         ^^^^^^^^^^^^^ source.gild
+#                      ^ source.gild string.quoted.double.gild
+#                       ^^^^^^^^^ source.gild string.quoted.double.gild
+#                                ^ source.gild string.quoted.double.gild
+#                                 ^^ source.gild
+#                                   ^ source.gild string.quoted.double.gild
+#                                    ^^^ source.gild string.quoted.double.gild
+#                                       ^ source.gild string.quoted.double.gild
+#                                        ^^ source.gild
+>fn now() -> Int
+#^^ source.gild keyword.control.gild
+#  ^ source.gild
+#   ^^^ source.gild entity.name.function.gild
+#      ^ source.gild
+#       ^ source.gild
+#        ^ source.gild
+#         ^^ source.gild keyword.operator.arrow.gild
+#           ^ source.gild
+#            ^^^ source.gild entity.name.type.gild
+>
+>pub type Shape {
+#^^^ source.gild keyword.control.gild
+#   ^ source.gild
+#    ^^^^ source.gild keyword.control.gild
+#        ^ source.gild
+#         ^^^^^ source.gild entity.name.type.gild
+#              ^^^ source.gild
+>  Circle(radius: Float)
+#^^ source.gild
+#  ^^^^^^ source.gild entity.name.type.gild
+#        ^ source.gild
+#         ^^^^^^^^ source.gild variable.parameter.gild
+#                 ^^^^^ source.gild entity.name.type.gild
+#                      ^^ source.gild
+>  Square(side: Float)
+#^^ source.gild
+#  ^^^^^^ source.gild entity.name.type.gild
+#        ^ source.gild
+#         ^^^^^^ source.gild variable.parameter.gild
+#               ^^^^^ source.gild entity.name.type.gild
+#                    ^^ source.gild
+>}
+#^^ source.gild
+>
+>pub async fn load(id: Int) -> Result(String, Nil) {
+#^^^ source.gild keyword.control.gild
+#   ^ source.gild
+#    ^^^^^ source.gild keyword.control.async.gild
+#         ^ source.gild
+#          ^^ source.gild keyword.control.gild
+#            ^ source.gild
+#             ^^^^ source.gild entity.name.function.gild
+#                 ^ source.gild
+#                  ^^^^ source.gild variable.parameter.gild
+#                      ^^^ source.gild entity.name.type.gild
+#                         ^ source.gild
+#                          ^ source.gild
+#                           ^^ source.gild keyword.operator.arrow.gild
+#                             ^ source.gild
+#                              ^^^^^^ source.gild entity.name.type.gild
+#                                    ^ source.gild
+#                                     ^^^^^^ source.gild entity.name.type.gild
+#                                           ^^ source.gild
+#                                             ^^^ source.gild entity.name.type.gild
+#                                                ^^^^ source.gild
+>  let body = await fetch(id)?
+#^^ source.gild
+#  ^^^ source.gild keyword.control.gild
+#     ^^^^^^ source.gild
+#           ^ source.gild keyword.operator.assignment.gild
+#            ^ source.gild
+#             ^^^^^ source.gild keyword.control.gild
+#                  ^ source.gild
+#                   ^^^^^ source.gild entity.name.function.gild
+#                        ^ source.gild
+#                         ^^ source.gild
+#                           ^ source.gild
+#                            ^ source.gild keyword.operator.try.gild
+>  let _ignored = !True && False || id >= 0
+#^^ source.gild
+#  ^^^ source.gild keyword.control.gild
+#     ^ source.gild
+#      ^^^^^^^^ source.gild comment.unused.gild
+#              ^ source.gild
+#               ^ source.gild keyword.operator.assignment.gild
+#                ^ source.gild
+#                 ^ source.gild keyword.operator.logical.gild
+#                  ^^^^ source.gild entity.name.type.gild
+#                      ^ source.gild
+#                       ^^ source.gild keyword.operator.logical.gild
+#                         ^ source.gild
+#                          ^^^^^ source.gild entity.name.type.gild
+#                               ^ source.gild
+#                                ^^ source.gild keyword.operator.logical.gild
+#                                  ^^^^ source.gild
+#                                      ^^ source.gild keyword.operator.comparison.int.gild
+#                                        ^ source.gild
+#                                         ^ source.gild constant.numeric.decimal.gild
+>  let area = 2.0 *. 3.5 +. 0.5
+#^^ source.gild
+#  ^^^ source.gild keyword.control.gild
+#     ^^^^^^ source.gild
+#           ^ source.gild keyword.operator.assignment.gild
+#            ^ source.gild
+#             ^^^ source.gild constant.numeric.decimal.gild
+#                ^ source.gild
+#                 ^^ source.gild keyword.operator.arithmetic.float.gild
+#                   ^ source.gild
+#                    ^^^ source.gild constant.numeric.decimal.gild
+#                       ^ source.gild
+#                        ^^ source.gild keyword.operator.arithmetic.float.gild
+#                          ^ source.gild
+#                           ^^^ source.gild constant.numeric.decimal.gild
+>  let bits = <<0xFF, 0b1010, 0o17>>
+#^^ source.gild
+#  ^^^ source.gild keyword.control.gild
+#     ^^^^^^ source.gild
+#           ^ source.gild keyword.operator.assignment.gild
+#            ^ source.gild
+#             ^^ source.gild keyword.operator.bitarray.gild
+#               ^^^^ source.gild constant.numeric.hexadecimal.gild
+#                   ^^ source.gild
+#                     ^^^^^^ source.gild constant.numeric.binary.gild
+#                           ^^ source.gild
+#                             ^^^^ source.gild constant.numeric.octal.gild
+#                                 ^^ source.gild keyword.operator.bitarray.gild
+>  let text = "a\"b\u{1F600}" <> "c"
+#^^ source.gild
+#  ^^^ source.gild keyword.control.gild
+#     ^^^^^^ source.gild
+#           ^ source.gild keyword.operator.assignment.gild
+#            ^ source.gild
+#             ^ source.gild string.quoted.double.gild
+#              ^ source.gild string.quoted.double.gild
+#               ^^ source.gild string.quoted.double.gild constant.character.escape.gild
+#                 ^ source.gild string.quoted.double.gild
+#                  ^^^^^^^^^ source.gild string.quoted.double.gild constant.character.escape.gild
+#                           ^ source.gild string.quoted.double.gild
+#                            ^ source.gild
+#                             ^^ source.gild keyword.operator.string.gild
+#                               ^ source.gild
+#                                ^ source.gild string.quoted.double.gild
+#                                 ^ source.gild string.quoted.double.gild
+#                                  ^ source.gild string.quoted.double.gild
+>  case id {
+#^^ source.gild
+#  ^^^^ source.gild keyword.control.gild
+#      ^^^^^^ source.gild
+>    0 -> Ok(text)
+#^^^^ source.gild
+#    ^ source.gild constant.numeric.decimal.gild
+#     ^ source.gild
+#      ^^ source.gild keyword.operator.arrow.gild
+#        ^ source.gild
+#         ^^ source.gild entity.name.type.gild
+#           ^^^^^^^ source.gild
+>    _ -> body |> result.map(fn(x) { x })
+#^^^^ source.gild
+#    ^ source.gild comment.unused.gild
+#     ^ source.gild
+#      ^^ source.gild keyword.operator.arrow.gild
+#        ^^^^^^ source.gild
+#              ^^ source.gild keyword.operator.pipe.gild
+#                ^^^^^^^^ source.gild
+#                        ^^^ source.gild entity.name.function.gild
+#                           ^ source.gild
+#                            ^^ source.gild keyword.control.gild
+#                              ^^ source.gild
+#                                ^ source.gild
+#                                 ^^^^^^^^ source.gild
+>  }
+#^^^^ source.gild
+>}
+#^^ source.gild
+>

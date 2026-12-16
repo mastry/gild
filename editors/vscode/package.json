@@ -1,0 +1,123 @@
+{
+  "name": "gild",
+  "displayName": "Gild",
+  "description": "Support for the Gild programming language",
+  "version": "0.1.0",
+  "publisher": "mastry",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mastry/gild",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Snippets"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In untrusted workspaces, a gild.path set by the workspace is ignored and gild is run from the PATH or your user settings.",
+      "restrictedConfigurations": [
+        "gild.path"
+      ]
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "gild",
+        "aliases": [
+          "Gild",
+          "gild"
+        ],
+        "extensions": [
+          ".gild"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "gild",
+        "scopeName": "source.gild",
+        "path": "./syntaxes/gild.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.gild.codeblock",
+        "path": "./syntaxes/gild.codeblock.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.gild": "gild"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "gild",
+        "path": "./snippets.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "gild.restartServer",
+        "title": "Restart Gild Server",
+        "category": "Gild"
+      }
+    ],
+    "configurationDefaults": {
+      "[gild]": {
+        "editor.formatOnSave": true
+      }
+    },
+    "configuration": {
+      "title": "Gild",
+      "properties": {
+        "gild.path": {
+          "type": "string",
+          "default": null,
+          "description": "Path to the gild executable. By default the extension looks for gild on the PATH. Relative paths are resolved against the workspace folders.",
+          "scope": "machine-overridable"
+        },
+        "gild.handleGleamFiles": {
+          "type": "boolean",
+          "default": false,
+          "description": "Treat .gleam files as Gild: Gild highlighting, and the Gild language server instead of Gleam's. Leave off if you also work on Gleam projects with the Gleam extension.",
+          "scope": "resource"
+        }
+      }
+    }
+  },
+  "activationEvents": [
+    "workspaceContains:**/gild.toml",
+    "onLanguage:gleam"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=out/extension.js --sourcemap",
+    "watch": "npm run build -- --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test 'test/unit/*.test.ts' && npm run test:grammar",
+    "test:grammar": "vscode-tmgrammar-snap --scope source.gild --grammar syntaxes/gild.tmLanguage.json 'test/grammar/*.gild'",
+    "test:update": "vscode-tmgrammar-snap --updateSnapshot --scope source.gild --grammar syntaxes/gild.tmLanguage.json 'test/grammar/*.gild'",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "npm run build -- --minify"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@types/vscode": "^1.140.0",
+    "@vscode/vsce": "^4.0.0",
+    "esbuild": "^0.27.0",
+    "typescript": "^6.0.0",
+    "vscode-tmgrammar-test": "^0.1.3"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^11.0.0"
+  }
+}
