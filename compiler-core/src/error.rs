@@ -4068,17 +4068,6 @@ a size are only allowed at the end of a bin pattern.",
                 }
                 bit_array::ErrorType::OptionNotSupportedForTarget {
                     target,
-                    option: UnsupportedOption::NativeEndianness,
-                } => (
-                    "Unsupported endianness",
-                    vec![wrap_format!(
-                        "The {target} target does not support the `native` \
-endianness option.",
-                        target = target.as_presentable_str(),
-                    )],
-                ),
-                bit_array::ErrorType::OptionNotSupportedForTarget {
-                    target,
                     option: UnsupportedOption::UtfCodepointPattern,
                 } => (
                     "UTF-codepoint pattern matching is not supported",

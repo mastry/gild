@@ -1,0 +1,32 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 3024
+expression: "\npub fn go(x) {\n  case x {\n    <<a:16-native>> if a > 10 -> a\n    <<b:16-little>> -> b\n    _ -> 0\n  }\n}\n"
+---
+----- SOURCE CODE
+
+pub fn go(x) {
+  case x {
+    <<a:16-native>> if a > 10 -> a
+    <<b:16-little>> -> b
+    _ -> 0
+  }
+}
+
+
+----- COMPILED JAVASCRIPT
+import { bitArraySliceToInt } from "../gleam.mjs";
+
+export function go(x) {
+  if (x.bitSize === 16) {
+    let a = bitArraySliceToInt(x, 0, 16, false, false);
+    if (a > 10) {
+      return a;
+    } else {
+      let b = bitArraySliceToInt(x, 0, 16, false, false);
+      return b;
+    }
+  } else {
+    return 0;
+  }
+}

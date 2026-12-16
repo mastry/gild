@@ -2986,3 +2986,50 @@ pub fn go(bits, size) {
 "#,
     );
 }
+
+#[test]
+fn native_endianness_construction() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  <<x:16-native>>
+}
+"#,
+    );
+}
+
+#[test]
+fn native_endianness_pattern() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  let assert <<a:16-native>> = x
+  a
+}
+"#,
+    );
+}
+
+#[test]
+fn native_endianness_constant() {
+    assert_js!(
+        r#"
+pub const x = <<258:16-native>>
+"#,
+    );
+}
+
+#[test]
+fn native_and_little_share_read() {
+    assert_js!(
+        r#"
+pub fn go(x) {
+  case x {
+    <<a:16-native>> if a > 10 -> a
+    <<b:16-little>> -> b
+    _ -> 0
+  }
+}
+"#,
+    );
+}

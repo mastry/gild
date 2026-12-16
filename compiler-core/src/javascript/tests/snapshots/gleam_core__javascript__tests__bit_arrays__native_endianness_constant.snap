@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 3015
+expression: "\npub const x = <<258:16-native>>\n"
+---
+----- SOURCE CODE
+
+pub const x = <<258:16-native>>
+
+
+----- COMPILED JAVASCRIPT
+import { toBitArray } from "../gleam.mjs";
+
+export const x = /* @__PURE__ */ toBitArray([2, 1]);

@@ -156,16 +156,6 @@ where
                 }
             }
 
-            Native { .. } if target == Target::JavaScript => {
-                return err(
-                    ErrorType::OptionNotSupportedForTarget {
-                        target,
-                        option: UnsupportedOption::NativeEndianness,
-                    },
-                    option.location(),
-                );
-            }
-
             Big { .. } | Little { .. } | Native { .. } => {
                 if let Some(previous) = categories.endian {
                     return err(
@@ -429,5 +419,4 @@ pub enum ErrorType {
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum UnsupportedOption {
     UtfCodepointPattern,
-    NativeEndianness,
 }

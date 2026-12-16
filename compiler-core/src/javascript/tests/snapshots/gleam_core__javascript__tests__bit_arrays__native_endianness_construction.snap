@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/javascript/tests/bit_arrays.rs
+assertion_line: 2992
+expression: "\npub fn go(x) {\n  <<x:16-native>>\n}\n"
+---
+----- SOURCE CODE
+
+pub fn go(x) {
+  <<x:16-native>>
+}
+
+
+----- COMPILED JAVASCRIPT
+import { toBitArray, sizedInt } from "../gleam.mjs";
+
+export function go(x) {
+  return toBitArray([sizedInt(x, 16, false)]);
+}

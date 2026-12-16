@@ -33,6 +33,9 @@
   packages that use `async`, `await`, `?` or `.gild` files would break for
   Gleam users on Hex. Downloading from Hex is unchanged.
 
+- The `native` endianness option is now supported in bit arrays. JavaScript
+  engines are little-endian, so it is the same as `little`.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

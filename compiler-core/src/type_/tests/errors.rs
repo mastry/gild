@@ -3368,17 +3368,6 @@ pub fn wobble() {
     );
 }
 #[test]
-fn native_endianness_javascript_target() {
-    assert_js_module_error!(
-        "
-pub fn main() {
-  let assert <<a:native>> = <<10>>
-}
-"
-    );
-}
-
-#[test]
 fn utf8_codepoint_javascript_target() {
     assert_js_module_error!(
         "

@@ -169,6 +169,13 @@ pub fn assignment_string_pattern_test() {
   assert h == "Hello"
 }
 
+pub fn native_endianness_is_little_test() {
+  assert <<258:16-native>> == <<2, 1>>
+  let assert <<x:16-native>> = <<2, 1>>
+  assert x == 258
+  assert <<1.5:float-native>> == <<1.5:float-little>>
+}
+
 @target(erlang)
 pub fn pattern_match_utf16_codepoint_little_test() {
   let assert <<codepoint:utf16_codepoint-little>> = <<"🌍":utf16-little>>
