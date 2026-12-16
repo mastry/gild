@@ -2,12 +2,12 @@
 source: test-project-compiler/src/generated_tests.rs
 expression: "./cases/javascript_source_maps"
 ---
-//// javascript_source_maps/build/lsp/javascript/example/gleam.mjs
+//// javascript_source_maps/_gild/lsp/javascript/example/gleam.mjs
 export * from "../prelude.mjs";
 
 
-//// javascript_source_maps/build/lsp/javascript/fingerprint
+//// javascript_source_maps/_gild/lsp/javascript/fingerprint
 <gleam compiler version string> cache-format-2 2
 
-//// javascript_source_maps/build/lsp/javascript/prelude.mjs
+//// javascript_source_maps/_gild/lsp/javascript/prelude.mjs
 <javascript prelude>

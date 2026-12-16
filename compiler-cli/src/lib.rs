@@ -701,6 +701,20 @@ mod tests {
     use clap::CommandFactory;
 
     #[test]
+    fn clean_removes_only_gild_dir() {
+        let tmp_dir = tempfile::tempdir().unwrap();
+        let root = camino::Utf8PathBuf::from_path_buf(tmp_dir.path().to_path_buf())
+            .expect("Non Utf-8 Path");
+        std::fs::create_dir_all(root.join("_gild/dev/x")).unwrap();
+        std::fs::create_dir_all(root.join("build/dev/x")).unwrap();
+
+        super::clean(&gleam_core::paths::ProjectPaths::new(root.clone())).unwrap();
+
+        assert!(!root.join("_gild").exists());
+        assert!(root.join("build/dev/x").exists());
+    }
+
+    #[test]
     fn command_help_text() {
         let mut command = super::Command::command().version("x.y.z");
         let mut help = command.render_long_help();

@@ -26,7 +26,7 @@ impl BuildLock {
         };
         Ok(Self {
             directory,
-            filename: format!("gleam-{mode}-{target}.lock"),
+            filename: format!("gild-{mode}-{target}.lock"),
         })
     }
 
@@ -36,7 +36,7 @@ impl BuildLock {
         crate::fs::mkdir(&directory)?;
         Ok(Self {
             directory,
-            filename: "gleam.lock".to_string(),
+            filename: "gild.lock".to_string(),
         })
     }
 
@@ -97,6 +97,24 @@ pub(crate) struct Guard(
     // bug in clippy.
     #[expect(dead_code)] fslock::LockFile,
 );
+
+#[test]
+fn lock_file_names() {
+    let tmp_dir = tempfile::tempdir().unwrap();
+    let root = Utf8PathBuf::from_path_buf(tmp_dir.path().to_path_buf()).expect("Non Utf-8 Path");
+    let paths = ProjectPaths::new(root.clone());
+
+    assert_eq!(
+        BuildLock::new_target(&paths, Mode::Lsp, Target::JavaScript)
+            .unwrap()
+            .lock_path(),
+        root.join("_gild/gild-lsp-javascript.lock")
+    );
+    assert_eq!(
+        BuildLock::new_packages(&paths).unwrap().lock_path(),
+        root.join("_gild/packages/gild.lock")
+    );
+}
 
 #[test]
 fn locking_global() {

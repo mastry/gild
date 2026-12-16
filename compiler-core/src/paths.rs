@@ -12,6 +12,10 @@ use camino::{Utf8Path, Utf8PathBuf};
 
 pub const ARTEFACT_DIRECTORY_NAME: &str = "_gleam_artefacts";
 
+/// Gild's per-project build folder. Not `build`, so Gleam tooling in the same
+/// folder never shares build state.
+pub const BUILD_DIRECTORY_NAME: &str = "_gild";
+
 /// The file extensions of source modules. The first is the one used for files
 /// created by tooling; the rest are still read everywhere.
 pub const SOURCE_EXTENSIONS: [&str; 2] = ["gild", "gleam"];
@@ -100,7 +104,7 @@ impl ProjectPaths {
     }
 
     pub fn build_directory(&self) -> Utf8PathBuf {
-        self.root.join("build")
+        self.root.join(BUILD_DIRECTORY_NAME)
     }
 
     pub fn build_packages_directory(&self) -> Utf8PathBuf {
@@ -265,6 +269,20 @@ mod tests {
             io.write(Utf8Path::new(file), "").unwrap();
         }
         io
+    }
+
+    #[test]
+    fn build_directory_is_gild() {
+        let paths = ProjectPaths::new(Utf8PathBuf::from("/app"));
+        assert_eq!(paths.build_directory(), Utf8PathBuf::from("/app/_gild"));
+        assert_eq!(
+            paths.build_packages_directory(),
+            Utf8PathBuf::from("/app/_gild/packages")
+        );
+        assert_eq!(
+            paths.build_directory_for_package(Mode::Dev, Target::JavaScript, "app"),
+            Utf8PathBuf::from("/app/_gild/dev/javascript/app")
+        );
     }
 
     #[test]

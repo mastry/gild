@@ -10,6 +10,6 @@ fn main() {
                  ↑    
 }
 
------ Jumped to `build/packages/hex/src/example_module.gleam`
+----- Jumped to `_gild/packages/hex/src/example_module.gleam`
 pub fn my_fn() { Nil }
 ↑▔▔▔▔▔▔▔▔▔▔▔▔▔

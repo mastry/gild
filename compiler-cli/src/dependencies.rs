@@ -615,7 +615,7 @@ fn write_manifest_to_disc(paths: &ProjectPaths, manifest: &Manifest) -> Result<(
 }
 
 // This is the container for locally pinned packages, representing the current contents of
-// the `project/build/packages` directory.
+// the `project/_gild/packages` directory.
 // For descriptions of packages provided by paths and git deps, see the ProvidedPackage struct.
 // The same package may appear in both at different times.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
@@ -1178,7 +1178,7 @@ impl GitCheckout {
 /// Downloads a git package from a remote repository.
 ///
 /// For a package at the root of its repository the commands that are run look
-/// like this, cloning directly into `build/packages/<name>`:
+/// like this, cloning directly into `_gild/packages/<name>`:
 ///
 /// ```sh
 /// git init
@@ -1190,7 +1190,7 @@ impl GitCheckout {
 /// ```
 ///
 /// For a package in a subdirectory of its repository the repository is
-/// instead cloned into `build/git/<repo-name>-<hash>` as a bare repository
+/// instead cloned into `_gild/git/<repo-name>-<hash>` as a bare repository
 /// with no work tree, and the package is checked out into a transient staging
 /// worktree which the subdirectory is hard-linked out of:
 ///
@@ -1451,7 +1451,7 @@ fn provide_git_package(
     };
 
     // Use the package's location in the staging worktree, where its gleam.toml
-    // lives, not build/packages/. A `../sibling` path dep is resolved next to
+    // lives, not _gild/packages/. A `../sibling` path dep is resolved next to
     // that gleam.toml, and the sibling is only present in the worktree.
     let (package_path, repo_root) = match (&path, staging_path) {
         (Some(subdir), Some(staging_path)) => {

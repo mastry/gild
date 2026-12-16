@@ -9,7 +9,7 @@
 //! for. A path requirement on a bundled package is still honoured, so a
 //! bundled package can be developed against a local copy of another.
 //!
-//! Bundled packages are written to `build/packages/<name>`, like Hex packages.
+//! Bundled packages are written to `_gild/packages/<name>`, like Hex packages.
 //! A stamp file holding a hash of the embedded files records which copy is on
 //! disc, so the files are only rewritten when the compiler's copy changes.
 

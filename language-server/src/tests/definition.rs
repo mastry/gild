@@ -460,9 +460,9 @@ fn main() {
         response,
         Some(Location {
             uri: Url::from_file_path(Utf8PathBuf::from(if cfg!(target_family = "windows") {
-                r"\\?\C:\build\packages\hex\src\example_module.gleam"
+                r"\\?\C:\_gild\packages\hex\src\example_module.gleam"
             } else {
-                "/build/packages/hex/src/example_module.gleam"
+                "/_gild/packages/hex/src/example_module.gleam"
             }))
             .unwrap(),
             range: Range {
@@ -489,9 +489,9 @@ fn main() {
         response,
         Some(Location {
             uri: Url::from_file_path(Utf8PathBuf::from(if cfg!(target_family = "windows") {
-                r"\\?\C:\build\packages\hex\src\example_module.gleam"
+                r"\\?\C:\_gild\packages\hex\src\example_module.gleam"
             } else {
-                "/build/packages/hex/src/example_module.gleam"
+                "/_gild/packages/hex/src/example_module.gleam"
             }))
             .unwrap(),
             range: Range {

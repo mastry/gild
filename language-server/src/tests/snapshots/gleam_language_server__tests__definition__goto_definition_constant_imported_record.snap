@@ -9,6 +9,6 @@ import wibble
 const my_constant = wibble.Wibble(10)
                            ↑         
 
------ Jumped to `build/packages/hex/src/wibble.gleam`
+----- Jumped to `_gild/packages/hex/src/wibble.gleam`
 pub type Wibble { Wibble(Int) }
                   ↑▔▔▔▔▔▔▔▔▔▔

@@ -2,12 +2,12 @@
 source: test-project-compiler/src/generated_tests.rs
 expression: "./cases/with_dep"
 ---
-//// with_dep/build/lsp/javascript/example/gleam.mjs
+//// with_dep/_gild/lsp/javascript/example/gleam.mjs
 export * from "../prelude.mjs";
 
 
-//// with_dep/build/lsp/javascript/fingerprint
+//// with_dep/_gild/lsp/javascript/fingerprint
 <gleam compiler version string> cache-format-2 0
 
-//// with_dep/build/lsp/javascript/prelude.mjs
+//// with_dep/_gild/lsp/javascript/prelude.mjs
 <javascript prelude>

@@ -103,7 +103,7 @@ fn unicode_path() {
 
     // Reset any existing state
 
-    let build = working_directory.join("build");
+    let build = working_directory.join(gleam_core::paths::BUILD_DIRECTORY_NAME);
     if build.exists() {
         std::fs::remove_dir_all(&build).unwrap();
     }

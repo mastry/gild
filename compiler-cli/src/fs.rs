@@ -10,7 +10,10 @@ use gleam_core::{
         OutputFile, ReadDir, Stdio, WrappedReader, is_native_file_extension,
     },
     manifest::Manifest,
-    paths::{GLEAM_PACKAGE_CONFIG_FILE_NAME, PACKAGE_CONFIG_FILE_NAME, ProjectPaths},
+    paths::{
+        BUILD_DIRECTORY_NAME, GLEAM_PACKAGE_CONFIG_FILE_NAME, PACKAGE_CONFIG_FILE_NAME,
+        ProjectPaths,
+    },
     warning::WarningEmitterIO,
 };
 use gleam_language_server::{DownloadDependencies, Locker, MakeLocker};
@@ -403,12 +406,15 @@ fn is_gleam_path(path: &Utf8Path, dir: impl AsRef<Utf8Path>) -> bool {
         )
 }
 
-fn is_gleam_build_dir(e: &ignore::DirEntry) -> bool {
-    if !e.path().is_dir() || !e.path().ends_with("build") {
+/// A project's build folder: Gild's `_gild`, or `build` for a nested Gleam
+/// project, when it sits next to a project file.
+fn is_build_dir(e: &ignore::DirEntry) -> bool {
+    let path = e.path();
+    if !path.is_dir() || !(path.ends_with(BUILD_DIRECTORY_NAME) || path.ends_with("build")) {
         return false;
     }
 
-    let Some(parent_path) = e.path().parent() else {
+    let Some(parent_path) = path.parent() else {
         return false;
     };
 
@@ -423,14 +429,15 @@ fn has_package_config(directory: impl AsRef<std::path::Path>) -> bool {
 }
 
 /// Walks through all Gleam module files in the directory, even if ignored,
-/// except for those in the `build/` directory. Excludes any Gleam files within
-/// invalid module paths, for example if they or a folder they're in contain a
-/// dot or a hyphen within their names.
+/// except for those in a project's `_gild/` folder or a nested Gleam project's
+/// `build/` folder. Excludes any Gleam files within invalid module paths, for
+/// example if they or a folder they're in contain a dot or a hyphen within
+/// their names.
 pub fn gleam_files(dir: &Utf8Path) -> impl Iterator<Item = Utf8PathBuf> + '_ {
     ignore::WalkBuilder::new(dir)
         .follow_links(true)
         .standard_filters(false)
-        .filter_entry(|entry| !is_gleam_build_dir(entry))
+        .filter_entry(|entry| !is_build_dir(entry))
         .build()
         .filter_map(Result::ok)
         .filter(|entry| {
@@ -450,7 +457,7 @@ pub fn native_files(dir: &Utf8Path) -> impl Iterator<Item = Utf8PathBuf> + '_ {
     ignore::WalkBuilder::new(dir)
         .follow_links(true)
         .standard_filters(false)
-        .filter_entry(|entry| !is_gleam_build_dir(entry))
+        .filter_entry(|entry| !is_build_dir(entry))
         .build()
         .filter_map(Result::ok)
         .filter(|entry| {

@@ -78,6 +78,34 @@ fn exclude_build_dir() {
 }
 
 #[test]
+fn exclude_gild_dir() {
+    /*
+    a
+    |-- gild.toml
+    |-- _gild
+    |  |-- f.mjs  # do not count as native file
+    b
+    |-- _gild
+    |  |-- f.mjs  # count as native file: no project file beside it
+     */
+    // Uses native_files: gleam_files already rejects any path under `_gild`
+    // because `_gild` is not a valid module name.
+
+    let tmp_dir = tempfile::tempdir().unwrap();
+    let path = Utf8Path::from_path(tmp_dir.path()).expect("Non Utf-8 Path");
+
+    super::write(&path.join("a/gild.toml"), "").unwrap();
+    super::write(&path.join("a/_gild/f.mjs"), "").unwrap();
+
+    let native_file = path.join("b/_gild/f.mjs");
+    super::write(&native_file, "").unwrap();
+
+    let files = super::native_files(path).collect::<Vec<_>>();
+
+    assert_eq!(files, vec![native_file]);
+}
+
+#[test]
 fn is_gleam_path_test() {
     assert!(super::is_gleam_path(
         Utf8Path::new("/some-prefix/a.gleam"),

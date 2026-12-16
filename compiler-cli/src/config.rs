@@ -118,7 +118,7 @@ mod tests {
         };
         assert_eq!(
             package_root(&package, &paths),
-            Utf8PathBuf::from("/app/build/packages/the_package")
+            Utf8PathBuf::from("/app/_gild/packages/the_package")
         );
     }
 
@@ -139,7 +139,7 @@ mod tests {
         };
         assert_eq!(
             package_root(&package, &paths),
-            Utf8PathBuf::from("/app/build/packages/the_package")
+            Utf8PathBuf::from("/app/_gild/packages/the_package")
         );
     }
 

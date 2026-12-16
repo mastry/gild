@@ -1192,11 +1192,11 @@ fn git_staging_path_is_clone_path_with_staging_suffix() {
     let repo = "https://github.com/gleam-lang/gleam.git";
     assert_eq!(
         paths.build_git_repo(&git_repo_dir_name(repo)),
-        Utf8PathBuf::from("/app/build/git/gleam-ea2aeaa3761e8bc6")
+        Utf8PathBuf::from("/app/_gild/git/gleam-ea2aeaa3761e8bc6")
     );
     assert_eq!(
         git_staging_path(&paths, repo, "wibble"),
-        Utf8PathBuf::from("/app/build/git/gleam-ea2aeaa3761e8bc6-wibble-staging")
+        Utf8PathBuf::from("/app/_gild/git/gleam-ea2aeaa3761e8bc6-wibble-staging")
     );
 }
 
@@ -1316,9 +1316,9 @@ fn test_path_dependency_config_updates() {
     let paths = ProjectPaths::new(root_path.clone());
     let dep_path = root_path.join("dep");
     std::fs::create_dir_all(&dep_path).expect("Failed to create dependency directory");
-    let build_packages_dir = root_path.join("build").join("packages");
+    let build_packages_dir = paths.build_packages_directory();
     std::fs::create_dir_all(&build_packages_dir)
-        .expect("Failed to create build/packages directory");
+        .expect("Failed to create _gild/packages directory");
 
     let config = "name = \"dep\"
 version = \"1.0.0\"
@@ -1397,9 +1397,9 @@ fn test_path_dependency_config_updates_with_multiple_dependencies() {
     let root_path = Utf8PathBuf::from_path_buf(temp_dir.path().to_path_buf())
         .expect("Path should be valid UTF-8");
     let paths = ProjectPaths::new(root_path.clone());
-    let build_packages_dir = root_path.join("build").join("packages");
+    let build_packages_dir = paths.build_packages_directory();
     std::fs::create_dir_all(&build_packages_dir)
-        .expect("Failed to create build/packages directory");
+        .expect("Failed to create _gild/packages directory");
 
     let config = "name = \"dep\"
 version = \"1.0.0\"
@@ -2985,9 +2985,9 @@ fn path_dependency_config_updates_with_gild_toml() {
     let paths = ProjectPaths::new(root_path.clone());
     let dep_path = root_path.join("dep");
     std::fs::create_dir_all(&dep_path).expect("Failed to create dependency directory");
-    let build_packages_dir = root_path.join("build").join("packages");
+    let build_packages_dir = paths.build_packages_directory();
     std::fs::create_dir_all(&build_packages_dir)
-        .expect("Failed to create build/packages directory");
+        .expect("Failed to create _gild/packages directory");
 
     let dep_config_path = dep_path.join("gild.toml");
     fs::write(&dep_config_path, "name = \"dep\"\nversion = \"1.0.0\"\n").unwrap();

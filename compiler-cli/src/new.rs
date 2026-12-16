@@ -62,7 +62,7 @@ impl FileToCreate {
         match self {
             Self::Readme if !skip_readme => Some(default_readme(project_name)),
             Self::Gitignore if !skip_git => Some(
-                "/build
+                "/_gild
 "
                 .into(),
             ),
