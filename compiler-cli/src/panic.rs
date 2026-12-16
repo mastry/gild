@@ -49,7 +49,7 @@ Operating system: {os}
 If you can also share your code and say what file you were editing or any
 steps to reproduce the crash that would be a great help.
 
-You may also want to try again with the `GLEAM_LOG=trace` environment
+You may also want to try again with the `GILD_LOG=trace` environment
 variable set.
 ",
         location = location,

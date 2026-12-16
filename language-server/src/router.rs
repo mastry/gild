@@ -76,7 +76,7 @@ where
         };
 
         // If the project file has changed or the build directory is missing
-        // (e.g. `gleam clean`), then discard the project as the target,
+        // (e.g. `gild clean`), then discard the project as the target,
         // deps, etc may have changed and we need to rebuild taking them into
         // account.
         if let Some(project) = self.engines.get(&path) {

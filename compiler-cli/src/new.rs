@@ -132,7 +132,7 @@ pub fn default_readme(project_name: &str) -> String {
 [![Hex Docs](https://img.shields.io/badge/hex-docs-ffaff3)](https://{project_name_with_dashes}.hexdocs.pm/)
 
 ```sh
-gleam add {project_name}@1
+gild add {project_name}@1
 ```
 ```gleam
 import {project_name}
@@ -147,8 +147,8 @@ Further documentation can be found at <https://{project_name_with_dashes}.hexdoc
 ## Development
 
 ```sh
-gleam run   # Run the project
-gleam test  # Run the tests
+gild run   # Run the project
+gild test  # Run the tests
 ```
 "#,
     )

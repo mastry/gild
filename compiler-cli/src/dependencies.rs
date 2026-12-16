@@ -1339,7 +1339,7 @@ fn prepare_git_clone(clone_path: &Utf8Path, repo: &str, format: CloneFormat) -> 
     let _ = execute_command(&mut init)?;
 
     // If this directory already exists, but the remote URL has been edited in
-    // `gleam.toml` without a `gleam clean`, `git remote add` will fail, causing
+    // `gleam.toml` without a `gild clean`, `git remote add` will fail, causing
     // the remote to be stuck as the original value. Here we remove the remote
     // first, which ensures that `git remote add` properly add the remote each
     // time. If this fails, that means we haven't set the remote in the first

@@ -2,4 +2,4 @@
 source: compiler-cli/src/lib.rs
 expression: error.to_string()
 ---
-gleam 0.1.0
+gild 0.1.0

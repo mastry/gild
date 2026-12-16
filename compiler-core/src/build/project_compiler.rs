@@ -416,7 +416,7 @@ where
         compiler.target_support = if is_root {
             // When compiling the root package it is context specific as to whether we need to
             // enforce that all functions have an implementation for the current target.
-            // Typically we do, but if we are using `gleam run -m $module` to run a module that
+            // Typically we do, but if we are using `gild run -m $module` to run a module that
             // belongs to a dependency we don't need to enforce this as we don't want to fail
             // compilation. It's impossible for a dependecy module to call functions from the root
             // package, so it's OK if they could not be compiled.

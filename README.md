@@ -18,7 +18,7 @@ cargo build
 cargo test --workspace
 ```
 
-The compiler binary is at `target/debug/gleam`. It will be renamed later.
+The compiler binary is at `target/debug/gild`.
 
 ## Credits
 

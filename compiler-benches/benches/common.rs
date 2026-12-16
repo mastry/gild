@@ -15,7 +15,7 @@ pub fn package_modules(package: &str) -> Vec<String> {
     let io = ProjectIO::new();
 
     if !source.is_dir() {
-        panic!("{source} not found. Run `gleam deps download` in {CORPUS} first.");
+        panic!("{source} not found. Run `gild deps download` in {CORPUS} first.");
     }
 
     let mut modules: Vec<_> = gleam_core::io::source_files(&io, &source)

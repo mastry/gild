@@ -94,9 +94,9 @@ docker run -v $(pwd):/opt/app -it -w /opt/app rust:latest bash
 
 Here are some tips and guidelines for writing Rust code in the Gleam compiler:
 
-The `GLEAM_LOG` environment variable can be used to cause the compiler to
+The `GILD_LOG` environment variable can be used to cause the compiler to
 print more information for debugging and introspection. i.e.
-`GLEAM_LOG=trace`.
+`GILD_LOG=trace`.
 
 ### Clippy linter
 

@@ -213,18 +213,18 @@ pub fn global_hexpm_legacy_credentials_path() -> Utf8PathBuf {
 }
 
 fn global_hexpm_cache() -> Utf8PathBuf {
-    default_global_gleam_cache().join("hex").join("hexpm")
+    default_global_cache().join("hex").join("hexpm")
 }
 
 fn global_packages_cache() -> Utf8PathBuf {
     global_hexpm_cache().join("packages")
 }
 
-pub fn default_global_gleam_cache() -> Utf8PathBuf {
+pub fn default_global_cache() -> Utf8PathBuf {
     Utf8PathBuf::from_path_buf(
         dirs_next::cache_dir()
             .expect("Failed to determine user cache directory")
-            .join("gleam"),
+            .join("gild"),
     )
     .expect("Non Utf8 Path")
 }
@@ -239,7 +239,7 @@ pub fn unnest(within: &Utf8Path) -> Utf8PathBuf {
 
 #[test]
 fn paths() {
-    assert!(default_global_gleam_cache().ends_with("gleam"));
+    assert!(default_global_cache().ends_with("gild"));
 
     assert!(global_packages_cache().ends_with("hex/hexpm/packages"));
 

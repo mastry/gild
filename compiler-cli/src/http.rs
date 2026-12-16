@@ -87,7 +87,7 @@ fn init_client() -> Result<&'static Client, Error> {
 fn build_client() -> Result<Client, Error> {
     if cfg!(target_os = "android") {
         let mut certificates = system_certificates();
-        if let Ok(certificate_path) = std::env::var("GLEAM_CACERTS_PATH") {
+        if let Ok(certificate_path) = std::env::var("GILD_CACERTS_PATH") {
             let certificate = read_certificate(&certificate_path)?;
             certificates.push(certificate);
         }
@@ -97,11 +97,11 @@ fn build_client() -> Result<Client, Error> {
             .build()
             .map_err(Error::http_reqwest_error)
     } else {
-        let Ok(certificate_path) = std::env::var("GLEAM_CACERTS_PATH") else {
+        let Ok(certificate_path) = std::env::var("GILD_CACERTS_PATH") else {
             return Client::builder().build().map_err(Error::http_reqwest_error);
         };
 
-        tracing::trace!("Using GLEAM_CACERTS_PATH environment variable");
+        tracing::trace!("Using GILD_CACERTS_PATH environment variable");
         let certificate = read_certificate(&certificate_path)?;
         Client::builder()
             .add_root_certificate(certificate)

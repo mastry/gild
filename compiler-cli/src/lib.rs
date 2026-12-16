@@ -135,7 +135,7 @@ pub struct TreeOptions {
 #[derive(Parser, Debug)]
 #[command(
     version,
-    name = "gleam",
+    name = "gild",
     next_display_order = None,
     help_template = "\
 {before-help}{name} {version}
@@ -199,7 +199,7 @@ pub enum Command {
 
     /// Render HTML documentation for the package
     ///
-    /// There are several options in `gleam.toml` that can be used to
+    /// There are several options in `gild.toml` that can be used to
     /// configure the output.
     ///
     ///    repository = { type = "github", user = "lpil", repo = "wibble" }
@@ -229,8 +229,8 @@ pub enum Command {
     /// Work with dependency packages
     ///
     /// The packages and the acceptable version ranges are specified in
-    /// `gleam.toml`. You can edit this file manually, or use the `gleam add`
-    /// and `gleam remove` commands.
+    /// `gild.toml`. You can edit this file manually, or use the `gild add`
+    /// and `gild remove` commands.
     ///
     /// Package versions follow semantic versioning: MAJOR.MINOR.PATCH.
     /// - Major updates include breaking changes, either type changes or
@@ -243,11 +243,11 @@ pub enum Command {
     /// written to `manifest.toml`, which locks the package to those versions,
     /// making your build deterministic. You should not edit this file manually.
     ///
-    /// To upgrade the dependencies you can use the `gleam update` command,
+    /// To upgrade the dependencies you can use the `gild update` command,
     /// which will select the newest versions compatible with the requirements
-    /// in `gleam.toml`.
+    /// in `gild.toml`.
     ///
-    /// The `[dependencies]` section of `gleam.toml` holds the production
+    /// The `[dependencies]` section of `gild.toml` holds the production
     /// dependencies. These are included in your production application, or
     /// are used as the dependencies when published as a library. The
     /// `[dev_dependencies]` section holds dependencies that are only used
@@ -388,33 +388,33 @@ pub enum Command {
     #[command(verbatim_doc_comment)]
     CompilePackage(CompilePackage),
 
-    /// Read and print gleam.toml for debugging
+    /// Read and print gild.toml for debugging
     #[command(hide = true)]
     PrintConfig,
 
     /// Add new dependencies
     ///
     /// The newest compatible version of the package is determined, and then
-    /// `gleam.toml` is updated to require at least that version, with a range
+    /// `gild.toml` is updated to require at least that version, with a range
     /// permitting future patch and minor updates.
     ///
     /// Add the package "wibble":
-    ///     gleam add wibble
+    ///     gild add wibble
     ///
     /// Add the package "wibble", requiring version >= v2.0.0 and < v3.0.0:
-    ///     gleam add wibble@2
+    ///     gild add wibble@2
     ///
     /// Add the package "wibble", requiring version >= v2.5.1 and < v3.0.0:
-    ///     gleam add wibble@2.5.1
+    ///     gild add wibble@2.5.1
     ///
     /// Add multiple packages:
-    ///     gleam add wibble@2 warble@1
+    ///     gild add wibble@2 warble@1
     ///
     /// Add a package as a non-production dependency:
-    ///     gleam add --dev wibble
+    ///     gild add --dev wibble
     ///
-    /// You can also edit `gleam.toml` directly, for further control over your
-    /// package dependencies. Run `gleam help deps` for documentation on the
+    /// You can also edit `gild.toml` directly, for further control over your
+    /// package dependencies. Run `gild help deps` for documentation on the
     /// format.
     ///
     #[command(verbatim_doc_comment)]
@@ -704,7 +704,7 @@ pub enum ExportTarget {
         #[arg(verbatim_doc_comment, long = "out")]
         output: Option<Utf8PathBuf>,
     },
-    /// Package information (gleam.toml) in JSON format
+    /// Package information (gild.toml) in JSON format
     PackageInformation {
         /// (optional) The path to write the JSON file to.
         ///
@@ -787,7 +787,7 @@ mod tests {
     #[test]
     fn version_flag_prints_gild_version() {
         let error = super::Command::command()
-            .try_get_matches_from(["gleam", "--version"])
+            .try_get_matches_from(["gild", "--version"])
             .unwrap_err();
         insta::assert_snapshot!(error.to_string());
     }
@@ -1032,10 +1032,10 @@ fn clean(paths: &ProjectPaths) -> Result<()> {
 }
 
 fn initialise_logger() {
-    let enable_colours = std::env::var("GLEAM_LOG_NOCOLOUR").is_err();
+    let enable_colours = std::env::var("GILD_LOG_NOCOLOUR").is_err();
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
-        .with_env_filter(std::env::var("GLEAM_LOG").unwrap_or_else(|_| "off".into()))
+        .with_env_filter(std::env::var("GILD_LOG").unwrap_or_else(|_| "off".into()))
         .with_target(false)
         .with_ansi(enable_colours)
         .without_time()

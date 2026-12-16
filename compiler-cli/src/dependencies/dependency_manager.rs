@@ -283,8 +283,8 @@ where
                     match config.dependencies.get(&package) {
                         // If the package exists already as a regular dependency
                         // and it has the exact same requirement, then we can safely
-                        // ignore it. For example, we might have ran `gleam add wibble@1`
-                        // and later on run `gleam add wibble@1 --dev`.
+                        // ignore it. For example, we might have ran `gild add wibble@1`
+                        // and later on run `gild add wibble@1 --dev`.
                         // This would do nothing!
                         Some(existing_requirement) if *existing_requirement == requirement => (),
 
@@ -400,7 +400,7 @@ where
             1 => (1, "dependency has"),
             n => (n, "dependencies have"),
         };
-        eprintln!("{count} {prefix} security advisories. Run `gleam audit` for details.");
+        eprintln!("{count} {prefix} security advisories. Run `gild audit` for details.");
         Ok(())
     }
 

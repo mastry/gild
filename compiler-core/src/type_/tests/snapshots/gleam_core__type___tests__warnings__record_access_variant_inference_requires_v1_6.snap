@@ -25,11 +25,11 @@ warning: Incompatible gleam version range
   │                          ^ This requires a Gleam version >= 1.6.0
 
 Field access on custom types when the variant is known was introduced in
-version v1.6.0. But the Gleam version range specified in your `gleam.toml`
+version v1.6.0. But the Gleam version range specified in your `gild.toml`
 would allow this code to run on an earlier version like v1.0.0, resulting
 in compilation errors!
 
-Hint: Remove the version constraint from your `gleam.toml` or update it to
+Hint: Remove the version constraint from your `gild.toml` or update it to
 be:
 
     gleam = ">= 1.6.0"
@@ -41,11 +41,11 @@ warning: Incompatible gleam version range
    │                          ^ This requires a Gleam version >= 1.6.0
 
 Field access on custom types when the variant is known was introduced in
-version v1.6.0. But the Gleam version range specified in your `gleam.toml`
+version v1.6.0. But the Gleam version range specified in your `gild.toml`
 would allow this code to run on an earlier version like v1.0.0, resulting
 in compilation errors!
 
-Hint: Remove the version constraint from your `gleam.toml` or update it to
+Hint: Remove the version constraint from your `gild.toml` or update it to
 be:
 
     gleam = ">= 1.6.0"

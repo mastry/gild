@@ -29,7 +29,7 @@ look up how to configure your editor to use a language server.
 If you are seeing this in the logs of your editor you can safely
 ignore this message.
 
-If you have run `gleam lsp` yourself in your terminal then exit
+If you have run `gild lsp` yourself in your terminal then exit
 this program by pressing ctrl+c.
 "
         );

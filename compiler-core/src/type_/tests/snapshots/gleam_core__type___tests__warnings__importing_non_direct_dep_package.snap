@@ -25,4 +25,4 @@ In a future version of Gleam this may become a compile error.
 
 Run this command to add it to your dependencies:
 
-    gleam add non-dependency-package
+    gild add non-dependency-package
