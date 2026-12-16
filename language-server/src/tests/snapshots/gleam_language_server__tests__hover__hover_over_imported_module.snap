@@ -8,7 +8,7 @@ import wibble
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 wibble
 ```
  This is the wibble module.

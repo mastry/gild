@@ -17,7 +17,7 @@ fn do_stuff() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 String
 ```
 A locally defined variable.

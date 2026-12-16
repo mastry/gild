@@ -14,7 +14,7 @@ fn main() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Bool
 ```
 A locally defined variable.

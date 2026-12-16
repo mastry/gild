@@ -13,7 +13,7 @@ type Wibble {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wibble
 ```
  Some more exciting documentation

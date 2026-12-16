@@ -11,6 +11,6 @@ fn main() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn() -> Nil
 ```

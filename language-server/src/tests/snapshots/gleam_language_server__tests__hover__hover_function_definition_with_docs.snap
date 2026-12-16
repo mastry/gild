@@ -12,7 +12,7 @@ fn append(x, y) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn(String, String) -> String
 ```
  Exciting documentation

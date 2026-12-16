@@ -15,7 +15,7 @@ type Wibble {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wobble(Int)
 ```
  The most exciting documentation

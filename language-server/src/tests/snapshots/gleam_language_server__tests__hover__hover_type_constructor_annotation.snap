@@ -10,6 +10,6 @@ type Wibble {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.String
 ```

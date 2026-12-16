@@ -17,7 +17,7 @@ pub fn wibble(w: Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```
  This is some documentation about the wibble field.

@@ -14,7 +14,7 @@ pub fn go(wibble: Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wibble
 ```
 Unchanged record fields:

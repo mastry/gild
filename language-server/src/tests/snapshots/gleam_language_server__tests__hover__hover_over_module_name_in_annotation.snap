@@ -12,7 +12,7 @@ pub fn main(w: wibble.Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 wibble
 ```
  This is the wibble module.

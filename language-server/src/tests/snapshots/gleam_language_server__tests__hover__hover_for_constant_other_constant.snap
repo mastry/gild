@@ -9,6 +9,6 @@ const constant2 = constant1
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```

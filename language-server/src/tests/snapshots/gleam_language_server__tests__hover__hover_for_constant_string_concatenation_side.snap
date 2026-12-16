@@ -9,6 +9,6 @@ const message = "Hello " <> name
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 String
 ```

@@ -8,6 +8,6 @@ const wibble = <<todo:utf8>>
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 String
 ```

@@ -10,6 +10,6 @@ fn do_things(wibble: wobble.Wibble) { wibble }
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 wobble.Wibble
 ```

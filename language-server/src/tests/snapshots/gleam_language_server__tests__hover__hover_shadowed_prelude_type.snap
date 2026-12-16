@@ -9,6 +9,6 @@ const number = 100
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.Int
 ```

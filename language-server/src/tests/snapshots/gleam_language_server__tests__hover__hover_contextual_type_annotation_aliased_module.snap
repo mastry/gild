@@ -12,6 +12,6 @@ fn main(wibble: wubble.Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 wubble.Wibble
 ```

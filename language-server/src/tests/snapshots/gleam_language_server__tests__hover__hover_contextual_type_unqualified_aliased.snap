@@ -9,6 +9,6 @@ const value = wobble.Wobble
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wobble
 ```

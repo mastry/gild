@@ -12,6 +12,6 @@ fn do_thing() -> LocalResult {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn() -> Result(String, Int)
 ```

@@ -8,6 +8,6 @@ const pi = 3.14
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Float
 ```

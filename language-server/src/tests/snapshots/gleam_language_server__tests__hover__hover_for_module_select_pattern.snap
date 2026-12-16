@@ -13,6 +13,6 @@ pub fn go(x: mod.Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 mod.Wibble
 ```

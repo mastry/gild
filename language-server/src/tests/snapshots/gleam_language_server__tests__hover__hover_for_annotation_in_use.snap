@@ -11,6 +11,6 @@ pub fn main() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.Int
 ```

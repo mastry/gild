@@ -84,6 +84,10 @@ use super::{
     signature_help, src_span_to_lsp_range,
 };
 
+/// Opens a code block in hover markdown. Editors pick a highlighter from
+/// the fence's language name, so this must name the Gild language.
+const CODE_FENCE: &str = "```gild";
+
 #[derive(Debug)]
 pub struct Response<T> {
     pub result: Result<T, Error>,
@@ -1912,7 +1916,7 @@ fn hover_for_pattern(pattern: &TypedPattern, line_numbers: LineNumbers, module: 
     // Show the type of the hovered node to the user
     let type_ = Printer::new(&module.ast.names).print_type(pattern.type_().as_ref());
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {type_}
 ```
 {documentation}"
@@ -1949,7 +1953,7 @@ fn hover_for_function_head(
     let formatted_type = Printer::new(&module.ast.names).print_type(&function_type);
     let async_ = async_prefix(fun.is_async);
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {async_}{formatted_type}
 ```
 {documentation}"
@@ -1972,7 +1976,7 @@ fn hover_for_function_argument(
     module: &Module,
 ) -> Hover {
     let type_ = Printer::new(&module.ast.names).print_type(&argument.type_);
-    let contents = format!("```gleam\n{type_}\n```");
+    let contents = format!("{CODE_FENCE}\n{type_}\n```");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(argument.location, &line_numbers)),
@@ -1996,7 +2000,7 @@ fn hover_for_annotation(
     // which is probably more helpful.
     let type_ = Printer::new(&module.ast.names).print_type_without_aliases(annotation_type);
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {type_}
 ```
 {documentation}"
@@ -2016,8 +2020,8 @@ fn hover_for_label(
 ) -> Hover {
     let type_ = Printer::new(&module.ast.names).print_type(&type_);
     let contents = match documentation {
-        Some(documentation) => format!("```gleam\n{type_}\n```\n{documentation}"),
-        None => format!("```gleam\n{type_}\n```"),
+        Some(documentation) => format!("{CODE_FENCE}\n{type_}\n```\n{documentation}"),
+        None => format!("{CODE_FENCE}\n{type_}\n```"),
     };
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
@@ -2037,7 +2041,7 @@ fn hover_for_module_constant(
         .as_ref()
         .map(|(_, doc)| doc)
         .unwrap_or(&empty_str);
-    let contents = format!("```gleam\n{type_}\n```\n{documentation}");
+    let contents = format!("{CODE_FENCE}\n{type_}\n```\n{documentation}");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(constant.location, &line_numbers)),
@@ -2050,7 +2054,7 @@ fn hover_for_constant(
     module: &Module,
 ) -> Hover {
     let type_ = Printer::new(&module.ast.names).print_type(&constant.type_());
-    let contents = format!("```gleam\n{type_}\n```");
+    let contents = format!("{CODE_FENCE}\n{type_}\n```");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(constant.location(), &line_numbers)),
@@ -2063,7 +2067,7 @@ fn hover_for_clause_guard(
     module: &Module,
 ) -> Hover {
     let type_ = Printer::new(&module.ast.names).print_type(&guard.type_());
-    let contents = format!("```gleam\n{type_}\n```");
+    let contents = format!("{CODE_FENCE}\n{type_}\n```");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(guard.location(), &line_numbers)),
@@ -2076,7 +2080,7 @@ fn hover_for_string_prefix_pattern_variable(
     module: &Module,
 ) -> Hover {
     let type_ = Printer::new(&module.ast.names).print_type(&type_::string());
-    let contents = format!("```gleam\n{type_}\n```");
+    let contents = format!("{CODE_FENCE}\n{type_}\n```");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(location, lines)),
@@ -2127,7 +2131,7 @@ fn hover_for_expression<'a>(
         .join("\n\n");
 
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {async_}{type_}
 ```
 {description}"
@@ -2156,7 +2160,7 @@ fn hover_for_imported_value(
     // Show the type of the hovered node to the user
     let type_ = Printer::new(&module.ast.names).print_type(value.type_.as_ref());
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {type_}
 ```
 {documentation}{link_section}"
@@ -2183,7 +2187,7 @@ fn hover_for_module(
     };
 
     let contents = format!(
-        "```gleam
+        "{CODE_FENCE}
 {name}
 ```
 {documentation}
@@ -2203,7 +2207,7 @@ fn hover_for_custom_type(type_: &CustomType<Arc<Type>>, line_numbers: LineNumber
         .map(|(_, documentation)| documentation.clone())
         .unwrap_or_default();
 
-    let contents = format!("```gleam\n{name}\n```\n{documentation}");
+    let contents = format!("{CODE_FENCE}\n{name}\n```\n{documentation}");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(type_.full_location(), &line_numbers)),
@@ -2238,7 +2242,7 @@ fn hover_for_constructor(
         eco_format!("{}({arguments})", constructor.name)
     };
 
-    let contents = format!("```gleam\n{constructor_doc}\n```\n{documentation}");
+    let contents = format!("{CODE_FENCE}\n{constructor_doc}\n```\n{documentation}");
     Hover {
         contents: Contents::MarkedString(MarkedString::String(contents)),
         range: Some(src_span_to_lsp_range(constructor.location, &line_numbers)),

@@ -8,6 +8,6 @@ const wibble = todo as "wobble"
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 String
 ```

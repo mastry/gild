@@ -17,6 +17,6 @@ fn do_stuff() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```

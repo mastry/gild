@@ -9,6 +9,6 @@ const ok = Ok(10)
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.Result(Int, a)
 ```

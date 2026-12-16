@@ -11,6 +11,6 @@ fn make_ok(value: some_type) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Result(some_type, a)
 ```

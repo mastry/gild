@@ -8,6 +8,6 @@ const ten = 10
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```

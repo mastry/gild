@@ -10,6 +10,6 @@ fn func(value: wobble.Wibble) -> MyInt { 1 }
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn(wobble.Wibble) -> MyInt
 ```

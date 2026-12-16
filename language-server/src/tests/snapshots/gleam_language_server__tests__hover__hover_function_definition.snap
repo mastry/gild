@@ -10,6 +10,6 @@ fn add_2(x) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn(Int) -> Int
 ```

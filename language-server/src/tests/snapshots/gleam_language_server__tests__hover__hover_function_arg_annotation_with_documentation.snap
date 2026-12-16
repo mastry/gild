@@ -16,7 +16,7 @@ fn identity(x: Wibble) -> Wibble {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 app.Wibble
 ```
  Exciting documentation

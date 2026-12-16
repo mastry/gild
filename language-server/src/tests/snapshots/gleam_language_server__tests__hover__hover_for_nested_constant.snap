@@ -13,6 +13,6 @@ const value = #(1, 2, [Wibble, Wobble(<<1, 2, 3>>), Wibble])
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```

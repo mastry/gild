@@ -12,6 +12,6 @@ fn do_thing() -> MyResult(Int, Int) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn() -> MyResult(Int, Int)
 ```

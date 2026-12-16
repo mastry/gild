@@ -209,6 +209,9 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
 ### Language server
 
+- Code blocks in hover text are now labelled `gild` instead of `gleam`, so
+  editors highlight them with the Gild grammar.
+
 - The language server will now offer "Discard unused variable" on each of
   alternative patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

@@ -12,6 +12,6 @@ fn append(x: String, y: String) -> #(String, String) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.String
 ```

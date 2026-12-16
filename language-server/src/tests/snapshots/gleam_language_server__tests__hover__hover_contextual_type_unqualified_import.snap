@@ -8,7 +8,7 @@ import wibble/wobble.{type Wibble as Wobble, Wobble}
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wobble
 ```
 

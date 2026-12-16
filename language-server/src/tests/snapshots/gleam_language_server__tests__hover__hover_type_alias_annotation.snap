@@ -7,6 +7,6 @@ type Wibble = Int
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 gleam.Int
 ```

@@ -15,6 +15,6 @@ fn filter(list: List(a), fun: fn(a) -> Bool) -> List(a) {}
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn(List(Bool), fn(Bool) -> Bool) -> List(Bool)
 ```

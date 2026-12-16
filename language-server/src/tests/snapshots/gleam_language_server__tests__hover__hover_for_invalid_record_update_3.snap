@@ -14,6 +14,6 @@ pub fn go(wibble: Wibble) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn(Int, Bool) -> Wibble
 ```

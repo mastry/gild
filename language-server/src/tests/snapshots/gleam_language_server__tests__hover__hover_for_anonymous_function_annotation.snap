@@ -13,7 +13,7 @@ pub fn main() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 app.Wibble
 ```
  An example type.

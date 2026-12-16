@@ -12,6 +12,6 @@ const w = Wibble(10)
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Wibble
 ```

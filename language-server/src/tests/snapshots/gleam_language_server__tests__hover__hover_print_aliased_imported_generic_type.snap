@@ -10,6 +10,6 @@ const none: Maybe(Int) = option.None
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Maybe(Int)
 ```

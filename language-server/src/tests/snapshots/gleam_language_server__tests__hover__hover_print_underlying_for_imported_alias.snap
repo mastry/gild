@@ -12,6 +12,6 @@ fn wibble() -> Result(Int, String) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn() -> Result(Int, String)
 ```

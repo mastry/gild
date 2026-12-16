@@ -11,7 +11,7 @@ fn main() -> MyType {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 example_module.MyType
 ```
  Exciting documentation

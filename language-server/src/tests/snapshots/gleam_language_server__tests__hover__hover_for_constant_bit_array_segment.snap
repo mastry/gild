@@ -8,6 +8,6 @@ const bits = <<1:2, 3:4>>
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```

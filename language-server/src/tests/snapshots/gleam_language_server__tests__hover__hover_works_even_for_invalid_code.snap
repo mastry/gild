@@ -9,6 +9,6 @@ fn valid() { Nil }
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 fn() -> Nil
 ```

@@ -11,7 +11,7 @@ fn main() {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Int
 ```
  Exciting documentation

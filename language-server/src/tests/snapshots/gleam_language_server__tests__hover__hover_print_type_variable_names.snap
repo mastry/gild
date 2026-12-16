@@ -11,6 +11,6 @@ fn main(value: Result(ok, error)) {
 
 
 ----- Hover content (markdown) -----
-```gleam
+```gild
 Result(ok, error)
 ```
