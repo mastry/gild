@@ -18,7 +18,6 @@ gleam-language-server = { path = "../language-server" }
 # OS SIGINT and SIGTERM signal handling
 ctrlc = { version = "3", features = ["termination"] }
 # Allow user to type in sensitive information without showing it in the shell
-rpassword = "7"
 # Async runtime
 tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 tracing-subscriber = { version = "0.3.23", features = ["fmt", "env-filter"] }
@@ -27,7 +26,6 @@ rustls-native-certs = "0.8"
 # Checksums
 sha2 = "0"
 # Getting hostname
-hostname = "0"
 # TOML parser/editor that preserves comments & formatting
 toml_edit = "0"
 # File locking
@@ -45,7 +43,6 @@ flate2.workspace = true
 fs_extra.workspace = true
 futures.workspace = true
 hexpm = { path = "../hexpm" }
-http-serde.workspace = true
 http.workspace = true
 ignore.workspace = true
 imbl.workspace = true

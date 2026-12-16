@@ -6,7 +6,7 @@ use std::{collections::HashMap, time::SystemTime};
 use camino::{Utf8Path, Utf8PathBuf};
 use ecow::EcoString;
 
-use crate::{cli, fs::ProjectIO, http::HttpClient};
+use crate::{cli, fs::ProjectIO};
 use gleam_core::{
     Result,
     analyse::TargetSupport,
@@ -14,35 +14,10 @@ use gleam_core::{
     config::{DocsPage, PackageConfig},
     docs::{Dependency, DependencyKind, DocContext},
     error::Error,
-    hex,
-    io::HttpClient as _,
     manifest::ManifestPackageSource,
     paths::ProjectPaths,
     type_,
 };
-
-pub fn remove(package: String, version: String) -> Result<()> {
-    let runtime = tokio::runtime::Runtime::new().expect("Unable to start Tokio async runtime");
-    let http = HttpClient::new();
-    let hex_config = hexpm::Config::new();
-    let credentials = crate::hex::HexAuthentication::new(&runtime, &http, hex_config.clone())
-        .get_or_create_api_credentials()?;
-
-    // Remove docs from API
-    let request = hexpm::api_remove_docs_request(
-        &package,
-        &version,
-        &crate::hex::write_credentials(&credentials)?,
-        &hex_config,
-    )
-    .map_err(Error::hex)?;
-    let response = runtime.block_on(http.send(request))?;
-    hexpm::api_remove_docs_response(response).map_err(Error::hex)?;
-
-    // Done!
-    println!("The docs for {package} {version} have been removed from HexDocs");
-    Ok(())
-}
 
 #[derive(Debug)]
 pub struct BuildOptions {
@@ -179,73 +154,4 @@ pub(crate) fn build_documentation(
         cached_modules,
     ));
     Ok(outputs)
-}
-
-pub fn publish(paths: &ProjectPaths) -> Result<()> {
-    let config = crate::config::root_config(paths)?;
-    let http = HttpClient::new();
-    let runtime = tokio::runtime::Runtime::new().expect("Unable to start Tokio async runtime");
-    let hex_config = hexpm::Config::new();
-    let credentials = crate::hex::HexAuthentication::new(&runtime, &http, hex_config.clone())
-        .get_or_create_api_credentials()?;
-
-    // Reset the build directory so we know the state of the project
-    crate::fs::delete_directory(
-        &paths.build_directory_for_target(Mode::Prod, config.root_target()?),
-    )?;
-
-    let manifest = crate::build::download_dependencies(paths, cli::Reporter::new())?;
-    let dependencies = manifest
-        .packages
-        .iter()
-        .map(|package| {
-            (
-                package.name.clone(),
-                Dependency {
-                    version: package.version.clone(),
-                    kind: match &package.source {
-                        ManifestPackageSource::Hex { .. } => DependencyKind::Hex,
-                        ManifestPackageSource::Git { .. } => DependencyKind::Git,
-                        ManifestPackageSource::Local { .. } => DependencyKind::Path,
-                        ManifestPackageSource::Bundled => DependencyKind::Path,
-                    },
-                },
-            )
-        })
-        .collect();
-
-    let mut built = crate::build::main(
-        paths,
-        Options {
-            root_target_support: TargetSupport::Enforced,
-            warnings_as_errors: false,
-            codegen: Codegen::All,
-            compile: Compile::All,
-            mode: Mode::Prod,
-            target: None,
-            no_print_progress: false,
-        },
-        manifest,
-    )?;
-    let outputs = build_documentation(
-        paths,
-        &config,
-        dependencies,
-        &mut built.root_package,
-        DocContext::HexPublish,
-        &built.module_interfaces,
-    )?;
-    let archive = crate::fs::create_tar_archive(outputs)?;
-
-    cli::print_publishing_documentation();
-    runtime.block_on(hex::publish_documentation(
-        &config.name,
-        &config.version,
-        archive,
-        &crate::hex::write_credentials(&credentials)?,
-        &hex_config,
-        &http,
-    ))?;
-    cli::print_published("documentation");
-    Ok(())
 }

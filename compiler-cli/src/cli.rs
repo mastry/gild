@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2020 The Gleam contributors
 
-use ecow::EcoString;
 use gleam_core::{
     build::Telemetry,
     error::{Error, StandardIoAction},
     manifest::{Changed, ChangedGit, PackageChanges},
 };
-use hexpm::version::Version;
 use itertools::Itertools as _;
 use std::{
     io::{IsTerminal, Write},
@@ -85,41 +83,6 @@ pub fn confirm(question: &str) -> Result<bool, Error> {
         "y" | "yes" | "Y" | "YES" => Ok(true),
         _ => Ok(false),
     }
-}
-
-pub fn confirm_with_text(response: &str) -> Result<bool, Error> {
-    let answer = ask(&format!("Type '{response}' to continue"))?;
-    Ok(response == answer)
-}
-
-pub fn ask_password(question: &str) -> Result<EcoString, Error> {
-    let prompt = format!("{question} (will not be printed as you type): ");
-    rpassword::prompt_password(prompt)
-        .map_err(|error| Error::StandardIo {
-            action: StandardIoAction::Read,
-            err: Some(error.kind()),
-        })
-        .map(|s| EcoString::from(s.trim()))
-}
-
-pub fn print_publishing(name: &str, version: &Version) {
-    print_colourful_prefix("Publishing", &format!("{name} v{version}"));
-}
-
-pub fn print_published(detail: &str) {
-    print_colourful_prefix("Published", detail);
-}
-
-pub fn print_retired(package: &str, version: &str) {
-    print_colourful_prefix("Retired", &format!("{package} {version}"));
-}
-
-pub fn print_unretired(package: &str, version: &str) {
-    print_colourful_prefix("Unretired", &format!("{package} {version}"));
-}
-
-pub fn print_publishing_documentation() {
-    print_colourful_prefix("Publishing", "documentation");
 }
 
 fn print_downloading(text: &str) {
@@ -227,22 +190,6 @@ fn print_removed(text: &str) {
 
 pub(crate) fn print_generating_documentation() {
     print_colourful_prefix("Generating", "documentation");
-}
-
-pub(crate) fn print_transferring_ownership() {
-    print_colourful_prefix("Transferring", "ownership");
-}
-
-pub(crate) fn print_transferred_ownership() {
-    print_colourful_prefix("Transferred", "ownership");
-}
-
-pub(crate) fn print_adding_owner() {
-    print_colourful_prefix("Adding", "owner");
-}
-
-pub(crate) fn print_added_owner() {
-    print_colourful_prefix("Added", "owner");
 }
 
 fn print_packages_downloaded(start: Instant, count: usize) {

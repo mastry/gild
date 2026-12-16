@@ -11,21 +11,6 @@ use gleam_core::{
     paths::ProjectPaths,
 };
 
-pub fn hex_tarball(paths: &ProjectPaths) -> Result<()> {
-    let mut config = crate::config::root_config(paths)?;
-    let data: Vec<u8> = crate::publish::build_hex_tarball(paths, &mut config)?;
-
-    let path = paths.build_export_hex_tarball(&config.name, &config.version.to_string());
-    fs::write_bytes(&path, &data)?;
-    println!(
-        "
-Your hex tarball has been generated in {}.
-",
-        path
-    );
-    Ok(())
-}
-
 fn write_scoped_path_or_stdout(
     paths: &ProjectPaths,
     out: Option<Utf8PathBuf>,

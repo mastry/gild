@@ -76,9 +76,7 @@ mod hex;
 mod http;
 mod lsp;
 mod new;
-mod owner;
 mod panic;
-mod publish;
 mod remove;
 pub mod run;
 mod text_layout;
@@ -96,7 +94,6 @@ use gleam_core::{
     analyse::TargetSupport,
     audit::AuditOutputFormat,
     build::{Codegen, Compile, Mode, NullTelemetry, Options, Runtime, Target},
-    hex::RetirementReason,
     paths::ProjectPaths,
 };
 
@@ -174,27 +171,6 @@ pub enum Command {
         /// Which compilation target to use
         #[arg(short, long, ignore_case = true, help = target_doc())]
         target: Option<Target>,
-    },
-
-    /// Publish the project to the Hex package repository
-    ///
-    /// Please ensure your package is suitable for production use before
-    /// publishing. If you have a prototype package that you wish to use
-    /// in another project then use git dependencies instead of publishing
-    /// to the package repository.
-    ///
-    /// This command optionally accepts the environment variable
-    /// `HEXPM_API_KEY`, which can hold a Hex API key to authenticate
-    /// with Hex.
-    ///
-    #[command(verbatim_doc_comment)]
-    Publish {
-        /// Replace the latest release with this one
-        #[arg(long)]
-        replace: bool,
-        /// Automatically accept confirmation prompts
-        #[arg(short, long)]
-        yes: bool,
     },
 
     /// Render HTML documentation for the package
@@ -296,10 +272,6 @@ pub enum Command {
     ///
     #[command(verbatim_doc_comment)]
     Update(UpdateOptions),
-
-    /// Work with the Hex package manager
-    #[command(subcommand)]
-    Hex(Hex),
 
     /// Create a new project
     New(NewOptions),
@@ -476,14 +448,6 @@ impl Command {
                 docs::build(&paths, docs::BuildOptions { open, target }).map(|()| 0)
             }
 
-            Self::Docs(Docs::Publish) => {
-                let paths = find_project_paths(directory)?;
-                docs::publish(&paths).map(|()| 0)
-            }
-
-            Self::Docs(Docs::Remove { package, version }) => {
-                docs::remove(package, version).map(|()| 0)
-            }
             Self::Format {
                 stdin,
                 files,
@@ -524,7 +488,6 @@ impl Command {
                 dependencies::tree(&paths, options).map(|()| 0)
             }
 
-            Self::Hex(Hex::Authenticate) => hex::authenticate().map(|()| 0),
             Self::New(options) => new::create(options).map(|()| 0),
 
             Self::Run {
@@ -585,39 +548,11 @@ impl Command {
             }
 
             Self::CompilePackage(opts) => compile_package::command(opts).map(|()| 0),
-            Self::Publish { replace, yes } => {
-                let paths = find_project_paths(directory)?;
-                publish::command(&paths, replace, yes).map(|()| 0)
-            }
-
             Self::PrintConfig => {
                 let paths = find_project_paths(directory)?;
                 print_config(&paths).map(|()| 0)
             }
 
-            Self::Hex(Hex::Retire {
-                package,
-                version,
-                reason,
-                message,
-            }) => hex::retire(package, version, reason, message).map(|()| 0),
-            Self::Hex(Hex::Unretire { package, version }) => {
-                hex::unretire(package, version).map(|()| 0)
-            }
-            Self::Hex(Hex::Revert { package, version }) => {
-                let paths = find_project_paths(directory)?;
-                hex::revert(&paths, package, version).map(|()| 0)
-            }
-
-            Self::Hex(Hex::Owner(Owner::Add {
-                package,
-                username_or_email,
-                level,
-            })) => owner::add(package, username_or_email, level).map(|()| 0),
-            Self::Hex(Hex::Owner(Owner::Transfer {
-                package,
-                username_or_email,
-            })) => owner::transfer(package, username_or_email).map(|()| 0),
             Self::Add { packages, dev } => {
                 let paths = find_project_paths(directory)?;
                 add::command(&paths, packages, dev).map(|()| 0)
@@ -639,10 +574,6 @@ impl Command {
             }
 
             Self::LanguageServer => lsp::main().map(|()| 0),
-            Self::Export(ExportTarget::HexTarball) => {
-                let paths = find_project_paths(directory)?;
-                export::hex_tarball(&paths).map(|()| 0)
-            }
             Self::Export(ExportTarget::JavaScriptPrelude { output }) => {
                 export::javascript_prelude(output).map(|()| 0)
             }
@@ -676,8 +607,6 @@ fn runtime_doc() -> &'static str {
 
 #[derive(Subcommand, Debug, Clone)]
 pub enum ExportTarget {
-    /// The package bundled into a tarball, suitable for publishing to Hex
-    HexTarball,
     /// The JavaScript prelude module
     #[command(name = "javascript-prelude")]
     JavaScriptPrelude {
@@ -785,6 +714,27 @@ mod tests {
     }
 
     #[test]
+    fn publishing_commands_are_rejected() {
+        for args in [
+            vec!["gild", "publish"],
+            vec!["gild", "hex", "retire"],
+            vec!["gild", "hex", "authenticate"],
+            vec!["gild", "docs", "publish"],
+            vec!["gild", "docs", "remove"],
+            vec!["gild", "export", "hex-tarball"],
+        ] {
+            let error = super::Command::command()
+                .try_get_matches_from(args.clone())
+                .unwrap_err();
+            assert_eq!(
+                error.kind(),
+                clap::error::ErrorKind::InvalidSubcommand,
+                "{args:?} should be an unknown subcommand"
+            );
+        }
+    }
+
+    #[test]
     fn version_flag_prints_gild_version() {
         let error = super::Command::command()
             .try_get_matches_from(["gild", "--version"])
@@ -811,112 +761,7 @@ pub enum Dependencies {
     Tree(TreeOptions),
 }
 
-#[derive(Subcommand, Debug)]
-pub enum Hex {
-    /// Retire a release from Hex
-    ///
-    /// This command uses the environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate with the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Retire {
-        /// The name of the package to retire
-        #[arg(long)]
-        package: String,
-        /// The version to retire
-        #[arg(long)]
-        version: String,
-        /// The reason for the retirement
-        #[arg(long)]
-        reason: RetirementReason,
-        message: Option<String>,
-    },
-
-    /// Un-retire a release from Hex
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate with the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Unretire {
-        /// The name of the package to unretire
-        #[arg(long)]
-        package: String,
-        /// The version to unretire
-        #[arg(long)]
-        version: String,
-    },
-
-    /// Revert a release, removing it from Hex.
-    ///
-    /// Releases can only be reverted within 24 hours since they were published.
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate with the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Revert {
-        /// The name of the package to revert
-        #[arg(long)]
-        package: Option<String>,
-
-        /// The version to revert
-        #[arg(long)]
-        version: Option<String>,
-    },
-
-    /// Deal with package ownership
-    #[command(subcommand)]
-    Owner(Owner),
-
-    /// Log in to Hex. Replaces the credentials with new ones if already logged in.
-    Authenticate,
-}
-
-#[derive(Subcommand, Debug)]
-pub enum Owner {
-    /// Adds a new owner to the given package on Hex
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate against the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Add {
-        #[arg(long)]
-        package: String,
-
-        /// The username or email of the additional owner
-        #[arg(long = "user")]
-        username_or_email: String,
-
-        /// The ownership level
-        #[arg(long, default_value = "maintainer")]
-        level: hexpm::OwnerLevel,
-    },
-
-    /// Transfers ownership of the given package to a new Hex user
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate against the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Transfer {
-        /// The name of the package
-        #[arg(long)]
-        package: String,
-
-        /// The username or email of the new owner
-        #[arg(long = "user")]
-        username_or_email: String,
-    },
-}
-
-#[derive(Subcommand, Debug)]
+#[derive(Subcommand, Debug, Clone, Copy)]
 pub enum Docs {
     /// Render HTML docs locally
     Build {
@@ -927,32 +772,6 @@ pub enum Docs {
         /// Which compilation target to use
         #[arg(short, long, ignore_case = true, help = target_doc())]
         target: Option<Target>,
-    },
-
-    /// Publish HTML docs to HexDocs
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate with the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Publish,
-
-    /// Remove HTML docs from HexDocs
-    ///
-    /// This command uses this environment variable:
-    ///
-    /// - HEXPM_API_KEY: (optional) A Hex API key to authenticate with the Hex package manager.
-    ///
-    #[command(verbatim_doc_comment)]
-    Remove {
-        /// The name of the package
-        #[arg(long)]
-        package: String,
-
-        /// The version of the docs to remove
-        #[arg(long)]
-        version: String,
     },
 }
 
