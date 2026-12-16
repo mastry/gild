@@ -1,4 +1,5 @@
 *.beam
 *.ez
 /build
+/_gild
 erl_crash.dump
