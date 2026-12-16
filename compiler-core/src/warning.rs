@@ -1293,11 +1293,11 @@ See: https://tour.gleam.run/functions/pipelines/",
                         title: "Incompatible gleam version range".into(),
                         text: wrap_format!(
                         "{feature} introduced in version v{minimum_required_version}. But the Gleam version range \
-                        specified in your `gild.toml` would allow this code to run on an earlier \
+                        specified in your project config (`gild.toml` or `gleam.toml`) would allow this code to run on an earlier \
                         version like v{wrongfully_allowed_version}, resulting in compilation errors!",
                     ),
                         hint: Some(wrap_format!(
-                            "Remove the version constraint from your `gild.toml` or update it to be:
+                            "Remove the version constraint from your project config or update it to be:
 
     gleam = \">= {minimum_required_version}\""
                         )),

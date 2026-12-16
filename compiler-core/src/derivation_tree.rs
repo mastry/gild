@@ -215,7 +215,7 @@ impl DerivationTreePrinter {
 
         wrap_format!(
             "Unable to find compatible versions for \
-the version constraints in your gleam.toml. \
+the version constraints in your project config (gild.toml or gleam.toml). \
 The conflicting packages are:
 
 {}

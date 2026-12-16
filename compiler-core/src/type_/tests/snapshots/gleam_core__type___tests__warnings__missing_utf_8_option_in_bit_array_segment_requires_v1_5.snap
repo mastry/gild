@@ -18,10 +18,10 @@ warning: Incompatible gleam version range
 
 The ability to omit the `utf8` annotation for string segments was
 introduced in version v1.5.0. But the Gleam version range specified in your
-`gild.toml` would allow this code to run on an earlier version like v1.0.0,
-resulting in compilation errors!
+project config (`gild.toml` or `gleam.toml`) would allow this code to run
+on an earlier version like v1.0.0, resulting in compilation errors!
 
-Hint: Remove the version constraint from your `gild.toml` or update it to
-be:
+Hint: Remove the version constraint from your project config or update it
+to be:
 
     gleam = ">= 1.5.0"
