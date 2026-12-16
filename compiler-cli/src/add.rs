@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
 use camino::{Utf8Path, Utf8PathBuf};
+use ecow::EcoString;
 use std::fmt::Write as _;
 
 use gleam_core::{
@@ -44,24 +45,38 @@ pub fn command(paths: &ProjectPaths, packages_to_add: Vec<String>, dev: bool) ->
         },
     )?;
 
-    // Read gild.toml (or gleam.toml) and manifest.toml so we can insert new deps into it
+    // Pull the selected versions out of the new manifest so we know what they are
+    let added: Vec<(EcoString, Version)> = new_package_requirements
+        .into_iter()
+        .map(|(name, _)| {
+            let version = manifest
+                .packages
+                .iter()
+                .find(|package| package.name == name)
+                .expect("Added package not found in resolved manifest")
+                .version
+                .clone();
+            tracing::info!(version=%version, "new_package_version_resolved");
+            (name, version)
+        })
+        .collect();
+
+    write_added_packages(paths, &added, dev)
+}
+
+/// Records resolved packages as requirements in the project file (`gild.toml`
+/// or `gleam.toml`) and in `manifest.toml`.
+fn write_added_packages(
+    paths: &ProjectPaths,
+    added: &[(EcoString, Version)],
+    dev: bool,
+) -> Result<()> {
     let root_config_path = crate::config::root_config_path(paths)?;
     let mut gleam_toml = read_toml_edit(&root_config_path)?;
     let mut manifest_toml = read_toml_edit(&paths.manifest())?;
 
-    // Insert the new deps
-    for (added_package, _) in new_package_requirements {
+    for (added_package, version) in added {
         let added_package = added_package.to_string();
-
-        // Pull the selected version out of the new manifest so we know what it is
-        let version = &manifest
-            .packages
-            .iter()
-            .find(|package| package.name == *added_package)
-            .expect("Added package not found in resolved manifest")
-            .version;
-
-        tracing::info!(version=%version, "new_package_version_resolved");
 
         // Produce a version requirement locked to the major version.
         // i.e. if 1.2.3 is selected we want >= 1.2.3 and < 2.0.0
@@ -184,36 +199,188 @@ mod config_file_tests {
 
     const CONFIG: &str = "name = \"app\"\nversion = \"1.0.0\"\n\n[dependencies]\n";
 
-    /// Adds a bundled package, which needs no network access, to a project
-    /// whose project file is called `config_file_name`.
-    fn add_to_project_with(config_file_name: &str) -> (tempfile::TempDir, Utf8PathBuf) {
+    struct Written {
+        _directory: tempfile::TempDir,
+        root: Utf8PathBuf,
+        config: toml_edit::DocumentMut,
+        config_text: String,
+        manifest: toml_edit::DocumentMut,
+    }
+
+    /// Writes `packages` into a project whose project file is
+    /// `config_file_name` with the content `config`. This skips dependency
+    /// resolution, so it needs no network access.
+    fn write(
+        config_file_name: &str,
+        config: &str,
+        packages: &[(&str, &str)],
+        dev: bool,
+    ) -> Written {
         let directory = tempfile::tempdir().unwrap();
         let root = Utf8PathBuf::from_path_buf(directory.path().to_path_buf()).unwrap();
         std::fs::create_dir(root.join("src")).unwrap();
-        std::fs::write(root.join(config_file_name), CONFIG).unwrap();
-
-        command(
-            &ProjectPaths::new(root.clone()),
-            vec!["gleam_javascript".into()],
-            false,
+        std::fs::write(root.join(config_file_name), config).unwrap();
+        std::fs::write(
+            root.join("manifest.toml"),
+            "packages = []\n\n[requirements]\n",
         )
-        .expect("gleam_javascript is bundled");
-        (directory, root)
+        .unwrap();
+
+        let added: Vec<_> = packages
+            .iter()
+            .map(|(name, version)| (EcoString::from(*name), Version::parse(version).unwrap()))
+            .collect();
+        write_added_packages(&ProjectPaths::new(root.clone()), &added, dev)
+            .expect("write added packages");
+
+        let config_text = std::fs::read_to_string(root.join(config_file_name)).unwrap();
+        let manifest_text = std::fs::read_to_string(root.join("manifest.toml")).unwrap();
+        Written {
+            _directory: directory,
+            root,
+            config: config_text.parse().unwrap(),
+            config_text,
+            manifest: manifest_text.parse().unwrap(),
+        }
+    }
+
+    fn requirement<'a>(
+        document: &'a toml_edit::DocumentMut,
+        table: &str,
+        name: &str,
+    ) -> Option<&'a str> {
+        document.get(table)?.get(name)?.as_str()
     }
 
     #[test]
     fn add_edits_gild_toml_when_that_is_the_project_file() {
-        let (_directory, root) = add_to_project_with("gild.toml");
-        let gild = std::fs::read_to_string(root.join("gild.toml")).unwrap();
-        assert!(gild.contains("gleam_javascript"), "{gild}");
-        assert!(!root.join("gleam.toml").exists());
+        let written = write("gild.toml", CONFIG, &[("gleam_javascript", "1.2.3")], false);
+        assert_eq!(
+            requirement(&written.config, "dependencies", "gleam_javascript"),
+            Some(">= 1.2.3 and < 2.0.0")
+        );
+        assert!(!written.root.join("gleam.toml").exists());
     }
 
     #[test]
     fn add_edits_gleam_toml_when_that_is_the_project_file() {
-        let (_directory, root) = add_to_project_with("gleam.toml");
-        let gleam = std::fs::read_to_string(root.join("gleam.toml")).unwrap();
-        assert!(gleam.contains("gleam_javascript"), "{gleam}");
-        assert!(!root.join("gild.toml").exists());
+        let written = write(
+            "gleam.toml",
+            CONFIG,
+            &[("gleam_javascript", "1.2.3")],
+            false,
+        );
+        assert_eq!(
+            requirement(&written.config, "dependencies", "gleam_javascript"),
+            Some(">= 1.2.3 and < 2.0.0")
+        );
+        assert!(!written.root.join("gild.toml").exists());
+    }
+
+    #[test]
+    fn add_creates_the_dependencies_table_if_missing() {
+        let config = "name = \"app\"\nversion = \"1.0.0\"\n";
+        let written = write("gild.toml", config, &[("lustre", "5.0.1")], false);
+        assert_eq!(
+            requirement(&written.config, "dependencies", "lustre"),
+            Some(">= 5.0.1 and < 6.0.0")
+        );
+    }
+
+    #[test]
+    fn add_writes_the_requirement_to_the_manifest() {
+        let written = write("gild.toml", CONFIG, &[("lustre", "5.0.1")], false);
+        let version = written.manifest["requirements"]["lustre"]["version"].as_str();
+        assert_eq!(version, Some(">= 5.0.1 and < 6.0.0"));
+    }
+
+    #[test]
+    fn add_writes_every_package() {
+        let written = write(
+            "gild.toml",
+            CONFIG,
+            &[("lustre", "5.0.1"), ("gleam_json", "3.1.0")],
+            false,
+        );
+        assert_eq!(
+            requirement(&written.config, "dependencies", "lustre"),
+            Some(">= 5.0.1 and < 6.0.0")
+        );
+        assert_eq!(
+            requirement(&written.config, "dependencies", "gleam_json"),
+            Some(">= 3.1.0 and < 4.0.0")
+        );
+        assert!(written.manifest["requirements"]["gleam_json"]["version"].is_str());
+    }
+
+    #[test]
+    fn add_keeps_prerelease_and_build_in_the_lower_bound() {
+        let written = write("gild.toml", CONFIG, &[("lustre", "5.0.0-rc.1+abc")], false);
+        assert_eq!(
+            requirement(&written.config, "dependencies", "lustre"),
+            Some(">= 5.0.0-rc.1+abc and < 6.0.0")
+        );
+    }
+
+    #[test]
+    fn add_dev_writes_dev_dependencies() {
+        let written = write("gild.toml", CONFIG, &[("gleeunit", "1.6.0")], true);
+        assert_eq!(
+            requirement(&written.config, "dev_dependencies", "gleeunit"),
+            Some(">= 1.6.0 and < 2.0.0")
+        );
+        assert_eq!(
+            requirement(&written.config, "dependencies", "gleeunit"),
+            None
+        );
+        assert!(written.manifest["requirements"]["gleeunit"]["version"].is_str());
+    }
+
+    #[test]
+    fn add_dev_uses_the_legacy_dev_dependencies_key_if_present() {
+        let config = format!("{CONFIG}\n[dev-dependencies]\nbirdie = \">= 1.0.0 and < 2.0.0\"\n");
+        let written = write("gild.toml", &config, &[("gleeunit", "1.6.0")], true);
+        assert_eq!(
+            requirement(&written.config, "dev-dependencies", "gleeunit"),
+            Some(">= 1.6.0 and < 2.0.0")
+        );
+        assert!(
+            written.config.get("dev_dependencies").is_none(),
+            "{}",
+            written.config_text
+        );
+    }
+
+    #[test]
+    fn add_preserves_existing_content() {
+        let config = "\
+# The app.
+name = \"app\"
+version = \"1.0.0\" # bumped by hand
+
+[dependencies]
+# Keep this pinned.
+gleam_stdlib = \">= 0.60.0 and < 2.0.0\"
+
+[dev_dependencies]
+gleeunit = \">= 1.0.0 and < 2.0.0\"
+";
+        let written = write("gild.toml", config, &[("lustre", "5.0.1")], false);
+        assert_eq!(
+            written.config_text,
+            "\
+# The app.
+name = \"app\"
+version = \"1.0.0\" # bumped by hand
+
+[dependencies]
+# Keep this pinned.
+gleam_stdlib = \">= 0.60.0 and < 2.0.0\"
+lustre = \">= 5.0.1 and < 6.0.0\"
+
+[dev_dependencies]
+gleeunit = \">= 1.0.0 and < 2.0.0\"
+"
+        );
     }
 }
