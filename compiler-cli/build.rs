@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 //! Embeds the packages in `stdlib/` into the binary. See `src/bundled.rs`.
 
@@ -19,7 +19,7 @@ fn main() {
     let mut packages: Vec<PathBuf> = fs::read_dir(&stdlib)
         .expect("read stdlib directory")
         .map(|entry| entry.expect("stdlib entry").path())
-        .filter(|path| path.join("gleam.toml").is_file())
+        .filter(|path| config_file(path).is_some())
         .collect();
     packages.sort();
 
@@ -30,7 +30,7 @@ fn main() {
             .and_then(|name| name.to_str())
             .expect("package directory name");
 
-        let mut files = vec![package.join("gleam.toml")];
+        let mut files = vec![config_file(package).expect("package has a config file")];
         let licence = package.join("LICENCE");
         if licence.is_file() {
             files.push(licence);
@@ -70,6 +70,15 @@ fn main() {
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("out dir"));
     fs::write(out_dir.join("bundled_packages.rs"), out).expect("write bundled_packages.rs");
+}
+
+/// A package's config file: `gild.toml`, or `gleam.toml` for packages kept in
+/// the Gleam format (upstream packages).
+fn config_file(package: &Path) -> Option<PathBuf> {
+    ["gild.toml", "gleam.toml"]
+        .into_iter()
+        .map(|name| package.join(name))
+        .find(|path| path.is_file())
 }
 
 fn collect_files(dir: &Path, files: &mut Vec<PathBuf>) {

@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+//// Checks that the bundled gleeunit finds test modules written in `.gild`
+//// files, and that `.gild` sources import `gild_stdlib` modules.
+
+import gild/js_error
+
+async fn forty_one() -> Int {
+  41
+}
+
+pub fn gild_test_file_is_found_test() {
+  assert 1 + 1 == 2
+}
+
+pub async fn gild_test_file_awaits_test() {
+  let value = await forty_one()
+  assert value + 1 == 42
+}
+
+pub fn gild_test_file_imports_gild_stdlib_test() {
+  assert js_error.try(fn() { 1 }) == Ok(1)
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 //! `async fn` and `await`. Both are contextual keywords: outside the places
 //! where they act as keywords they are ordinary names.

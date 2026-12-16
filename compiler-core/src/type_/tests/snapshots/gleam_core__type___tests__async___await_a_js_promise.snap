@@ -22,5 +22,5 @@ error: Await on a JavaScript promise
 A `JsPromise` comes from JavaScript and may reject, so it can't be awaited
 directly.
 
-Hint: Convert it with `promise.from_js` from `rscript_stdlib`, which turns
-a rejection into an `Error`, and await the result.
+Hint: Convert it with `promise.from_js` from `gild_stdlib`, which turns a
+rejection into an `Error`, and await the result.

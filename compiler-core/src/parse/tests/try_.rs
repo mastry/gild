@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 //! Postfix `?`. It's part of the call chain, and `await` applies to the
 //! chain before the first `?`.

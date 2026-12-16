@@ -2,7 +2,7 @@
 ////
 //// ```gleam
 //// import gleam/http/request
-//// import rscript/fetch
+//// import gild/fetch
 ////
 //// pub async fn get_greeting() -> Result(String, fetch.FetchError) {
 ////   let assert Ok(request) = request.to("https://example.com/greeting")
@@ -13,7 +13,7 @@
 //// ```
 
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gleam/dynamic.{type Dynamic}
 import gleam/http
@@ -21,15 +21,15 @@ import gleam/http/request.{type Request}
 import gleam/http/response.{type Response, Response}
 import gleam/result
 import gleam/uri
-import rscript/js_error.{type JsError}
-import rscript/promise
+import gild/js_error.{type JsError}
+import gild/promise
 
 /// The body of a response that hasn't been read yet. Read it with `text`,
 /// `bits` or `json`. A body can only be read once.
 pub type Body
 
 /// Why a request failed. Each variant carries what JavaScript threw; read it
-/// with `rscript/js_error`, for example `js_error.message(reason)`.
+/// with `gild/js_error`, for example `js_error.message(reason)`.
 pub type FetchError {
   /// The request couldn't be sent or no response came back: the network
   /// failed, the server refused the connection, or the request was invalid

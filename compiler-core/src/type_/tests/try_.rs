@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 //! Type checking `?`. `value?` needs `value: Result(a, e)` and has type `a`.
 //! The enclosing function's body must be a `Result(b, e)` with the same

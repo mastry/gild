@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import { createServer } from "node:http";
 
@@ -17,7 +17,7 @@ export function start_server() {
           return response.end("hello");
         case "/json":
           response.writeHead(200, { "content-type": "application/json" });
-          return response.end('{"name":"rscript","n":1}');
+          return response.end('{"name":"gild","n":1}');
         case "/bad-json":
           response.writeHead(200);
           return response.end("{nope");

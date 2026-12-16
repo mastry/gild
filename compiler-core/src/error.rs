@@ -5478,7 +5478,7 @@ function isn't async."
         TypeError::AwaitJsPromise { location } => Diagnostic {
             title: "Await on a JavaScript promise".to_string(),
             text: wrap("A `JsPromise` comes from JavaScript and may reject, so it can't be awaited directly."),
-            hint: Some("Convert it with `promise.from_js` from `rscript_stdlib`, which turns a rejection into an `Error`, and await the result.".into()),
+            hint: Some("Convert it with `promise.from_js` from `gild_stdlib`, which turns a rejection into an `Error`, and await the result.".into()),
             level: Level::Error,
             location: Some(Location {
                 label: Label {

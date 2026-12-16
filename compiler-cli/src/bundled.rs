@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 //! Packages bundled with the compiler (D11 in the design doc).
 //!
@@ -47,16 +47,16 @@ pub fn is_bundled(name: &str) -> bool {
 
 impl BundledPackage {
     pub fn config(&self) -> Result<PackageConfig> {
-        let (_, bytes) = self
+        let (file, bytes) = self
             .files
             .iter()
-            .find(|(path, _)| *path == "gleam.toml")
-            .expect("bundled package has a gleam.toml");
-        let toml = std::str::from_utf8(bytes).expect("bundled gleam.toml is UTF-8");
+            .find(|(path, _)| matches!(*path, "gild.toml" | "gleam.toml"))
+            .expect("bundled package has a gild.toml or gleam.toml");
+        let toml = std::str::from_utf8(bytes).expect("bundled config file is UTF-8");
         toml::from_str(toml).map_err(|error| Error::FileIo {
             action: FileIoAction::Parse,
             kind: FileKind::File,
-            path: format!("<bundled>/{}/gleam.toml", self.name).into(),
+            path: format!("<bundled>/{}/{file}", self.name).into(),
             cause: gleam_core::error::FileIoCause::Other(error.to_string()),
         })
     }
@@ -107,7 +107,7 @@ pub fn write_packages(paths: &ProjectPaths, manifest: &Manifest) -> Result<()> {
 fn bundled_configs_parse() {
     assert!(!PACKAGES.is_empty());
     for package in PACKAGES {
-        let config = package.config().expect("bundled gleam.toml parses");
+        let config = package.config().expect("bundled config file parses");
         assert_eq!(config.name, package.name);
     }
 }

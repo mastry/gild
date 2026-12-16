@@ -6,8 +6,8 @@
 ////
 //// ```gleam
 //// import gleam/result
-//// import rscript/js_error.{type JsError}
-//// import rscript/promise
+//// import gild/js_error.{type JsError}
+//// import gild/promise
 ////
 //// @external(javascript, "./ffi.mjs", "fetchText")
 //// fn fetch_text(url: String) -> JsPromise(String)
@@ -26,7 +26,7 @@
 //// ```
 
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gleam/dynamic.{type Dynamic}
 import gleam/option.{type Option}

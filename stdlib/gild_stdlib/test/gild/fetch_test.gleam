@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gleam/dynamic/decode
 import gleam/http
@@ -7,8 +7,8 @@ import gleam/http/request.{type Request}
 import gleam/http/response
 import gleam/int
 import gleam/list
-import rscript/fetch
-import rscript/js_error
+import gild/fetch
+import gild/js_error
 
 @external(javascript, "./fetch_test_ffi.mjs", "start_server")
 fn start_server() -> Promise(Int)
@@ -75,7 +75,7 @@ pub async fn read_json_test() -> Nil {
     use n <- decode.field("n", decode.int)
     decode.success(#(name, n))
   }
-  assert decode.run(response.body, decoder) == Ok(#("rscript", 1))
+  assert decode.run(response.body, decoder) == Ok(#("gild", 1))
 }
 
 pub async fn invalid_json_test() -> Nil {

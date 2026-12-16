@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: 2026 The rscript contributors
+# SPDX-FileCopyrightText: 2026 The Gild contributors
 
-name = "rscript_stdlib"
-version = "0.2.0"
-description = "Standard library additions for rscript"
+name = "gild_stdlib"
+version = "0.3.0"
+description = "Standard library additions for Gild"
 licences = ["Apache-2.0"]
 target = "javascript"
 

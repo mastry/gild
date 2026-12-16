@@ -2509,8 +2509,12 @@ fn verified_releases_skips_provided_packages() {
 }
 
 fn bundled_javascript_version() -> Version {
-    bundled::get("gleam_javascript")
-        .expect("gleam_javascript is bundled")
+    bundled_version("gleam_javascript")
+}
+
+fn bundled_version(name: &str) -> Version {
+    bundled::get(name)
+        .unwrap_or_else(|| panic!("{name} is bundled"))
         .config()
         .unwrap()
         .version
@@ -2585,6 +2589,12 @@ fn find_package<'a>(manifest: &'a Manifest, name: &str) -> &'a ManifestPackage {
 
 /// The text and hint of a failed resolution's diagnostic.
 fn resolution_error_text(error: Error) -> (String, String) {
+    resolution_error_text_for(error, "gleam_javascript")
+}
+
+/// The text and hint of a failed resolution's diagnostic, where `package` is
+/// the only bundled package in the conflict.
+fn resolution_error_text_for(error: Error, package: &str) -> (String, String) {
     let Error::DependencyResolutionNoSolution {
         bundled_packages, ..
     } = &error
@@ -2593,7 +2603,7 @@ fn resolution_error_text(error: Error) -> (String, String) {
     };
     assert_eq!(
         bundled_packages,
-        &vec![("gleam_javascript".into(), bundled_javascript_version())]
+        &vec![(package.into(), bundled_version(package))]
     );
     let diagnostic = error.to_diagnostics().remove(0);
     (diagnostic.text, diagnostic.hint.expect("a hint"))
@@ -2629,6 +2639,79 @@ fn bundled_package_satisfies_compatible_requirements() {
     assert!(find_package(&resolved.manifest, "gleam_stdlib").is_hex());
     // Bundled packages that nothing requires are left out.
     assert_eq!(resolved.manifest.packages.len(), 3);
+}
+
+#[test]
+fn gleeunit_requirement_uses_bundled_copy() {
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![]);
+    let config = package_config(
+        HashMap::new(),
+        HashMap::from([(
+            "gleeunit".into(),
+            Requirement::hex(">= 1.0.0 and < 2.0.0").unwrap(),
+        )]),
+    );
+
+    let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
+
+    let gleeunit = find_package(&resolved.manifest, "gleeunit");
+    assert_eq!(gleeunit.source, ManifestPackageSource::Bundled);
+    assert_eq!(gleeunit.version, Version::parse("1.11.0").unwrap());
+}
+
+#[test]
+fn gleeunit_requirement_excluding_the_bundled_version_fails() {
+    let (_dir, paths) = temporary_project();
+    let manager = bundled_test_manager(vec![]);
+    let config = package_config(
+        HashMap::new(),
+        HashMap::from([("gleeunit".into(), Requirement::hex(">= 2.0.0").unwrap())]),
+    );
+
+    let error = manager
+        .resolve_versions(&paths, &config, vec![])
+        .unwrap_err();
+
+    let (text, hint) = resolution_error_text_for(error, "gleeunit");
+    assert!(text.contains("gleeunit"), "{text}");
+    assert!(hint.contains("bundled"), "{hint}");
+    assert!(hint.contains("1.11.0"), "{hint}");
+}
+
+#[test]
+fn manifest_with_rscript_stdlib_relocks() {
+    let (_dir, paths) = temporary_project();
+    let requirements = HashMap::from([(
+        EcoString::from("gleam_stdlib"),
+        Requirement::hex(">= 1.0.0").unwrap(),
+    )]);
+    let old_manifest = Manifest {
+        requirements: requirements.clone(),
+        packages: vec![ManifestPackage {
+            name: "rscript_stdlib".into(),
+            version: Version::parse("0.2.0").unwrap(),
+            build_tools: vec!["gleam".into()],
+            otp_app: None,
+            requirements: vec![],
+            source: ManifestPackageSource::Bundled,
+        }],
+    };
+    write_manifest_to_disc(&paths, &old_manifest).unwrap();
+    let manager = bundled_test_manager(vec![]);
+    let config = package_config(requirements, HashMap::new());
+
+    let resolved = manager.resolve_versions(&paths, &config, vec![]).unwrap();
+
+    assert!(resolved.any_changes());
+    assert!(
+        !resolved
+            .manifest
+            .packages
+            .iter()
+            .any(|package| package.name == "rscript_stdlib")
+    );
+    assert!(find_package(&resolved.manifest, "gleam_stdlib").is_hex());
 }
 
 #[test]

@@ -1,13 +1,13 @@
 //// Working with promises that come from JavaScript.
 
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
-import rscript/js_error.{type JsError}
+import gild/js_error.{type JsError}
 
 /// Converts a promise from JavaScript, which may reject, into a `Promise`
 /// that never rejects. A fulfilled value becomes `Ok`, and the reason for a
-/// rejection becomes `Error`. Inspect the reason with `rscript/js_error`.
+/// rejection becomes `Error`. Inspect the reason with `gild/js_error`.
 ///
 /// ```gleam
 /// @external(javascript, "./ffi.mjs", "fetch")

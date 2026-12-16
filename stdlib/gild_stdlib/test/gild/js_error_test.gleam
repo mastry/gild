@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The rscript contributors
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gleam/dynamic/decode
 import gleam/int
 import gleam/option.{None, Some}
 import gleam/string
-import rscript/js_error.{type JsError}
+import gild/js_error.{type JsError}
 
 @external(javascript, "./js_error_test_ffi.mjs", "thrown_error")
 fn thrown_error(message: String) -> JsError
