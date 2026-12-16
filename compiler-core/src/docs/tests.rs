@@ -24,7 +24,7 @@ use crate::{
     paths::ProjectPaths,
     type_,
     uid::UniqueIdGenerator,
-    version::COMPILER_VERSION,
+    version::GILD_VERSION,
     warning::WarningEmitter,
 };
 use camino::Utf8PathBuf;
@@ -132,7 +132,10 @@ fn compile_with_markdown_pages(
             file.path.as_str(),
             file.content
                 .text()?
-                .replace(COMPILER_VERSION, "GLEAM_VERSION_HERE")
+                .replace(
+                    &format!("?v={GILD_VERSION}"),
+                    "?v=GLEAM_VERSION_HERE",
+                )
         ))
     })
     .collect::<String>()

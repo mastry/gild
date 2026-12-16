@@ -21,7 +21,7 @@ use crate::{
     package_interface::PackageInterface,
     paths::ProjectPaths,
     type_::{self},
-    version::COMPILER_VERSION,
+    version::GILD_VERSION,
 };
 use askama::Template;
 use ecow::EcoString;
@@ -183,7 +183,7 @@ pub fn generate_html<IO: FileSystemReader>(
         let path = Utf8PathBuf::from(&page.path);
 
         let temp = PageTemplate {
-            gleam_version: COMPILER_VERSION,
+            gleam_version: GILD_VERSION,
             links: &links,
             pages: &pages,
             modules: &modules_links,
@@ -246,7 +246,7 @@ pub fn generate_html<IO: FileSystemReader>(
         let path = Utf8PathBuf::from(format!("{}.html", module.name));
 
         let template = ModuleTemplate {
-            gleam_version: COMPILER_VERSION,
+            gleam_version: GILD_VERSION,
             url,
             unnest,
             links: &links,

@@ -162,6 +162,7 @@ fn package_from_module(module: Module) -> Package {
                 build: Some("build".into()),
             },
             gleam_version: Some(GleamVersion::new("1.0.0".to_string()).unwrap()),
+            gild_version: None,
             licences: vec![],
             description: "description".into(),
             documentation: Docs { pages: vec![] },

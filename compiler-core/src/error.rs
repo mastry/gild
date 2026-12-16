@@ -378,8 +378,11 @@ pub enum Error {
 
     IncompatibleCompilerVersion {
         package: String,
+        /// The config key holding the requirement: `gleam` or `gild`
+        key: &'static str,
         required_version: String,
-        gleam_version: String,
+        gild_version: String,
+        gleam_compat_version: String,
     },
 
     JavaScriptPreludeRequired,
@@ -2642,15 +2645,26 @@ issue in our tracker: https://github.com/gleam-lang/gleam/issues",
 
             Error::IncompatibleCompilerVersion {
                 package,
+                key,
                 required_version,
-                gleam_version,
+                gild_version,
+                gleam_compat_version,
             } => {
                 let text = format!(
-                    "The package `{package}` requires a Gleam version \
-satisfying {required_version} but you are using v{gleam_version}.",
+                    "The package `{package}` {}.",
+                    incompatible_version_description(
+                        key,
+                        required_version,
+                        gild_version,
+                        gleam_compat_version
+                    ),
                 );
                 vec![Diagnostic {
-                    title: "Incompatible Gleam version".into(),
+                    title: if *key == "gild" {
+                        "Incompatible Gild version".into()
+                    } else {
+                        "Incompatible Gleam version".into()
+                    },
                     text,
                     hint: None,
                     location: None,
@@ -2972,11 +2986,18 @@ not be found in the Hex package repository."
             }
             Error::IncompatibleCompilerVersion {
                 package,
+                key,
                 required_version,
-                gleam_version,
+                gild_version,
+                gleam_compat_version,
             } => eco_format!(
-                "The package {package} requires a Gleam version satisfying \
-{required_version} and you are using v{gleam_version}"
+                "The package {package} {}",
+                incompatible_version_description(
+                    key,
+                    required_version,
+                    gild_version,
+                    gleam_compat_version
+                ),
             ),
             Error::JavaScriptPreludeRequired => {
                 "The --javascript-prelude flag must be given when compiling to JavaScript".into()
@@ -6139,4 +6160,22 @@ fn break_word(word: &str, width: usize) -> (Vec<Cow<'_, str>>, &str) {
     }
 
     (new_lines, remainder)
+}
+
+/// Describes an unmet `gleam` or `gild` requirement from a package config,
+/// naming both the Gild version in use and the Gleam version it matches.
+fn incompatible_version_description(
+    key: &str,
+    required_version: &str,
+    gild_version: &str,
+    gleam_compat_version: &str,
+) -> String {
+    if key == "gild" {
+        format!("requires a Gild version satisfying {required_version} but you are using Gild {gild_version}")
+    } else {
+        format!(
+            "requires a Gleam version satisfying {required_version} but you are using \
+Gild {gild_version}, which matches Gleam {gleam_compat_version}"
+        )
+    }
 }

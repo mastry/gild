@@ -13,7 +13,7 @@ use gleam_core::{
     io::{Command, CommandExecutor, Stdio},
     paths::ProjectPaths,
     type_::ModuleFunction,
-    version::COMPILER_VERSION,
+    version::GILD_VERSION,
 };
 use regex::Regex;
 
@@ -214,7 +214,7 @@ fn write_javascript_entrypoint(
     let path = paths
         .build_directory_for_package(Mode::Dev, Target::JavaScript, package)
         .to_path_buf()
-        .join(format!("gleam@@private_main_v{}.mjs", COMPILER_VERSION));
+        .join(format!("gleam@@private_main_v{}.mjs", GILD_VERSION));
     let module = format!(
         r#"import {{ main }} from "./{module}.mjs";
 main();

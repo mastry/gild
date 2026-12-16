@@ -783,6 +783,14 @@ mod tests {
         }
         insta::assert_snapshot!(help);
     }
+
+    #[test]
+    fn version_flag_prints_gild_version() {
+        let error = super::Command::command()
+            .try_get_matches_from(["gleam", "--version"])
+            .unwrap_err();
+        insta::assert_snapshot!(error.to_string());
+    }
 }
 
 #[derive(Subcommand, Debug)]

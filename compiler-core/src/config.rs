@@ -7,7 +7,7 @@ use crate::io::FileSystemReader;
 use crate::io::ordered_map;
 use crate::manifest::Manifest;
 use crate::requirement::{self, Requirement};
-use crate::version::COMPILER_VERSION;
+use crate::version::{GILD_VERSION, GLEAM_COMPAT_VERSION};
 use crate::{Error, Result};
 use camino::{Utf8Path, Utf8PathBuf};
 use ecow::EcoString;
@@ -161,6 +161,10 @@ impl GleamVersion {
     }
 }
 
+/// A `gild = "..."` requirement. It has the same form as a `gleam = "..."`
+/// requirement but is checked against `GILD_VERSION`.
+pub type GildVersion = GleamVersion;
+
 #[derive(Deserialize, Serialize, Debug, PartialEq, Clone)]
 pub struct PackageConfig {
     #[serde(deserialize_with = "package_name::deserialize")]
@@ -175,6 +179,14 @@ pub struct PackageConfig {
         serialize_with = "serialise_gleam_version"
     )]
     pub gleam_version: Option<GleamVersion>,
+    #[serde(
+        default,
+        rename = "gild",
+        deserialize_with = "deserialise_gleam_version",
+        serialize_with = "serialise_gleam_version",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub gild_version: Option<GildVersion>,
     #[serde(default, alias = "licenses")]
     pub licences: Vec<SpdxLicense>,
     #[serde(default)]
@@ -326,27 +338,42 @@ impl PackageConfig {
         .is_match(module)
     }
 
-    // Checks to see if the gleam version specified in the config is compatible
-    // with the current compiler version
+    /// Checks that the `gleam` requirement in the config is satisfied by the
+    /// Gleam version Gild matches, and that the `gild` requirement is
+    /// satisfied by the Gild version.
     pub fn check_gleam_compatibility(&self) -> Result<(), Error> {
         if let Some(version) = &self.gleam_version {
-            let range = version.as_pubgrub();
-            let compiler_version =
-                Version::parse(COMPILER_VERSION).expect("Parse compiler semantic version");
-
-            // We ignore the pre-release and build metadata when checking compatibility
-            let mut version_without_pre = compiler_version;
-            version_without_pre.pre = vec![];
-            version_without_pre.build = None;
-            if !range.contains(&version_without_pre) {
-                return Err(Error::IncompatibleCompilerVersion {
-                    package: self.name.to_string(),
-                    required_version: range.to_string(),
-                    gleam_version: COMPILER_VERSION.to_string(),
-                });
-            }
+            self.check_requirement(version, "gleam", GLEAM_COMPAT_VERSION)?;
+        }
+        if let Some(version) = &self.gild_version {
+            self.check_requirement(version, "gild", GILD_VERSION)?;
         }
         Ok(())
+    }
+
+    fn check_requirement(
+        &self,
+        requirement: &GleamVersion,
+        key: &'static str,
+        actual_version: &str,
+    ) -> Result<(), Error> {
+        let range = requirement.as_pubgrub();
+        let actual = Version::parse(actual_version).expect("Parse compiler semantic version");
+
+        // We ignore the pre-release and build metadata when checking compatibility
+        let mut version_without_pre = actual;
+        version_without_pre.pre = vec![];
+        version_without_pre.build = None;
+        if range.contains(&version_without_pre) {
+            return Ok(());
+        }
+        Err(Error::IncompatibleCompilerVersion {
+            package: self.name.to_string(),
+            key,
+            required_version: range.to_string(),
+            gild_version: GILD_VERSION.to_string(),
+            gleam_compat_version: GLEAM_COMPAT_VERSION.to_string(),
+        })
     }
 
     pub fn tag_for_version(&self, version: &Version) -> String {
@@ -758,6 +785,7 @@ impl Default for PackageConfig {
             name: EcoString::new(),
             version: default_version(),
             gleam_version: None,
+            gild_version: None,
             description: EcoString::new(),
             documentation: Docs::default(),
             dependencies: HashMap::new(),
@@ -1578,4 +1606,52 @@ licences = ["MIIT"]
         .unwrap_err()
         .to_string();
     insta::assert_snapshot!(output);
+}
+
+#[cfg(test)]
+fn parse_config(extra: &str) -> PackageConfig {
+    let input = format!("name = \"my_project\"\nversion = \"1.0.0\"\n{extra}\n");
+    toml::from_str::<PackageConfig>(&input).unwrap()
+}
+
+#[test]
+fn gleam_requirement_checked_against_compat_version() {
+    assert!(
+        parse_config("gleam = \">= 1.19.0\"")
+            .check_gleam_compatibility()
+            .is_ok()
+    );
+
+    let error = parse_config("gleam = \">= 1.20.0\"")
+        .check_gleam_compatibility()
+        .unwrap_err()
+        .pretty_string();
+    assert!(error.contains("Gleam 1.19.2"), "{error}");
+    assert!(error.contains("Gild 0.1.0"), "{error}");
+}
+
+#[test]
+fn gild_requirement_checked_against_gild_version() {
+    assert!(
+        parse_config("gild = \">= 0.1.0\"")
+            .check_gleam_compatibility()
+            .is_ok()
+    );
+
+    let error = parse_config("gild = \">= 0.2.0\"")
+        .check_gleam_compatibility()
+        .unwrap_err()
+        .pretty_string();
+    assert!(error.contains("Gild 0.1.0"), "{error}");
+    assert!(error.contains("0.2.0"), "{error}");
+}
+
+#[test]
+fn gild_key_round_trips() {
+    let config = parse_config("gild = \">= 0.1.0\"\ngleam = \">= 1.19.0\"");
+    assert!(config.gild_version.is_some());
+    let json = serde_json::to_string(&config).unwrap();
+    assert!(json.contains("\"gild\""), "{json}");
+    let roundtrip = serde_json::from_str::<PackageConfig>(&json).unwrap();
+    assert_eq!(config, roundtrip);
 }

@@ -5,7 +5,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use gleam_core::{
     io::{Content, FileSystemWriter, memory::InMemoryFileSystem},
     javascript,
-    version::COMPILER_VERSION,
+    version::GILD_VERSION,
 };
 use itertools::Itertools;
 use regex::Regex;
@@ -74,7 +74,7 @@ impl TestCompileOutput {
                             let path = format_path(caps);
                             format!("-define(FILEPATH, \"{path}\").")
                         })
-                        .replace(COMPILER_VERSION, "<gleam compiler version string>");
+                        .replace(GILD_VERSION, "<gleam compiler version string>");
                     buffer.push_str(&text)
                 }
             };

@@ -16,7 +16,7 @@ use crate::{
     paths::ProjectPaths,
     type_::{self, ModuleFunction},
     uid::UniqueIdGenerator,
-    version::COMPILER_VERSION,
+    version::GILD_VERSION,
     warning::{WarningEmitter, WarningEmitterIO},
 };
 use ecow::EcoString;
@@ -250,7 +250,7 @@ where
         flags.set(1, js && self.config.javascript.source_maps);
 
         let fingerprint = format!(
-            "{COMPILER_VERSION} cache-format-{CACHE_FORMAT} {}",
+            "{GILD_VERSION} cache-format-{CACHE_FORMAT} {}",
             flags.bits
         );
 
