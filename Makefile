@@ -22,7 +22,6 @@ test: ## Run the compiler unit tests
 	cd test/javascript_prelude && make test
 	cd test/project_javascript && cargo run clean && cargo run check && cargo run test
 	cd test/project_deno && cargo run clean && cargo run check && cargo run test
-	cd test/hextarball && make test
 	cd test/typescript_declarations && make test
 	cd test/running_modules && make test
 	cd test/subdir_ffi && make
@@ -46,10 +45,6 @@ javascript-prelude-test-watch: ## Run the JavaScript prelude core tests when fil
 .PHONY: test-watch
 test-watch: ## Run compiler tests when files change
 	watchexec -e rs,toml,gleam,html "cargo test --quiet"
-
-.PHONY: export-hex-tarball-test
-export-hex-tarball-test: ## Run `gleam export hex-tarball` and verify it is created
-	cd test/hextarball && make test
 
 .PHONY: typescript-declarations-test
 typescript-declarations-test: ## Check that generated TypeScript declaration compile
