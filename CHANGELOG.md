@@ -9,6 +9,29 @@
 
 ### Compiler
 
+- The language is now called Gild. It is a JavaScript-only fork of Gleam with
+  `async`/`await` and the `?` operator. The binary is `gild`, source files are
+  `.gild` and the project file is `gild.toml`. `.gleam` files and `gleam.toml`
+  are still read in the root package and in dependencies, so Hex packages keep
+  working. A directory with both `gild.toml` and `gleam.toml` is an error, and
+  so is a module defined by both `x.gild` and `x.gleam`.
+
+  Gild has its own version, starting at 0.1.0. A package's `gleam = "..."`
+  requirement is checked against the Gleam release Gild matches (1.19.2), and a
+  `gild = "..."` requirement is checked against Gild's version.
+
+  `gild new` writes a Gild project. The environment variables are now
+  `GILD_LOG`, `GILD_LOG_NOCOLOUR` and `GILD_CACERTS_PATH`, and the global cache
+  directory is `gild`. `rscript_stdlib` is now `gild_stdlib`, with `gild/*`
+  modules. The bundled gleeunit finds tests in `.gild` and `.gleam` files and
+  reads `gild.toml` or `gleam.toml`. Deno projects that restrict reads need
+  `gild.toml` in `javascript.deno.allow_read`.
+
+  Publishing is disabled: `publish`, the `hex` command group,
+  `docs publish`, `docs remove` and `export hex-tarball` are removed, because
+  packages that use `async`, `await`, `?` or `.gild` files would break for
+  Gleam users on Hex. Downloading from Hex is unchanged.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

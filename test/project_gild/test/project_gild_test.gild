@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import gleeunit
+import project_gild
+
+pub fn main() -> Nil {
+  gleeunit.main()
+}
+
+pub fn greet_test() {
+  assert project_gild.greet("gild") == "HELLO, GILD!"
+}

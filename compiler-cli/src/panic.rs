@@ -37,13 +37,13 @@ fn print_compiler_bug_message(info: &PanicHookInfo<'_>) {
     buffer.set_color(&ColorSpec::new()).unwrap();
     writeln!(
         buffer,
-        "This is a bug in the Gleam compiler, sorry!
+        "This is a bug in the Gild compiler, sorry!
 
-Please report this crash to https://github.com/gleam-lang/gleam/issues/new
+Please report this crash to https://github.com/mastry/rscript/issues/new
 and include this error message with your report.
 
 Panic: {location}{message}
-Gleam version: {version}
+Gild version: {version} (matches Gleam {gleam_version})
 Operating system: {os}
 
 If you can also share your code and say what file you were editing or any
@@ -54,7 +54,8 @@ variable set.
 ",
         location = location,
         message = message,
-        version = env!("CARGO_PKG_VERSION"),
+        version = gleam_core::version::GILD_VERSION,
+        gleam_version = gleam_core::version::GLEAM_COMPAT_VERSION,
         os = std::env::consts::OS,
     )
     .unwrap();

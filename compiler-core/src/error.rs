@@ -759,7 +759,7 @@ pub fn format_invalid_project_name_error(
 ) -> String {
     let reason_message = match reason {
         InvalidProjectNameReason::GleamReservedWord => "is a reserved word in Gleam.",
-        InvalidProjectNameReason::GleamReservedModule => "is a reserved module name in Gleam.",
+        InvalidProjectNameReason::GleamReservedModule => "is a reserved module name in Gild.",
         InvalidProjectNameReason::FormatNotLowercase => {
             "does not have the correct format. Project names \
 may only contain lowercase letters."

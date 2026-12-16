@@ -1,7 +1,7 @@
 FROM elixir:slim
 
 ARG TARGETARCH
-COPY gleam-${TARGETARCH} /bin/gleam
-COPY gleam-${TARGETARCH}.sbom.spdx.json /opt/sbom/
+COPY gild-${TARGETARCH} /bin/gild
+COPY gild-${TARGETARCH}.sbom.spdx.json /opt/sbom/
 
-CMD ["gleam"]
+CMD ["gild"]

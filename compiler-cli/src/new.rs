@@ -34,7 +34,7 @@ enum FileToCreate {
     Gitignore,
     SrcModule,
     TestModule,
-    GleamToml,
+    GildToml,
 }
 
 impl FileToCreate {
@@ -46,11 +46,11 @@ impl FileToCreate {
             Self::Gitignore => creator.root.join(Utf8PathBuf::from(".gitignore")),
             Self::SrcModule => creator
                 .src
-                .join(Utf8PathBuf::from(format!("{project_name}.gleam"))),
+                .join(Utf8PathBuf::from(format!("{project_name}.gild"))),
             Self::TestModule => creator
                 .test
-                .join(Utf8PathBuf::from(format!("{project_name}_test.gleam"))),
-            Self::GleamToml => creator.root.join(Utf8PathBuf::from("gleam.toml")),
+                .join(Utf8PathBuf::from(format!("{project_name}_test.gild"))),
+            Self::GildToml => creator.root.join(Utf8PathBuf::from("gild.toml")),
         }
     }
 
@@ -94,20 +94,19 @@ pub fn hello_world_test() {
                 .into(),
             ),
 
-            Self::GleamToml => Some(format!(
+            Self::GildToml => Some(format!(
                 r#"name = "{project_name}"
 version = "1.0.0"
 
-# Fill out these fields if you intend to generate HTML documentation or publish
-# your project to the Hex package manager.
+# Fill out these fields if you intend to generate HTML documentation.
 #
 # description = ""
 # licences = ["Apache-2.0"]
 # repository = {{ type = "github", user = "", repo = "" }}
 # links = [{{ title = "Website", href = "" }}]
 #
-# For a full reference of all the available options, you can have a look at
-# https://gleam.run/documentation/gleam-toml-reference/.
+# gild.toml takes the same options as Gleam's gleam.toml. For a full reference,
+# see https://gleam.run/documentation/gleam-toml-reference/.
 
 [dependencies]
 gleam_stdlib = "{GLEAM_STDLIB_REQUIREMENT}"
@@ -215,10 +214,10 @@ pub fn create(options: NewOptions) -> Result<()> {
     };
 
     println!(
-        "Your Gleam project {} has been successfully created.
+        "Your Gild project {} has been successfully created.
 The project can be compiled and tested by running these commands:
 
-{}\tgleam test
+{}\tgild test
 ",
         creator.project_name, cd_folder,
     );
@@ -274,7 +273,7 @@ fn validate_name(name: &str) -> Result<(), Error> {
             name: name.to_string(),
             reason: InvalidProjectNameReason::GleamReservedWord,
         })
-    } else if name == "gleam" {
+    } else if name == "gleam" || name == "gild" {
         Err(Error::InvalidProjectName {
             name: name.to_string(),
             reason: InvalidProjectNameReason::GleamReservedModule,
@@ -314,8 +313,8 @@ fn suggest_valid_name(invalid_name: &str, reason: &InvalidProjectNameReason) -> 
         },
         InvalidProjectNameReason::GleamReservedWord => Some(format!("{invalid_name}_app")),
         InvalidProjectNameReason::GleamReservedModule => {
-            if invalid_name == "gleam" {
-                Some("app_gleam".into())
+            if invalid_name == "gleam" || invalid_name == "gild" {
+                Some(format!("app_{invalid_name}"))
             } else {
                 Some(format!("{invalid_name}_app"))
             }

@@ -11,7 +11,7 @@ build: ## Build the compiler
 	cargo build --release
 
 .PHONY: install
-install: ## Build the Gleam compiler and place it on PATH
+install: ## Build the Gild compiler and place it on PATH
 	cd gleam-bin && cargo install --path . --force --locked
 
 .PHONY: test
@@ -44,7 +44,7 @@ javascript-prelude-test-watch: ## Run the JavaScript prelude core tests when fil
 
 .PHONY: test-watch
 test-watch: ## Run compiler tests when files change
-	watchexec -e rs,toml,gleam,html "cargo test --quiet"
+	watchexec -e rs,toml,gleam,gild,html "cargo test --quiet"
 
 .PHONY: typescript-declarations-test
 typescript-declarations-test: ## Check that generated TypeScript declaration compile

@@ -60,4 +60,4 @@ the bundled gleeunit finds `.gild` tests. The compiler reads `gild.toml` or
     error message names that file.
 - SPDX licence headers added, dated with the upstream repository's first year (2021). `README.md` is otherwise unchanged and still describes `gleam.toml`.
 
-Run each package's tests with `gleam test` in its directory.
+Run each package's tests with `gild test` in its directory.

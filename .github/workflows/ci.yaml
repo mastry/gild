@@ -117,7 +117,7 @@ jobs:
         with:
           key: v1-${{ matrix.target }}
 
-      - name: Install Gleam
+      - name: Install Gild
         uses: clechasseur/rs-cargo@v5.1.1
         with:
           command: install
@@ -128,7 +128,7 @@ jobs:
       - name: Verify binary architecture
         shell: bash
         run: |
-          BINARY_PATH="${CARGO_HOME}/bin/gleam"
+          BINARY_PATH="${CARGO_HOME}/bin/gild"
           if [[ "${{ matrix.target }}" == *"windows"* ]]; then
             BINARY_PATH="${BINARY_PATH}.exe"
           fi
@@ -159,15 +159,15 @@ jobs:
 
       - name: test/project_javascript export package-interface
         run: |
-          gleam export package-interface --out="interface.json"
+          gild export package-interface --out="interface.json"
           cat interface.json
         working-directory: ./test/project_javascript
         if: ${{ matrix.run-integration-tests }}
 
       - name: test/project_javascript export package-information
         run: |
-          gleam export package-information --out="gleam.json"
-          cat gleam.json
+          gild export package-information --out="gild.json"
+          cat gild.json
         working-directory: ./test/project_javascript
         if: ${{ matrix.run-integration-tests }}
 
@@ -176,35 +176,40 @@ jobs:
         working-directory: ./test/external_only_javascript
         if: ${{ matrix.run-integration-tests }}
         env:
-          GLEAM_COMMAND: gleam
+          GLEAM_COMMAND: gild
 
       - name: test/root_package_not_compiled_when_running_dep
         run: ./test.sh
         working-directory: ./test/root_package_not_compiled_when_running_dep
         if: ${{ matrix.run-integration-tests }}
         env:
-          GLEAM_COMMAND: gleam
+          GLEAM_COMMAND: gild
 
       - name: test/project_javascript
         run: |
-          gleam run
-          gleam check
-          gleam test
-          gleam docs build
+          gild run
+          gild check
+          gild test
+          gild docs build
         working-directory: ./test/project_javascript
+        if: ${{ matrix.run-integration-tests }}
+
+      - name: test/project_gild
+        run: gild test
+        working-directory: ./test/project_gild
         if: ${{ matrix.run-integration-tests }}
 
       - name: test/project_path_deps
         run: |
-          gleam update
-          gleam check
+          gild update
+          gild check
         working-directory: ./test/project_path_deps/project_a
         if: ${{ matrix.run-integration-tests }}
 
       - name: test/project_git_deps
         run: |
-          gleam update
-          gleam check
+          gild update
+          gild check
         working-directory: ./test/project_git_deps
         if: ${{ matrix.run-integration-tests }}
 
@@ -213,22 +218,22 @@ jobs:
         working-directory: ./test/project_git_deps_path
         if: ${{ matrix.run-integration-tests }}
         env:
-          GLEAM_COMMAND: gleam
+          GLEAM_COMMAND: gild
 
       - name: Test project generation
         run: |
-          gleam new lib_project
+          gild new lib_project
           cd lib_project
-          gleam run
-          gleam test
+          gild run
+          gild test
 
           # Test adding of deps
-          gleam add exception    # No specifier
-          gleam add gleam_http@4 # Version specifier
-          gleam test
+          gild add exception    # No specifier
+          gild add gleam_http@4 # Version specifier
+          gild test
 
           # Test documentation generation
-          gleam docs build
+          gild docs build
 
           # Assert that module metadata has been written
           ls build/dev/javascript/lib_project/_gleam_artefacts/lib_project.cache
@@ -362,8 +367,8 @@ jobs:
       - name: Upload artifact (Ubuntu)
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: gleam
-          path: target/debug/gleam
+          name: gild
+          path: target/debug/gild
 
   test-projects:
     name: test-projects
@@ -384,18 +389,18 @@ jobs:
       - name: Install Bun
         uses: oven-sh/setup-bun@v2.2.0
 
-      - name: Download Gleam binary from previous job
+      - name: Download Gild binary from previous job
         uses: actions/download-artifact@v8.0.2
         with:
-          name: gleam
+          name: gild
           path: ./test
 
-      - name: Configure test projects to use Gleam binary
+      - name: Configure test projects to use Gild binary
         run: |
           echo $PWD/ >> $GITHUB_PATH
-          chmod +x ./gleam
-          sed -i 's/cargo run --quiet --/gleam/' */Makefile
-          sed -i 's/cargo run --/gleam/' */Makefile
+          chmod +x ./gild
+          sed -i 's/cargo run --quiet --/gild/' */Makefile
+          sed -i 's/cargo run --/gild/' */Makefile
         working-directory: ./test
 
       - name: test/language JavaScript with NodeJS
@@ -403,12 +408,12 @@ jobs:
         working-directory: ./test/language
 
       - name: stdlib gleam_javascript
-        run: gleam test
+        run: gild test
         working-directory: ./stdlib/gleam_javascript
 
-      - name: stdlib rscript_stdlib
-        run: gleam test
-        working-directory: ./stdlib/rscript_stdlib
+      - name: stdlib gild_stdlib
+        run: gild test
+        working-directory: ./stdlib/gild_stdlib
 
       - name: test/language JavaScript with Deno
         run: make clean deno
@@ -426,34 +431,11 @@ jobs:
         run: make test
         working-directory: ./test/typescript_declarations
 
-      - name: Test export of hex tarball
-        run: make test
-        working-directory: ./test/hextarball
-
       - name: test/running_modules
         run: make test-all
         working-directory: ./test/running_modules
-
-      - name: test/multi_namespace
-        run: ./test.sh
-        working-directory: ./test/multi_namespace
-
-      - name: test/multi_namespace_not_top_level
-        run: ./test.sh
-        working-directory: ./test/multi_namespace_not_top_level
 
       - name: Test FFI in subdirectories
         run: make
         working-directory: ./test/subdir_ffi
 
-      - name: Test publishing with default main
-        run: ./test.sh
-        working-directory: ./test/publishing_default_main
-
-      - name: Test publishing with src symlink escape
-        run: ./test.sh
-        working-directory: ./test/publishing_src_symlink_escape
-
-      - name: Test publishing with priv symlink escape
-        run: ./test.sh
-        working-directory: ./test/publishing_priv_symlink_escape

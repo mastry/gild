@@ -45,10 +45,6 @@ should_succeed run --module module --target javascript --runtime deno
 should_succeed run --module module/sub_module --target javascript --runtime nodejs
 should_succeed run --module module/sub_module --target javascript --runtime deno
 
-# Dependency package
-should_succeed run --module gleeunit --target javascript --runtime nodejs
-should_succeed run --module gleeunit --target javascript --runtime deno
-
 # Unknown module
 should_fail run --module doesnt_exist
 
@@ -86,3 +82,8 @@ should_succeed run --module module_in_dev --target javascript --runtime deno
 should_succeed run --module nested/module_in_dev --target javascript --runtime nodejs
 should_succeed run --module nested/module_in_dev --target javascript --runtime deno
 
+# Dependency package. The test modules must be compiled first, and there must be
+# at least one test, as gleeunit exits with an error when it finds none.
+should_succeed test --target javascript --runtime nodejs
+should_succeed run --module gleeunit --target javascript --runtime nodejs
+should_succeed run --module gleeunit --target javascript --runtime deno

@@ -23,12 +23,12 @@ fn new() {
 
     assert!(path.join(".git").exists());
     assert!(path.join("README.md").exists());
-    assert!(path.join("gleam.toml").exists());
-    assert!(path.join("src/my_project.gleam").exists());
-    assert!(path.join("test/my_project_test.gleam").exists());
+    assert!(path.join("gild.toml").exists());
+    assert!(path.join("src/my_project.gild").exists());
+    assert!(path.join("test/my_project_test.gild").exists());
     assert!(!path.join(".github").exists());
 
-    let toml = crate::fs::read(path.join("gleam.toml")).unwrap();
+    let toml = crate::fs::read(path.join("gild.toml")).unwrap();
     assert!(toml.contains("name = \"my_project\""));
 }
 
@@ -151,7 +151,7 @@ fn existing_directory_with_one_existing_file() {
     crate::fs::mkdir(&path).unwrap();
 
     let _ = std::fs::File::create(PathBuf::from(&path).join("README.md")).unwrap();
-    let _ = std::fs::File::create(PathBuf::from(&path).join("my_project.gleam")).unwrap();
+    let _ = std::fs::File::create(PathBuf::from(&path).join("my_project.gild")).unwrap();
 
     assert!(
         super::Creator::new(super::NewOptions {
@@ -332,6 +332,14 @@ fn suggest_valid_names() {
 
     assert_eq!(
         crate::new::suggest_valid_name(
+            "gild",
+            &crate::new::InvalidProjectNameReason::GleamReservedModule
+        ),
+        Some("app_gild".to_string())
+    );
+
+    assert_eq!(
+        crate::new::suggest_valid_name(
             "Project_Name",
             &crate::new::InvalidProjectNameReason::FormatNotLowercase
         ),
@@ -361,4 +369,36 @@ fn suggest_valid_names() {
         ),
         None
     );
+}
+
+#[test]
+fn gild_is_a_reserved_project_name() {
+    for name in ["gild", "gleam"] {
+        assert!(matches!(
+            crate::new::validate_name(name),
+            Err(Error::InvalidProjectName {
+                reason: crate::new::InvalidProjectNameReason::GleamReservedModule,
+                ..
+            })
+        ));
+    }
+}
+
+#[test]
+fn new_project_does_not_write_gleam_files() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = Utf8PathBuf::from_path_buf(tmp.path().join("my_project")).expect("Non Utf8 Path");
+
+    let creator = super::Creator::new(super::NewOptions {
+        project_root: path.to_string(),
+        name: None,
+        skip_readme: false,
+        skip_git: true,
+    })
+    .unwrap();
+    creator.run().unwrap();
+
+    assert!(!path.join("gleam.toml").exists());
+    assert!(!path.join("src/my_project.gleam").exists());
+    assert!(!path.join("test/my_project_test.gleam").exists());
 }

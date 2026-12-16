@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import gleam/string
+import legacy
+
+/// A .gild module that uses a Hex package (gleam_stdlib) and a .gleam module.
+pub fn greet(name: String) -> String {
+  legacy.shout(string.uppercase("hello, " <> name))
+}
+
+pub async fn greet_later(name: String) -> String {
+  greet(name)
+}

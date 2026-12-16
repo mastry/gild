@@ -3,23 +3,23 @@
   SPDX-FileCopyrightText: 2024 The Gleam contributors
 -->
 
-# Contributing to Gleam
+# Contributing to Gild
 
-Thanks for contributing to Gleam!
+Thanks for contributing to Gild!
 
 Before continuing please read our [code of conduct][code-of-conduct] which all
 contributors are expected to adhere to.
 
-[code-of-conduct]: https://github.com/gleam-lang/gleam/blob/main/CODE_OF_CONDUCT.md
+[code-of-conduct]: https://github.com/mastry/rscript/blob/main/CODE_OF_CONDUCT.md
 
 
 ## Contributing bug reports
 
-If you have found a bug in Gleam please check to see if there is an open
+If you have found a bug in Gild please check to see if there is an open
 ticket for this problem on [our GitHub issue tracker][issues]. If you cannot
 find an existing ticket for the bug please open a new one.
 
-[issues]: https://github.com/gleam-lang/gleam/issues
+[issues]: https://github.com/mastry/rscript/issues
 
 A bug may be a technical problem such as a compiler crash or an incorrect
 return value from a library function, or a user experience issue such as
@@ -33,7 +33,7 @@ Before working on code it is suggested that you read the
 [docs/compiler/README.md](docs/compiler/README.md) file.
 It outlines fundamental components and design of this project.
 
-Code changes to Gleam are welcomed via the process below.
+Code changes to Gild are welcomed via the process below.
 
 1. Find or open a GitHub issue relevant to the change you wish to make and
    comment saying that you wish to work on this issue. If the change
@@ -43,7 +43,7 @@ Code changes to Gleam are welcomed via the process below.
 2. Update the [CHANGELOG.md](CHANGELOG.md) file with your changes.
 3. Open a GitHub pull request with your changes and ensure the tests and build
    pass on CI.
-4. A Gleam team member will review the changes and may provide feedback to
+4. A Gild maintainer will review the changes and may provide feedback to
    work on. Depending on the change there may be multiple rounds of feedback.
 5. Once the changes have been approved the code will be rebased into the
    `main` branch.
@@ -83,6 +83,11 @@ version of Rust, Erlang, and NodeJS to be installed.
 make language-test
 ```
 
+The `test/` directory holds integration projects. Most use `gleam.toml` and
+`.gleam` files and serve as compatibility tests; `test/project_gild` uses
+`gild.toml` and `.gild` files. Run a project's tests with `gild test` (or
+`cargo run -- test`) from its directory. The compiler binary is `gild`.
+
 If you don't have Rust or Cargo installed you can run the above command in a
 docker sandbox. Run the command below from this directory.
 
@@ -92,7 +97,7 @@ docker run -v $(pwd):/opt/app -it -w /opt/app rust:latest bash
 
 ## Rust development
 
-Here are some tips and guidelines for writing Rust code in the Gleam compiler:
+Here are some tips and guidelines for writing Rust code in the Gild compiler:
 
 The `GILD_LOG` environment variable can be used to cause the compiler to
 print more information for debugging and introspection. i.e.
@@ -103,7 +108,7 @@ print more information for debugging and introspection. i.e.
 Your PR may fail on CI due to clippy errors. Clippy can be run locally like so:
 
 ```sh
-cargo clean -p gleam
+cargo clean -p gleam-cli
 cargo clippy
 ```
 

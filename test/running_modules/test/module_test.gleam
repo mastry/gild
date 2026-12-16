@@ -6,3 +6,7 @@ import gleam/io
 pub fn main() {
   io.println("Default test module")
 }
+
+pub fn dependency_module_test() {
+  Nil
+}
