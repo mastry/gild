@@ -5,7 +5,7 @@ import ffi
 
 @target(javascript)
 pub fn typescript_file_included_test() {
-  let path = "./build/dev/javascript/language/ffi_typescript.ts"
+  let path = "./_gild/dev/javascript/language/ffi_typescript.ts"
   assert ffi.file_exists(path)
 }
 

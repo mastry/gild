@@ -7,7 +7,7 @@
 // overloads to narrow a type into one of its variants with the correct
 // generic arguments.
 
-import * as $box from "./build/dev/javascript/typescript_declarations/typescript_is_overload.mjs";
+import * as $box from "./_gild/dev/javascript/typescript_declarations/typescript_is_overload.mjs";
 
 const almost_empty = $box.Box$AlmostEmpty(1);
 almost_empty satisfies $box.Box$<unknown, number, unknown>;

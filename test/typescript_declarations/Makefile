@@ -1,6 +1,6 @@
 .PHONY: clean
 clean:
-	rm -rf build
+	rm -rf _gild
 
 .PHONY: test
 test:

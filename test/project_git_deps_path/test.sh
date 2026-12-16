@@ -85,12 +85,12 @@ EOF
 g update
 
 echo Checking that the hard-linked packages do not contain a .git entry
-if [ -e "build/packages/package_a/.git" ]; then
-  echo "build/packages/package_a/.git should not exist"
+if [ -e "_gild/packages/package_a/.git" ]; then
+  echo "_gild/packages/package_a/.git should not exist"
   exit 1
 fi
-if [ -e "build/packages/package_b/.git" ]; then
-  echo "build/packages/package_b/.git should not exist"
+if [ -e "_gild/packages/package_b/.git" ]; then
+  echo "_gild/packages/package_b/.git should not exist"
   exit 1
 fi
 
@@ -121,9 +121,9 @@ EOF
 g update
 
 echo Checking that the transitive package_b starts at the original commit
-if ! grep -qF "hello from package_b" build/packages/package_b/src/package_b.gleam; then
-  echo "build/packages/package_b should contain the original greeting"
-  cat build/packages/package_b/src/package_b.gleam
+if ! grep -qF "hello from package_b" _gild/packages/package_b/src/package_b.gleam; then
+  echo "_gild/packages/package_b should contain the original greeting"
+  cat _gild/packages/package_b/src/package_b.gleam
   exit 1
 fi
 
@@ -139,10 +139,10 @@ NEW_REF=$(git -C "$REPO_DIR" rev-parse HEAD)
 
 g update
 
-echo Checking that build/packages/package_b was refreshed to the new commit
-if ! grep -qF "hello from package_b v2" build/packages/package_b/src/package_b.gleam; then
-  echo "build/packages/package_b was not refreshed to the new commit"
-  cat build/packages/package_b/src/package_b.gleam
+echo Checking that _gild/packages/package_b was refreshed to the new commit
+if ! grep -qF "hello from package_b v2" _gild/packages/package_b/src/package_b.gleam; then
+  echo "_gild/packages/package_b was not refreshed to the new commit"
+  cat _gild/packages/package_b/src/package_b.gleam
   exit 1
 fi
 

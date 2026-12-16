@@ -3,7 +3,7 @@ build: clean nodejs deno bun
 
 .PHONY: clean
 clean:
-	rm -rf build
+	rm -rf _gild
 
 .PHONY: nodejs
 nodejs:
