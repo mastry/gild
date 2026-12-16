@@ -5,6 +5,9 @@
 
 # Changelog
 
+Gild forked from Gleam at v1.19.2. For changes before the fork, see the
+[Gleam changelog](https://github.com/gleam-lang/gleam/tree/main/changelog).
+
 ## Unreleased
 
 ### Compiler
