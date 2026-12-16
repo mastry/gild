@@ -56,7 +56,7 @@ REF=$(git rev-parse HEAD)
 cd "$OLDPWD"
 
 echo Resetting the build directory to get to a known state
-rm -fr build
+rm -fr _gild
 
 cat > gleam.toml << EOF
 name = "git_deps_path"
@@ -71,7 +71,7 @@ g check
 
 echo
 echo Testing with a branch ref, two packages from one repo, and a clean rebuild
-rm -fr build
+rm -fr _gild
 
 cat > gleam.toml << EOF
 name = "git_deps_path"
@@ -103,12 +103,12 @@ if ! grep -qFx "$EXPECTED_PACKAGE_B" manifest.toml; then
   exit 1
 fi
 
-rm -fr build
+rm -fr _gild
 g check
 
 echo
 echo Testing that a new commit on a branch refreshes a transitive path dependency
-rm -fr build
+rm -fr _gild
 
 cat > gleam.toml << EOF
 name = "git_deps_path"
@@ -157,7 +157,7 @@ fi
 
 echo
 echo Testing that an unresolvable ref fails
-rm -fr build
+rm -fr _gild
 
 cat > gleam.toml << EOF
 name = "git_deps_path"

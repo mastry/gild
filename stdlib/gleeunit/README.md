@@ -37,13 +37,13 @@ Run the tests by entering `gleam test` in the command line.
 ### Deno
 
 If using the Deno JavaScript runtime, you will need to add the following to your
-`gleam.toml`.
+`gild.toml`.
 
 ```toml
 [javascript.deno]
 allow_read = [
-  "gleam.toml",
+  "gild.toml",
   "test",
-  "build",
+  "_gild",
 ]
 ```

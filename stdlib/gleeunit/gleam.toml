@@ -8,7 +8,7 @@ description = "A simple test runner for Gleam, using EUnit on Erlang"
 target = "javascript"
 
 [javascript.deno]
-allow_read = ["gild.toml", "gleam.toml", "test", "build"]
+allow_read = ["gild.toml", "gleam.toml", "test", "_gild"]
 
 [dependencies]
 gleam_stdlib = ">= 1.0.0 and < 2.0.0"

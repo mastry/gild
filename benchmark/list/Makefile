@@ -3,7 +3,7 @@ build: clean erlang nodejs deno bun
 
 .PHONY: clean
 clean:
-	rm -rf build
+	rm -rf _gild
 
 .PHONY: erlang
 erlang:

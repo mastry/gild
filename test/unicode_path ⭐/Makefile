@@ -3,5 +3,5 @@
 
 .PHONY: build
 build:
-	rm -fr build
+	rm -fr _gild
 	cargo run --quiet -- build --target javascript

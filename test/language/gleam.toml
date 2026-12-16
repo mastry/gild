@@ -12,7 +12,7 @@ gleeunit = ">= 1.11.0 and < 2.0.0"
 
 [javascript.deno]
 allow_read = [
-  "./build",
+  "./_gild",
   "gleam.toml",
   "test"
 ]

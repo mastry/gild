@@ -13,7 +13,7 @@ g() {
 }
 
 echo Resetting the build directory to get to a known state
-rm -fr build
+rm -fr _gild
 
 echo This should succeed regardless of target as it is a dependency module
 g run --module=hello_joe
