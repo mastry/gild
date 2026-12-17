@@ -39,7 +39,7 @@ fn await_gives_the_promise_value() {
 async fn one() { 1 }
 
 pub async fn two() {
-  let x = await one()
+  let x = one().await
   x + 1
 }
 ",
@@ -55,7 +55,7 @@ fn await_an_external_promise() {
 fn sleep(ms: Int) -> Promise(Nil)
 
 pub async fn main() {
-  await sleep(10)
+  sleep(10).await
 }
 "#,
         vec![("main", "fn() -> Promise(Nil)")],
@@ -70,10 +70,10 @@ async fn one() { 1 }
 
 pub async fn main(flag) {
   let x = case flag {
-    True -> await one()
-    False -> { await one() + 1 }
+    True -> one().await
+    False -> { one().await + 1 }
   }
-  #(x, [await one()])
+  #(x, [one().await])
 }
 ",
         vec![("main", "fn(Bool) -> Promise(#(Int, List(Int)))")],
@@ -87,7 +87,7 @@ fn recursive_async_function() {
 pub async fn count_down(n) {
   case n {
     0 -> 0
-    _ -> await count_down(n - 1)
+    _ -> count_down(n - 1).await
   }
 }
 ",
@@ -148,7 +148,7 @@ fn async_anonymous_function_awaits() {
 async fn one() { 1 }
 
 pub fn make() {
-  async fn() { await one() + 1 }
+  async fn() { one().await + 1 }
 }
 ",
         vec![("make", "fn() -> fn() -> Promise(Int)")],
@@ -164,7 +164,7 @@ async fn one() { 1 }
 fn with_one(f: fn(Int) -> a) -> a { f(1) }
 
 pub async fn main() {
-  let x = await one()
+  let x = one().await
   with_one(fn(y) { x + y })
 }
 ",
@@ -174,7 +174,7 @@ pub async fn main() {
 
 #[test]
 fn await_a_value_that_is_not_a_promise() {
-    assert_js_module_error!("pub async fn main() { await 1 }");
+    assert_js_module_error!("pub async fn main(x: Int) { x.await }");
 }
 
 #[test]
@@ -185,7 +185,7 @@ fn await_a_js_promise() {
 fn fetch(url: String) -> JsPromise(String)
 
 pub async fn main() {
-  await fetch("https://example.com")
+  fetch("https://example.com").await
 }
 "#
     );
@@ -201,7 +201,7 @@ fn each(f: fn(Int) -> a) -> a { f(1) }
 
 pub async fn main() {
   use x <- each
-  await one() + x
+  one().await + x
 }
 "
     );
@@ -242,7 +242,7 @@ fn await_in_a_function_that_is_not_async() {
 async fn one() { 1 }
 
 pub fn main() {
-  await one()
+  one().await
 }
 "
     );
@@ -255,20 +255,7 @@ fn await_in_nested_expression_in_a_function_that_is_not_async() {
 async fn one() { 1 }
 
 pub fn main() {
-  [await one() + 1]
-}
-"
-    );
-}
-
-#[test]
-fn await_name_called_in_a_function_that_is_not_async() {
-    assert_js_module_error!(
-        "
-async fn one() { 1 }
-
-pub fn main() {
-  await(one())
+  [one().await + 1]
 }
 "
     );
@@ -377,46 +364,6 @@ fn case_postfix_await() {
         "pub async fn main(p: Promise(Int)) { case p { x -> x }.await }",
         vec![("main", "fn(Promise(Int)) -> Promise(Int)")],
     );
-}
-
-#[test]
-fn postfix_await_outside_async() {
-    assert_js_module_error!("pub fn main(p: Promise(Int)) { p.await }");
-}
-
-#[test]
-fn postfix_await_in_use_callback() {
-    assert_js_module_error!(
-        "
-async fn one() { 1 }
-
-fn each(f: fn(Int) -> a) -> a { f(1) }
-
-pub async fn main() {
-  use x <- each
-  one().await + x
-}
-"
-    );
-}
-
-#[test]
-fn postfix_await_on_js_promise() {
-    assert_js_module_error!(
-        r#"
-@external(javascript, "./ffi.mjs", "fetch")
-fn fetch(url: String) -> JsPromise(String)
-
-pub async fn main() {
-  fetch("https://example.com").await
-}
-"#
-    );
-}
-
-#[test]
-fn postfix_await_on_int() {
-    assert_js_module_error!("pub async fn main(x: Int) { x.await }");
 }
 
 #[test]

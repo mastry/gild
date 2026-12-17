@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\nasync fn one() { 1 }\n\nfn add(a, b, c) { a + b + c }\n\npub async fn main() {\n  add(1, await one(), 3)\n}\n"
+assertion_line: 41
+expression: "\nasync fn one() { 1 }\n\nfn add(a, b, c) { a + b + c }\n\npub async fn main() {\n  add(1, one().await, 3)\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -9,7 +10,7 @@ async fn one() { 1 }
 fn add(a, b, c) { a + b + c }
 
 pub async fn main() {
-  add(1, await one(), 3)
+  add(1, one().await, 3)
 }
 
 

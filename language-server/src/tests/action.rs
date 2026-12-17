@@ -16961,7 +16961,7 @@ fn make_function_async() {
 async fn one() { 1 }
 
 fn main() {
-  await one()
+  one().await
 }
 ",
         find_position_of("await").to_selection()
@@ -16976,7 +16976,7 @@ fn make_public_function_async() {
 async fn one() { 1 }
 
 pub fn main() -> Int {
-  let x = await one()
+  let x = one().await
   x + 1
 }
 ",
@@ -16992,7 +16992,7 @@ fn make_anonymous_function_async() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let f = fn() { await one() }
+  let f = fn() { one().await }
   f
 }
 ",
@@ -17009,7 +17009,7 @@ async fn one() { 1 }
 
 pub fn main() {
   case True {
-    True -> [await one() + 1]
+    True -> [one().await + 1]
     False -> []
   }
 }
@@ -17044,7 +17044,7 @@ fn with(f: fn(Int) -> a) -> a { f(1) }
 
 pub async fn main() {
   use x <- with
-  await one() + x
+  one().await + x
 }
 ",
         find_position_of("await").to_selection()
@@ -17060,7 +17060,7 @@ async fn one() { 1 }
 
 pub fn main() {
   let x = 1
-  await one() + x
+  one().await + x
 }
 ",
         find_position_of("let").to_selection()
@@ -17119,7 +17119,7 @@ async fn one() { 1 }
 
 pub async fn main() {
   let result = {
-    let a = await one()
+    let a = one().await
     a + 1
   }
   result + 3
@@ -17139,7 +17139,7 @@ fn extract_function_statements_containing_await() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let a = await one()
+  let a = one().await
   let b = a + 1
   b * 2
 }
@@ -17156,7 +17156,7 @@ fn extract_function_expression_containing_await() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let a = await one() + 1
+  let a = one().await + 1
   a * 2
 }
 ",
@@ -17173,7 +17173,7 @@ async fn one() { 1 }
 
 pub async fn main() {
   let f = {
-    let g = async fn() { await one() }
+    let g = async fn() { one().await }
     g
   }
   f
@@ -17193,7 +17193,7 @@ fn extract_async_anonymous_function() {
 async fn one() { 1 }
 
 pub fn main() {
-  let f = async fn() { await one() + 1 }
+  let f = async fn() { one().await + 1 }
   f
 }
 ",
@@ -17231,7 +17231,7 @@ fn add(x, y) { x + y }
 
 pub async fn main() {
   1
-  |> add(await one(2))
+  |> add(one(2).await)
   |> add(3)
 }
 ",
@@ -17246,7 +17246,7 @@ fn generate_function_for_awaited_call() {
         GENERATE_FUNCTION,
         "
 pub async fn main() {
-  await missing(1) + 1
+  missing(1).await + 1
 }
 ",
         find_position_of("missing").to_selection()

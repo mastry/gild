@@ -243,11 +243,8 @@ pub struct Parser<T: Iterator<Item = LexResult>> {
     extra: ModuleExtra,
     doc_comments: VecDeque<(u32, EcoString)>,
     detached_doc_comments: Vec<SrcSpan>,
-    /// Whether we are parsing the body of an `async fn`. Inside one, `await`
-    /// at the start of an expression is a keyword; everywhere else it is an
-    /// ordinary name, so existing code such as `promise.await` still parses.
-    in_async_function: bool,
-    /// Set while parsing the operand of `await`. See `parse_expression_unit`.
+    /// Set while parsing the operand of a prefix `await`, to find where it
+    /// ends for the `PrefixAwait` error. See `parse_expression_unit`.
     await_operand: bool,
 }
 impl<T> Parser<T>
@@ -264,7 +261,6 @@ where
             extra: ModuleExtra::new(),
             doc_comments: VecDeque::new(),
             detached_doc_comments: Vec::new(),
-            in_async_function: false,
             await_operand: false,
         };
         parser.advance();
@@ -571,10 +567,10 @@ where
         &mut self,
         context: ExpressionUnitContext,
     ) -> Result<Option<UntypedExpr>, ParseError> {
-        // The operand of `await` stops before the first `?`, so the rest of
-        // the chain applies to the awaited value: `await f()?` is
-        // `(await f())?`. Nested expressions, such as call arguments, aren't
-        // affected.
+        // The operand of a prefix `await` stopped before the first `?`:
+        // `await f()?` was `(await f())?`. The `PrefixAwait` error keeps that
+        // span so its fix writes `f().await?`. Nested expressions, such as
+        // call arguments, aren't affected.
         let stop_at_try = std::mem::take(&mut self.await_operand);
         let mut expr = match self.token0.take() {
             Some((start, Token::String { value }, end)) => {
@@ -612,27 +608,22 @@ where
                 self.parse_anonymous_function(start, true)?
             }
 
-            // `await` is only a keyword at the start of an expression inside
-            // an async function body. Elsewhere, an `await` followed on the
-            // same line by an expression is still read as one, so that the
-            // type checker can report it as outside an async function.
+            // `await` goes after the value: `value.await`. A prefix `await`
+            // followed on the same line by an expression is an error that
+            // shows the postfix form. Otherwise `await` is an ordinary name.
             Some((start, Token::Name { name }, end))
-                if name == "await" && (self.in_async_function || self.misplaced_await(end)) =>
+                if name == "await" && self.misplaced_await(end) =>
             {
                 self.advance();
                 self.await_operand = true;
-                match self.parse_expression_unit(ExpressionUnitContext::Other)? {
-                    Some(value) => UntypedExpr::Await {
-                        location: SrcSpan {
-                            start,
-                            end: value.location().end,
-                        },
-                        value: Box::new(value),
-                    },
-                    None => {
-                        return parse_error(ParseErrorType::ExpectedExpr, SrcSpan { start, end });
-                    }
-                }
+                let operand = match self.parse_expression_unit(ExpressionUnitContext::Other)? {
+                    Some(value) => value.location(),
+                    None => SrcSpan { start, end },
+                };
+                return parse_error(
+                    ParseErrorType::PrefixAwait { operand },
+                    SrcSpan { start, end },
+                );
             }
 
             // var lower_name and UpName
@@ -2372,12 +2363,7 @@ where
 
         let (body_start, body, end, end_position) = match self.maybe_one(&Token::LeftBrace) {
             Some((left_brace_start, _)) => {
-                // `await` is a keyword only directly inside an async body, so
-                // a nested non-async `fn` turns it back into a name.
-                let enclosing_is_async = std::mem::replace(&mut self.in_async_function, is_async);
-                let some_body = self.parse_statement_sequence();
-                self.in_async_function = enclosing_is_async;
-                let some_body = some_body?;
+                let some_body = self.parse_statement_sequence()?;
                 let (_, right_brace_end) = self.expect_one(&Token::RightBrace)?;
                 let end = return_annotation
                     .as_ref()
@@ -4859,12 +4845,11 @@ functions are declared separately from types.";
         let _ = self.next_token();
     }
 
-    /// Whether the name `await`, ending at `end` and outside an async
-    /// function, is followed on the same line by the start of an expression.
-    /// A name followed by an expression can't otherwise be part of one
-    /// expression, so this is an `await` written in the wrong place. A `(` or
-    /// `.` after it is excluded, as `await(a, b)` and `await.x` are ordinary
-    /// uses of a name.
+    /// Whether the name `await`, ending at `end`, is followed on the same
+    /// line by the start of an expression. A name followed by an expression
+    /// can't otherwise be part of one expression, so this is a prefix
+    /// `await`. A `(` or `.` after it is excluded, as `await(a, b)` and
+    /// `await.x` are ordinary uses of a name.
     fn misplaced_await(&self, end: u32) -> bool {
         let starts_expression = matches!(
             self.token1,

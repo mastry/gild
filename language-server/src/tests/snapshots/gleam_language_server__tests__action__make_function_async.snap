@@ -1,14 +1,15 @@
 ---
 source: language-server/src/tests/action.rs
-expression: "\nasync fn one() { 1 }\n\nfn main() {\n  await one()\n}\n"
+assertion_line: 16958
+expression: "\nasync fn one() { 1 }\n\nfn main() {\n  one().await\n}\n"
 ---
 ----- BEFORE ACTION
 
 async fn one() { 1 }
 
 fn main() {
-  await one()
-  ↑          
+  one().await
+        ↑    
 }
 
 
@@ -17,5 +18,5 @@ fn main() {
 async fn one() { 1 }
 
 async fn main() {
-  await one()
+  one().await
 }

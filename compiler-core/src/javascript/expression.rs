@@ -832,7 +832,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     /// `await value` becomes `$PromiseLayer.unwrap(await value)`, which
     /// unboxes a promise that was returned from an async function.
     ///
-    /// `await f(..)` in tail position of the async function `f` returns the
+    /// `f(..).await` in tail position of the async function `f` returns the
     /// same value as running `f` again with the new arguments, so it becomes
     /// the next iteration of a loop, like a synchronous tail call. Without
     /// this, each level of recursion adds a stack frame before the first

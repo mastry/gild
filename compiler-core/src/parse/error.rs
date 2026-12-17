@@ -87,6 +87,12 @@ pub enum IncorrectNamePosition {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseErrorType {
+    /// A prefix `await value`. `await` goes after the value: `value.await`.
+    /// `operand` is the expression the prefix `await` applied to: the call
+    /// chain before the first `?`.
+    PrefixAwait {
+        operand: SrcSpan,
+    },
     ExpectedEqual,              // expect "="
     ExpectedExpr,               // after "->" in a case clause
     ExpectedName,               // any token used when a Name was expected
@@ -223,6 +229,12 @@ pub(crate) struct ParseErrorDetails {
 impl ParseErrorType {
     pub(crate) fn details(&self) -> ParseErrorDetails {
         match self {
+            ParseErrorType::PrefixAwait { .. } => ParseErrorDetails {
+                text: "`await` goes after the value it awaits.".into(),
+                hint: Some("Write `value.await` instead of `await value`.".into()),
+                label_text: "Prefix `await` is not supported".into(),
+                extra_labels: vec![],
+            },
             ParseErrorType::ExpectedEqual => ParseErrorDetails {
                 text: "".into(),
                 hint: None,

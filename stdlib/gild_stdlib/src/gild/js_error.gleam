@@ -13,7 +13,7 @@
 //// fn fetch_text(url: String) -> JsPromise(String)
 ////
 //// pub async fn load(url: String) -> Result(String, String) {
-////   await promise.from_js(fetch_text(url))
+////   promise.from_js(fetch_text(url)).await
 ////   |> result.map_error(describe)
 //// }
 ////

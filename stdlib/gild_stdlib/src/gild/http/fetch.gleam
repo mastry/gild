@@ -6,8 +6,8 @@
 ////
 //// pub async fn get_greeting() -> Result(String, fetch.FetchError) {
 ////   let assert Ok(request) = request.to("https://example.com/greeting")
-////   let response = await fetch.send(request)?
-////   let response = await fetch.text(response)?
+////   let response = fetch.send(request).await?
+////   let response = fetch.text(response).await?
 ////   Ok(response.body)
 //// }
 //// ```

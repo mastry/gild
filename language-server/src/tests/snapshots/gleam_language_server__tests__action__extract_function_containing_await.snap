@@ -1,6 +1,7 @@
 ---
 source: language-server/src/tests/action.rs
-expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let result = {\n    let a = await one()\n    a + 1\n  }\n  result + 3\n}\n"
+assertion_line: 17115
+expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let result = {\n    let a = one().await\n    a + 1\n  }\n  result + 3\n}\n"
 ---
 ----- BEFORE ACTION
 
@@ -9,7 +10,7 @@ async fn one() { 1 }
 pub async fn main() {
   let result = {
                ▔
-    let a = await one()
+    let a = one().await
 ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     a + 1
 ▔▔▔▔▔▔▔▔▔
@@ -29,6 +30,6 @@ pub async fn main() {
 }
 
 async fn function() -> Int {
-  let a = await one()
+  let a = one().await
     a + 1
 }

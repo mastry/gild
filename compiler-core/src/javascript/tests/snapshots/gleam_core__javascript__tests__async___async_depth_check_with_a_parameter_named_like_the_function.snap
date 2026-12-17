@@ -1,18 +1,19 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\npub async fn count(count) {\n  case count {\n    0 -> 0\n    _ -> 1 + await count_again(count - 1)\n  }\n}\n\nasync fn count_again(n) {\n  await count(n)\n}\n"
+assertion_line: 250
+expression: "\npub async fn count(count) {\n  case count {\n    0 -> 0\n    _ -> 1 + count_again(count - 1).await\n  }\n}\n\nasync fn count_again(n) {\n  count(n).await\n}\n"
 ---
 ----- SOURCE CODE
 
 pub async fn count(count) {
   case count {
     0 -> 0
-    _ -> 1 + await count_again(count - 1)
+    _ -> 1 + count_again(count - 1).await
   }
 }
 
 async fn count_again(n) {
-  await count(n)
+  count(n).await
 }
 
 

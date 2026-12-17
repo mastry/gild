@@ -116,7 +116,7 @@ fn try_with_await() {
 async fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }
 
 pub async fn main(s) {
-  let x = await fetch(s)?
+  let x = fetch(s).await?
   Ok(x)
 }
 "
@@ -132,7 +132,7 @@ async fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }
 fn side(x) { x }
 
 pub async fn main(s) {
-  Ok(#(side(1), await fetch(s)?))
+  Ok(#(side(1), fetch(s).await?))
 }
 "
     );

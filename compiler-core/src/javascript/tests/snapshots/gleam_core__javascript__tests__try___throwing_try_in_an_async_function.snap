@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/try_.rs
-expression: "\nasync fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }\n\nfn side(x) { x }\n\npub async fn main(s) {\n  Ok(#(side(1), await fetch(s)?))\n}\n"
+assertion_line: 128
+expression: "\nasync fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }\n\nfn side(x) { x }\n\npub async fn main(s) {\n  Ok(#(side(1), fetch(s).await?))\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -9,7 +10,7 @@ async fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }
 fn side(x) { x }
 
 pub async fn main(s) {
-  Ok(#(side(1), await fetch(s)?))
+  Ok(#(side(1), fetch(s).await?))
 }
 
 

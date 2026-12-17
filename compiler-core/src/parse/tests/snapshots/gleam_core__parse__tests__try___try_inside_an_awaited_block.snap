@@ -1,6 +1,7 @@
 ---
-source: compiler-core/src/parse/tests/async_.rs
-expression: "async fn main() { await a.b(c).d }"
+source: compiler-core/src/parse/tests/try_.rs
+assertion_line: 29
+expression: "async fn main() { { g()? }.await }"
 ---
 Parsed {
     module: Module {
@@ -31,63 +32,46 @@ Parsed {
                         arguments: [],
                         body: [
                             Expression(
-                                Await {
+                                FieldAccess {
                                     location: SrcSpan {
                                         start: 18,
                                         end: 32,
                                     },
-                                    value: FieldAccess {
+                                    label_location: SrcSpan {
+                                        start: 27,
+                                        end: 32,
+                                    },
+                                    label: "await",
+                                    container: Block {
                                         location: SrcSpan {
-                                            start: 24,
-                                            end: 32,
+                                            start: 18,
+                                            end: 26,
                                         },
-                                        label_location: SrcSpan {
-                                            start: 31,
-                                            end: 32,
-                                        },
-                                        label: "d",
-                                        container: Call {
-                                            location: SrcSpan {
-                                                start: 24,
-                                                end: 30,
-                                            },
-                                            fun: FieldAccess {
-                                                location: SrcSpan {
-                                                    start: 24,
-                                                    end: 27,
-                                                },
-                                                label_location: SrcSpan {
-                                                    start: 26,
-                                                    end: 27,
-                                                },
-                                                label: "b",
-                                                container: Var {
+                                        statements: [
+                                            Expression(
+                                                Try {
                                                     location: SrcSpan {
-                                                        start: 24,
-                                                        end: 25,
+                                                        start: 20,
+                                                        end: 24,
                                                     },
-                                                    name: "a",
-                                                },
-                                            },
-                                            arguments: [
-                                                CallArg {
-                                                    label: None,
-                                                    location: SrcSpan {
-                                                        start: 28,
-                                                        end: 29,
-                                                    },
-                                                    value: Var {
+                                                    value: Call {
                                                         location: SrcSpan {
-                                                            start: 28,
-                                                            end: 29,
+                                                            start: 20,
+                                                            end: 23,
                                                         },
-                                                        name: "c",
+                                                        fun: Var {
+                                                            location: SrcSpan {
+                                                                start: 20,
+                                                                end: 21,
+                                                            },
+                                                            name: "g",
+                                                        },
+                                                        arguments: [],
+                                                        open_parenthesis: 21,
                                                     },
-                                                    implicit: None,
                                                 },
-                                            ],
-                                            open_parenthesis: 27,
-                                        },
+                                            ),
+                                        ],
                                     },
                                 },
                             ),

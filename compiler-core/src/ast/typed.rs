@@ -70,7 +70,7 @@ pub enum TypedExpr {
         is_async: bool,
     },
 
-    /// `await value` inside an async function. `value` is a `Promise(a)` and
+    /// `value.await` inside an async function. `value` is a `Promise(a)` and
     /// this expression has type `a`.
     Await {
         location: SrcSpan,

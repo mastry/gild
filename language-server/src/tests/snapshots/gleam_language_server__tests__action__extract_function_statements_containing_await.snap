@@ -1,13 +1,14 @@
 ---
 source: language-server/src/tests/action.rs
-expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let a = await one()\n  let b = a + 1\n  b * 2\n}\n"
+assertion_line: 17136
+expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let a = one().await\n  let b = a + 1\n  b * 2\n}\n"
 ---
 ----- BEFORE ACTION
 
 async fn one() { 1 }
 
 pub async fn main() {
-  let a = await one()
+  let a = one().await
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
   let b = a + 1
 ▔▔▔▔▔▔↑        
@@ -25,7 +26,7 @@ pub async fn main() {
 }
 
 async fn function() -> Int {
-  let a = await one()
+  let a = one().await
   let b = a + 1
   b
 }

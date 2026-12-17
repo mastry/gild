@@ -1,13 +1,14 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let x = await one()\n  fn(y) { x + y }\n}\n"
+assertion_line: 84
+expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let x = one().await\n  fn(y) { x + y }\n}\n"
 ---
 ----- SOURCE CODE
 
 async fn one() { 1 }
 
 pub async fn main() {
-  let x = await one()
+  let x = one().await
   fn(y) { x + y }
 }
 

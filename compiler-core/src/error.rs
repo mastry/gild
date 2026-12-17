@@ -3540,18 +3540,10 @@ but no type in scope with that name."
                     text
                 };
 
-                // `await` is a keyword only inside an async function, so
-                // elsewhere it reads as a variable.
-                let hint = (name == "await" && !*type_with_name_in_scope).then(|| {
-                    "`await` can only be used directly inside an `async fn`. \
-Make this function async to await here."
-                        .into()
-                });
-
                 Diagnostic {
                     title,
                     text,
-                    hint,
+                    hint: None,
                     level: Level::Error,
                     location: Some(Location {
                         label: Label {
@@ -4933,11 +4925,11 @@ Consider removing the deprecation attribute on the variant.",
             in_use_callback,
         } => {
             let text = if *in_use_callback {
-                "`await` can't be used here because it is inside a `use` callback. \
+                "`.await` can't be used here because it is inside a `use` callback. \
 The rest of the block after `use` becomes an anonymous function, and that \
 function isn't async."
             } else {
-                "`await` can only be used directly inside an `async fn`."
+                "`.await` can only be used directly inside an `async fn`."
             };
             Diagnostic {
             title: "Await outside an async function".to_string(),
@@ -4975,7 +4967,7 @@ function isn't async."
         TypeError::AwaitNonPromise { location, type_ } => {
             let mut printer = Printer::new(names);
             let text = format!(
-                "`await` needs a `Promise`, but this value's type is:\n\n    {}",
+                "`.await` needs a `Promise`, but this value's type is:\n\n    {}",
                 printer.print_type(type_)
             );
             Diagnostic {

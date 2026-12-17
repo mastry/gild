@@ -80,7 +80,7 @@ pub async fn try_js_keeps_a_thrown_non_error_test() -> Nil {
 }
 
 pub async fn try_js_never_rejects_on_a_throw_test() -> Nil {
-  assert !await is_rejecting(promise.try_js(fn() { js_throw_error("boom") }))
+  assert !is_rejecting(promise.try_js(fn() { js_throw_error("boom") })).await
 }
 
 pub async fn try_js_panic_is_still_a_crash_test() -> Nil {

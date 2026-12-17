@@ -7,7 +7,7 @@ use crate::{assert_format, assert_format_rewrite};
 fn async_function() {
     assert_format!(
         "async fn main() {
-  await wibble()
+  wibble().await
 }
 "
     );
@@ -17,7 +17,7 @@ fn async_function() {
 fn pub_async_function() {
     assert_format!(
         "pub async fn main() -> Int {
-  let x = await wibble(1)
+  let x = wibble(1).await
   x + 1
 }
 "
@@ -28,7 +28,7 @@ fn pub_async_function() {
 fn async_anonymous_function() {
     assert_format!(
         "pub fn main() {
-  let f = async fn(x) { await x }
+  let f = async fn(x) { x.await }
   f
 }
 "
@@ -39,7 +39,7 @@ fn async_anonymous_function() {
 fn await_call_chain_and_operators() {
     assert_format!(
         "async fn main() {
-  await a.b(c).d + await e
+  a.b(c).d.await + e.await
 }
 "
     );
@@ -48,9 +48,9 @@ fn await_call_chain_and_operators() {
 #[test]
 fn extra_spaces_are_removed() {
     assert_format_rewrite!(
-        "pub   async   fn main() { await   wibble() }",
+        "pub   async   fn main() { wibble().await }",
         "pub async fn main() {
-  await wibble()
+  wibble().await
 }
 "
     );

@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\npub async fn main(n) {\n  case n {\n    0 -> 0\n    _ -> {\n      let f = async fn() { await main(n - 1) }\n      await f()\n    }\n  }\n}\n"
+assertion_line: 230
+expression: "\npub async fn main(n) {\n  case n {\n    0 -> 0\n    _ -> {\n      let f = async fn() { main(n - 1).await }\n      f().await\n    }\n  }\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -8,8 +9,8 @@ pub async fn main(n) {
   case n {
     0 -> 0
     _ -> {
-      let f = async fn() { await main(n - 1) }
-      await f()
+      let f = async fn() { main(n - 1).await }
+      f().await
     }
   }
 }

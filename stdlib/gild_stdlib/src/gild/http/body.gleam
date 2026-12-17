@@ -8,7 +8,7 @@
 //// import gild/http/body.{type Body}
 ////
 //// pub async fn echo(request: Request(Body)) -> Result(String, body.BodyError) {
-////   await body.text(request.body)
+////   body.text(request.body).await
 //// }
 //// ```
 ////

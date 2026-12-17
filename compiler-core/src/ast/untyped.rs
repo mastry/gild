@@ -51,12 +51,6 @@ pub enum UntypedExpr {
         is_async: bool,
     },
 
-    /// `await value`, only allowed inside an `async fn` body.
-    Await {
-        location: SrcSpan,
-        value: Box<Self>,
-    },
-
     /// `value?`: the `Ok` value of a `Result`, returning the `Error` from the
     /// enclosing function.
     Try {
@@ -197,7 +191,6 @@ impl UntypedExpr {
             | Self::BitArray { location, .. }
             | Self::NegateInt { location, .. }
             | Self::NegateBool { location, .. }
-            | Self::Await { location, .. }
             | Self::Try { location, .. }
             | Self::TupleIndex { location, .. }
             | Self::FieldAccess { location, .. }
@@ -227,7 +220,6 @@ impl UntypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
-            | Self::Await { .. }
             | Self::Try { .. }
             | Self::NegateInt { .. } => self.location().start,
         }
@@ -255,7 +247,6 @@ impl UntypedExpr {
             | Self::BitArray { .. }
             | Self::RecordUpdate { .. }
             | Self::NegateBool { .. }
-            | Self::Await { .. }
             | Self::Try { .. }
             | Self::NegateInt { .. } => u8::MAX,
         }
@@ -278,7 +269,6 @@ impl UntypedExpr {
 
             UntypedExpr::NegateBool { value, .. }
             | UntypedExpr::NegateInt { value, .. }
-            | UntypedExpr::Await { value, .. }
             | UntypedExpr::Try { value, .. }
             | UntypedExpr::FieldAccess {
                 container: value, ..

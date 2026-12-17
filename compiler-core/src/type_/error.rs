@@ -544,14 +544,14 @@ pub enum Error {
         type_: Arc<Type>,
     },
 
-    /// `await` used where the enclosing function isn't async. The parser only
-    /// treats `await` as a keyword directly inside an async function, so this
-    /// happens in a `use` callback, which is a separate, non-async function.
+    /// `.await` used where the enclosing function isn't async, including a
+    /// `use` callback inside an async function, which is a separate, non-async
+    /// function.
     ///
     /// ```gleam
     /// async fn main() {
     ///   use x <- list.each([1, 2])
-    ///   await sleep(x)
+    ///   sleep(x).await
     /// }
     /// ```
     AwaitOutsideAsyncFunction {
@@ -559,13 +559,13 @@ pub enum Error {
         in_use_callback: bool,
     },
 
-    /// `await` on a `JsPromise`, which may reject. It has to be converted with
+    /// `.await` on a `JsPromise`, which may reject. It has to be converted with
     /// `promise.from_js` first.
     AwaitJsPromise {
         location: SrcSpan,
     },
 
-    /// `await` on a value that isn't a `Promise`.
+    /// `.await` on a value that isn't a `Promise`.
     AwaitNonPromise {
         location: SrcSpan,
         type_: Arc<Type>,

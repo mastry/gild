@@ -434,8 +434,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
             UntypedExpr::Pipeline { expressions } => Ok(self.infer_pipeline(expressions)),
 
-            UntypedExpr::Await { location, value } => Ok(self.infer_await(location, *value)),
-
             UntypedExpr::Try { location, value } => Ok(self.infer_try(location, *value)),
 
             UntypedExpr::Fn {
@@ -1187,7 +1185,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 | UntypedExpr::BitArray { .. }
                 | UntypedExpr::NegateInt { .. }
                 | UntypedExpr::NegateBool { .. }
-                | UntypedExpr::Await { .. }
                 | UntypedExpr::Try { .. }
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::Tuple { .. }
@@ -1297,17 +1294,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             purity: function_purity,
             is_async,
         }
-    }
-
-    fn infer_await(&mut self, location: SrcSpan, value: UntypedExpr) -> TypedExpr {
-        let value = match self.infer_or_error(value) {
-            Ok(value) => value,
-            Err(error) => {
-                self.problems.error(error);
-                return self.error_expr(location);
-            }
-        };
-        self.check_await(location, location, value)
     }
 
     /// Whether `expression` is a name that refers to an imported module, not
@@ -1975,7 +1961,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                         | UntypedExpr::BitArray { .. }
                         | UntypedExpr::RecordUpdate { .. }
                         | UntypedExpr::NegateBool { .. }
-                        | UntypedExpr::Await { .. }
                         | UntypedExpr::Try { .. }
                         | UntypedExpr::NegateInt { .. } => (),
                     }
@@ -3932,7 +3917,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
-            | UntypedExpr::Await { .. }
             | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.infer(fun),
         };

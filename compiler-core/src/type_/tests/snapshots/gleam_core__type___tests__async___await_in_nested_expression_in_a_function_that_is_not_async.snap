@@ -1,21 +1,22 @@
 ---
 source: compiler-core/src/type_/tests/async_.rs
-expression: "\nasync fn one() { 1 }\n\npub fn main() {\n  [await one() + 1]\n}\n"
+assertion_line: 253
+expression: "\nasync fn one() { 1 }\n\npub fn main() {\n  [one().await + 1]\n}\n"
 ---
 ----- SOURCE CODE
 
 async fn one() { 1 }
 
 pub fn main() {
-  [await one() + 1]
+  [one().await + 1]
 }
 
 
 ----- ERROR
 error: Await outside an async function
-  ┌─ /src/one/two.gleam:5:4
+  ┌─ /src/one/two.gleam:5:10
   │
-5 │   [await one() + 1]
-  │    ^^^^^^^^^^^
+5 │   [one().await + 1]
+  │          ^^^^^
 
-`await` can only be used directly inside an `async fn`.
+`.await` can only be used directly inside an `async fn`.

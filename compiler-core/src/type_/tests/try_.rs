@@ -126,7 +126,7 @@ fn try_with_await() {
 async fn fetch(id: Int) -> Result(String, Nil) { Ok(\"x\") }
 
 pub async fn main(id) {
-  let body = await fetch(id)?
+  let body = fetch(id).await?
   Ok(body)
 }
 ",
@@ -141,7 +141,7 @@ fn try_in_an_async_function_with_annotation() {
 async fn fetch(id: Int) -> Result(String, Nil) { Ok(\"x\") }
 
 pub async fn main(id) -> Result(Int, Nil) {
-  let _ = await fetch(id)?
+  let _ = fetch(id).await?
   Ok(1)
 }
 ",
@@ -197,7 +197,7 @@ fn await_without_try_in_a_promise_of_result() {
 async fn fetch() -> Result(String, Nil) { Ok(\"x\") }
 
 pub async fn main() {
-  let body: String = await fetch()
+  let body: String = fetch().await
   Ok(body)
 }
 "

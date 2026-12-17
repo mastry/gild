@@ -1,13 +1,14 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\npub async fn loop(n, read) {\n  case n {\n    0 -> read()\n    _ -> await loop(n - 1, fn() { n })\n  }\n}\n"
+assertion_line: 189
+expression: "\npub async fn loop(n, read) {\n  case n {\n    0 -> read()\n    _ -> loop(n - 1, fn() { n }).await\n  }\n}\n"
 ---
 ----- SOURCE CODE
 
 pub async fn loop(n, read) {
   case n {
     0 -> read()
-    _ -> await loop(n - 1, fn() { n })
+    _ -> loop(n - 1, fn() { n }).await
   }
 }
 

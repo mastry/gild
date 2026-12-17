@@ -82,7 +82,7 @@ async fn count_down(n: Int) -> Int {
 }
 
 pub async fn deep_tail_await_recursion_test() {
-  // A tail `await count_down(..)` becomes a loop, so this doesn't overflow
+  // A tail `count_down(..).await` becomes a loop, so this doesn't overflow
   // the stack.
   assert count_down(100_000).await == 0
 }
@@ -167,7 +167,7 @@ async fn crash() -> Int {
 
 pub async fn crash_rejects_the_promise_test() {
   assert is_rejected(crash()).await
-  assert !{ await is_rejected(delayed(1)) }
+  assert !is_rejected(delayed(1)).await
 }
 
 pub async fn plain_closure_inside_async_function_test() {

@@ -149,7 +149,7 @@ async fn crash_after_try(s: String) -> Result(Int, String) {
 pub async fn panics_still_reject_test() {
   let _ = take_log()
   assert is_rejected(crash_after_try("1")).await
-  assert !{ await is_rejected(crash_after_try("z")) }
+  assert !is_rejected(crash_after_try("z")).await
   let _ = take_log()
 }
 

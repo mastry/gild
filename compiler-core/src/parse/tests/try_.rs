@@ -15,18 +15,18 @@ fn try_in_the_middle_of_a_call_chain() {
 }
 
 #[test]
-fn await_applies_before_the_first_try() {
-    assert_parse_module!("async fn main() { await get(a)?.name }");
+fn postfix_await_then_try_then_field() {
+    assert_parse_module!("async fn main() { get(a).await?.name }");
 }
 
 #[test]
-fn try_inside_await_arguments() {
-    assert_parse_module!("async fn main() { await f(g()?) }");
+fn try_in_arguments_of_awaited_call() {
+    assert_parse_module!("async fn main() { f(g()?).await }");
 }
 
 #[test]
-fn try_inside_a_block_after_await() {
-    assert_parse_module!("async fn main() { await { g()? } }");
+fn try_inside_an_awaited_block() {
+    assert_parse_module!("async fn main() { { g()? }.await }");
 }
 
 #[test]

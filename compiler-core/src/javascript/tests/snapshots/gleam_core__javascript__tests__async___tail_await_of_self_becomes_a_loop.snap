@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\nasync fn tick() { Nil }\n\npub async fn count_down(n, total) {\n  case n {\n    0 -> total\n    _ -> {\n      await tick()\n      await count_down(n - 1, total + n)\n    }\n  }\n}\n"
+assertion_line: 170
+expression: "\nasync fn tick() { Nil }\n\npub async fn count_down(n, total) {\n  case n {\n    0 -> total\n    _ -> {\n      tick().await\n      count_down(n - 1, total + n).await\n    }\n  }\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -10,8 +11,8 @@ pub async fn count_down(n, total) {
   case n {
     0 -> total
     _ -> {
-      await tick()
-      await count_down(n - 1, total + n)
+      tick().await
+      count_down(n - 1, total + n).await
     }
   }
 }

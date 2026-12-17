@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\nasync fn one() { 1 }\n\nfn double(x) { x * 2 }\n\npub async fn main() {\n  await one() |> double\n}\n"
+assertion_line: 127
+expression: "\nasync fn one() { 1 }\n\nfn double(x) { x * 2 }\n\npub async fn main() {\n  one().await |> double\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -9,7 +10,7 @@ async fn one() { 1 }
 fn double(x) { x * 2 }
 
 pub async fn main() {
-  await one() |> double
+  one().await |> double
 }
 
 

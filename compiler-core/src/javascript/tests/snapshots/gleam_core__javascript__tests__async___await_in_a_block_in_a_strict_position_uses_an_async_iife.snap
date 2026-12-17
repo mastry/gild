@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-expression: "\nasync fn one() { 1 }\n\nfn side(x) { x }\n\npub async fn main() {\n  #(side(1), { let y = await one() y + 1 }, side(3))\n}\n"
+assertion_line: 56
+expression: "\nasync fn one() { 1 }\n\nfn side(x) { x }\n\npub async fn main() {\n  #(side(1), { let y = one().await y + 1 }, side(3))\n}\n"
 ---
 ----- SOURCE CODE
 
@@ -9,7 +10,7 @@ async fn one() { 1 }
 fn side(x) { x }
 
 pub async fn main() {
-  #(side(1), { let y = await one() y + 1 }, side(3))
+  #(side(1), { let y = one().await y + 1 }, side(3))
 }
 
 

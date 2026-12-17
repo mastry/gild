@@ -2091,7 +2091,6 @@ impl CallArg<UntypedExpr> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
-            | UntypedExpr::Await { .. }
             | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => false,
         }

@@ -20,7 +20,7 @@ fn try_in_call_chains() {
 fn try_with_await() {
     assert_format!(
         "pub async fn main(a) {
-  let b = await get(a)?.name
+  let b = get(a).await?.name
   Ok(b)
 }
 "
@@ -31,8 +31,8 @@ fn try_with_await() {
 fn await_keeps_the_block_around_a_try() {
     assert_format!(
         "pub async fn main() {
-  let c = await { g()? }
-  let d = await { y.k()?.z() }
+  let c = { g()? }.await
+  let d = { y.k()?.z() }.await
   Ok(#(c, d))
 }
 "

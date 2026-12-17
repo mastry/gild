@@ -1,0 +1,117 @@
+---
+source: compiler-core/src/parse/tests/async_.rs
+assertion_line: 43
+expression: "fn main() { let await = 1 await }"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 0,
+                            end: 9,
+                        },
+                        body_start: Some(
+                            10,
+                        ),
+                        end_position: 33,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 3,
+                                    end: 7,
+                                },
+                                "main",
+                            ),
+                        ),
+                        arguments: [],
+                        body: [
+                            Assignment(
+                                Assignment {
+                                    location: SrcSpan {
+                                        start: 12,
+                                        end: 25,
+                                    },
+                                    value: Int {
+                                        location: SrcSpan {
+                                            start: 24,
+                                            end: 25,
+                                        },
+                                        value: "1",
+                                        int_value: 1,
+                                    },
+                                    pattern: Variable {
+                                        location: SrcSpan {
+                                            start: 16,
+                                            end: 21,
+                                        },
+                                        name: "await",
+                                        type_: (),
+                                        origin: VariableOrigin {
+                                            syntax: Variable(
+                                                "await",
+                                            ),
+                                            declaration: LetPattern,
+                                        },
+                                    },
+                                    kind: Let,
+                                    compiled_case: CompiledCase {
+                                        tree: Fail,
+                                        subject_variables: [],
+                                    },
+                                    annotation: None,
+                                },
+                            ),
+                            Expression(
+                                Var {
+                                    location: SrcSpan {
+                                        start: 26,
+                                        end: 31,
+                                    },
+                                    name: "await",
+                                },
+                            ),
+                        ],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: None,
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: None,
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [],
+        trailing_commas: [],
+    },
+}

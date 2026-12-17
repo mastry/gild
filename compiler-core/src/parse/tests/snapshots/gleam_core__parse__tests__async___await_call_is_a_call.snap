@@ -1,6 +1,7 @@
 ---
-source: compiler-core/src/parse/tests/try_.rs
-expression: "async fn main() { await f(g()?) }"
+source: compiler-core/src/parse/tests/async_.rs
+assertion_line: 53
+expression: "async fn main() { await(1) }"
 ---
 Parsed {
     module: Module {
@@ -18,7 +19,7 @@ Parsed {
                         body_start: Some(
                             16,
                         ),
-                        end_position: 33,
+                        end_position: 28,
                         name: Some(
                             (
                                 SrcSpan {
@@ -31,56 +32,37 @@ Parsed {
                         arguments: [],
                         body: [
                             Expression(
-                                Await {
+                                Call {
                                     location: SrcSpan {
                                         start: 18,
-                                        end: 31,
+                                        end: 26,
                                     },
-                                    value: Call {
+                                    fun: Var {
                                         location: SrcSpan {
-                                            start: 24,
-                                            end: 31,
+                                            start: 18,
+                                            end: 23,
                                         },
-                                        fun: Var {
+                                        name: "await",
+                                    },
+                                    arguments: [
+                                        CallArg {
+                                            label: None,
                                             location: SrcSpan {
                                                 start: 24,
                                                 end: 25,
                                             },
-                                            name: "f",
-                                        },
-                                        arguments: [
-                                            CallArg {
-                                                label: None,
+                                            value: Int {
                                                 location: SrcSpan {
-                                                    start: 26,
-                                                    end: 30,
+                                                    start: 24,
+                                                    end: 25,
                                                 },
-                                                value: Try {
-                                                    location: SrcSpan {
-                                                        start: 26,
-                                                        end: 30,
-                                                    },
-                                                    value: Call {
-                                                        location: SrcSpan {
-                                                            start: 26,
-                                                            end: 29,
-                                                        },
-                                                        fun: Var {
-                                                            location: SrcSpan {
-                                                                start: 26,
-                                                                end: 27,
-                                                            },
-                                                            name: "g",
-                                                        },
-                                                        arguments: [],
-                                                        open_parenthesis: 27,
-                                                    },
-                                                },
-                                                implicit: None,
+                                                value: "1",
+                                                int_value: 1,
                                             },
-                                        ],
-                                        open_parenthesis: 25,
-                                    },
+                                            implicit: None,
+                                        },
+                                    ],
+                                    open_parenthesis: 23,
                                 },
                             ),
                         ],

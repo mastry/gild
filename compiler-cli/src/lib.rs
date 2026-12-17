@@ -365,11 +365,6 @@ pub enum Command {
     #[command(hide = true)]
     PrintConfig,
 
-    /// Rewrite prefix `await e` to postfix `e.await` in the given files and
-    /// directories. A one-off converter.
-    #[command(hide = true)]
-    FixAwait { paths: Vec<Utf8PathBuf> },
-
     /// Add new dependencies
     ///
     /// The newest compatible version of the package is determined, and then
@@ -558,8 +553,6 @@ impl Command {
                 let paths = find_project_paths(directory)?;
                 print_config(&paths).map(|()| 0)
             }
-
-            Self::FixAwait { paths } => fix_await(paths).map(|()| 0),
 
             Self::Add { packages, dev } => {
                 let paths = find_project_paths(directory)?;
@@ -816,31 +809,6 @@ pub fn main() {
             std::process::exit(1);
         }
     }
-}
-
-fn fix_await(paths: Vec<Utf8PathBuf>) -> Result<()> {
-    for path in paths {
-        let files: Vec<Utf8PathBuf> = if path.is_dir() {
-            fs::gleam_files(&path).collect()
-        } else {
-            vec![path]
-        };
-        for file in files {
-            let src = fs::read(&file)?;
-            let fixed = gleam_core::fix_await::prefix_awaits_to_postfix(&src).map_err(|error| {
-                Error::Parse {
-                    path: file.clone(),
-                    src: src.clone().into(),
-                    error: Box::new(error),
-                }
-            })?;
-            if fixed != src {
-                fs::write(&file, &fixed)?;
-                println!("{file}");
-            }
-        }
-    }
-    Ok(())
 }
 
 fn command_check(paths: &ProjectPaths, target: Option<Target>) -> Result<()> {

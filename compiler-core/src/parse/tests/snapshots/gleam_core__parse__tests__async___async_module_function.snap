@@ -1,6 +1,7 @@
 ---
 source: compiler-core/src/parse/tests/async_.rs
-expression: "pub async fn main() { await wibble() }"
+assertion_line: 13
+expression: "pub async fn main() { wibble().await }"
 ---
 Parsed {
     module: Module {
@@ -31,25 +32,30 @@ Parsed {
                         arguments: [],
                         body: [
                             Expression(
-                                Await {
+                                FieldAccess {
                                     location: SrcSpan {
                                         start: 22,
                                         end: 36,
                                     },
-                                    value: Call {
+                                    label_location: SrcSpan {
+                                        start: 31,
+                                        end: 36,
+                                    },
+                                    label: "await",
+                                    container: Call {
                                         location: SrcSpan {
-                                            start: 28,
-                                            end: 36,
+                                            start: 22,
+                                            end: 30,
                                         },
                                         fun: Var {
                                             location: SrcSpan {
-                                                start: 28,
-                                                end: 34,
+                                                start: 22,
+                                                end: 28,
                                             },
                                             name: "wibble",
                                         },
                                         arguments: [],
-                                        open_parenthesis: 34,
+                                        open_parenthesis: 28,
                                     },
                                 },
                             ),

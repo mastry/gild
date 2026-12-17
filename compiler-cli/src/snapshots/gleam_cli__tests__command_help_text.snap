@@ -1,6 +1,5 @@
 ---
 source: compiler-cli/src/lib.rs
-assertion_line: 735
 expression: help
 ---
 gild x.y.z
@@ -407,21 +406,6 @@ Options:
 Read and print gild.toml for debugging
 
 Usage: print-config
-
-Options:
-  -h, --help
-          Print help
-
-
-=== Subcommand fix-await ===
-
-Rewrite prefix `await e` to postfix `e.await` in the given files and directories. A one-off converter
-
-Usage: fix-await [PATHS]...
-
-Arguments:
-  [PATHS]...
-          
 
 Options:
   -h, --help

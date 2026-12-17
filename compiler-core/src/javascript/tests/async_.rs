@@ -16,7 +16,7 @@ fn async_module_functions() {
 async fn one() { 1 }
 
 pub async fn two() {
-  let x = await one()
+  let x = one().await
   x + 1
 }
 "
@@ -30,7 +30,7 @@ fn async_anonymous_function() {
 async fn one() { 1 }
 
 pub fn make() {
-  async fn(x) { await one() + x }
+  async fn(x) { one().await + x }
 }
 "
     );
@@ -45,7 +45,7 @@ async fn one() { 1 }
 fn add(a, b, c) { a + b + c }
 
 pub async fn main() {
-  add(1, await one(), 3)
+  add(1, one().await, 3)
 }
 "
     );
@@ -60,7 +60,7 @@ async fn one() { 1 }
 fn side(x) { x }
 
 pub async fn main() {
-  #(side(1), { let y = await one() y + 1 }, side(3))
+  #(side(1), { let y = one().await y + 1 }, side(3))
 }
 "
     );
@@ -86,7 +86,7 @@ fn plain_function_inside_an_async_function_returns_unboxed_values() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let x = await one()
+  let x = one().await
   fn(y) { x + y }
 }
 "
@@ -100,7 +100,7 @@ fn let_in_tail_position() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let x = await one()
+  let x = one().await
 }
 "
     );
@@ -113,8 +113,8 @@ fn await_as_case_subject_and_in_clauses() {
 async fn one() { 1 }
 
 pub async fn main() {
-  case await one() {
-    1 -> await one()
+  case one().await {
+    1 -> one().await
     _ -> 0
   }
 }
@@ -131,7 +131,7 @@ async fn one() { 1 }
 fn double(x) { x * 2 }
 
 pub async fn main() {
-  await one() |> double
+  one().await |> double
 }
 "
     );
@@ -146,7 +146,7 @@ async fn one() { 1 }
 fn with(f: fn(Int) -> a) -> a { f(1) }
 
 pub async fn main() {
-  let x = await one()
+  let x = one().await
   use y <- with
   x + y
 }
@@ -175,8 +175,8 @@ pub async fn count_down(n, total) {
   case n {
     0 -> total
     _ -> {
-      await tick()
-      await count_down(n - 1, total + n)
+      tick().await
+      count_down(n - 1, total + n).await
     }
   }
 }
@@ -191,7 +191,7 @@ fn tail_await_of_self_with_a_captured_parameter() {
 pub async fn loop(n, read) {
   case n {
     0 -> read()
-    _ -> await loop(n - 1, fn() { n })
+    _ -> loop(n - 1, fn() { n }).await
   }
 }
 "
@@ -205,7 +205,7 @@ fn non_tail_await_of_self_is_not_a_loop() {
 pub async fn sum(n) {
   case n {
     0 -> 0
-    _ -> n + await sum(n - 1)
+    _ -> n + sum(n - 1).await
   }
 }
 "
@@ -219,7 +219,7 @@ fn tail_await_of_another_function_is_not_a_loop() {
 async fn other(n) { n }
 
 pub async fn main(n) {
-  await other(n)
+  other(n).await
 }
 "
     );
@@ -233,8 +233,8 @@ pub async fn main(n) {
   case n {
     0 -> 0
     _ -> {
-      let f = async fn() { await main(n - 1) }
-      await f()
+      let f = async fn() { main(n - 1).await }
+      f().await
     }
   }
 }
@@ -252,12 +252,12 @@ fn async_depth_check_with_a_parameter_named_like_the_function() {
 pub async fn count(count) {
   case count {
     0 -> 0
-    _ -> 1 + await count_again(count - 1)
+    _ -> 1 + count_again(count - 1).await
   }
 }
 
 async fn count_again(n) {
-  await count(n)
+  count(n).await
 }
 "
     );
@@ -270,7 +270,7 @@ fn async_depth_check_passes_discarded_arguments_on() {
 pub async fn count(_, _, n) {
   case n {
     0 -> 0
-    _ -> 1 + await count(1, 2, n - 1)
+    _ -> 1 + count(1, 2, n - 1).await
   }
 }
 "

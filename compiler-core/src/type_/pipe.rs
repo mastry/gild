@@ -240,7 +240,6 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
                 | UntypedExpr::BitArray { .. }
                 | UntypedExpr::RecordUpdate { .. }
                 | UntypedExpr::NegateBool { .. }
-                | UntypedExpr::Await { .. }
                 | UntypedExpr::Try { .. }
                 | UntypedExpr::NegateInt { .. } => (
                     PipelineAssignmentKind::FunctionCall,
@@ -502,7 +501,6 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
             | UntypedExpr::BitArray { .. }
             | UntypedExpr::RecordUpdate { .. }
             | UntypedExpr::NegateBool { .. }
-            | UntypedExpr::Await { .. }
             | UntypedExpr::Try { .. }
             | UntypedExpr::NegateInt { .. } => self.expr_typer.infer(function),
         }
