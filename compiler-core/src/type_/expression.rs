@@ -1296,16 +1296,6 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         }
     }
 
-    /// Whether `expression` is a name that refers to an imported module, not
-    /// shadowed by a local variable.
-    pub(crate) fn is_module_name(&self, expression: &UntypedExpr) -> bool {
-        let UntypedExpr::Var { name, .. } = expression else {
-            return false;
-        };
-        !self.environment.scope.contains_key(name)
-            && self.environment.imported_modules.contains_key(name)
-    }
-
     /// Awaits an already inferred value: `value.await`. Errors about the
     /// await itself are reported at `keyword_location`.
     pub(crate) fn check_await(
@@ -1593,7 +1583,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
     /// Returns true if `infer_field_access` will treat `container.label` as a
     /// module access. It makes the same choice without inferring anything.
-    fn is_module_access(&self, container: &UntypedExpr, label: &EcoString) -> bool {
+    pub(crate) fn is_module_access(&self, container: &UntypedExpr, label: &EcoString) -> bool {
         let UntypedExpr::Var { name, .. } = container else {
             return false;
         };
@@ -1643,6 +1633,9 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         usage: FieldAccessUsage,
     ) -> TypedExpr {
         let container_location = container.location();
+        // As in Gleam, a name that refers to a module exporting `await` is a
+        // module select, even if a variable shadows it.
+        let module_await = label == "await" && self.is_module_access(&container, &label);
 
         // Computes a potential module access. This will be used if a record access can't be used.
         // Computes both the inferred access and if it shadows a variable.
@@ -1671,6 +1664,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         // yet, awaits it. A module select or a record field named `await`
         // keeps its meaning, as neither has a promise type.
         if label == "await"
+            && !module_await
             && let Ok(value) = &record
             && is_awaitable(&value.type_())
         {

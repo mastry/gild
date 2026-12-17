@@ -103,15 +103,15 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
 
             let (kind, call) = match call {
                 // left |> right.await
-                // Awaits the result of this step, unless `right` is a module,
-                // making this a module select, or a record whose `await`
-                // field is the function.
+                // Awaits the result of this step, unless `right` is a module
+                // that exports `await`, making this a module select, or a
+                // record whose `await` field is the function.
                 UntypedExpr::FieldAccess {
                     location,
                     label_location,
                     label,
                     container,
-                } if label == "await" && !self.expr_typer.is_module_name(&container) => (
+                } if label == "await" && !self.expr_typer.is_module_access(&container, &label) => (
                     PipelineAssignmentKind::FunctionCall,
                     self.infer_pipe_await(*container, location, label_location),
                 ),

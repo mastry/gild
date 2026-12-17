@@ -321,15 +321,59 @@ fn postfix_await_unknown_type() {
 }
 
 #[test]
-fn postfix_await_on_shadowing_variable() {
+fn module_await_wins_over_a_shadowing_variable() {
+    // As in Gleam, a variable named like a module still allows a module
+    // select when the variable has no such field.
     assert_module_infer!(
         ("promise", "pub fn await(p, f) { f(p) }"),
+        "
+import promise
+
+pub fn main(promise: Promise(Int)) { promise.await(promise, fn(x) { x }) }
+",
+        vec![("main", "fn(Promise(Int)) -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn module_await_wins_in_use_with_a_shadowing_variable() {
+    assert_module_infer!(
+        ("promise", "pub fn await(p, f) { f(p) }"),
+        "
+import promise
+
+pub fn main(promise: Int) {
+  use x <- promise.await(promise)
+  x + 1
+}
+",
+        vec![("main", "fn(Int) -> Int")],
+    );
+}
+
+#[test]
+fn postfix_await_on_variable_named_like_a_module_without_await() {
+    assert_module_infer!(
+        ("promise", "pub fn resolve(x) { x }"),
         "
 import promise
 
 pub async fn main(promise: Promise(Int)) { promise.await }
 ",
         vec![("main", "fn(Promise(Int)) -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn pipe_into_module_await_with_a_shadowing_variable() {
+    assert_module_infer!(
+        ("m", "pub fn await(x: Int) { x }"),
+        "
+import m
+
+pub fn main(m: Int) { m |> m.await }
+",
+        vec![("main", "fn(Int) -> Int")],
     );
 }
 
