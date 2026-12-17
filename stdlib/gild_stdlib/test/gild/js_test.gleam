@@ -29,3 +29,15 @@ pub fn null_decodes_as_none_test() {
 pub fn null_classifies_as_nil_test() {
   assert dynamic.classify(js.null()) == "Nil"
 }
+
+pub fn unsafe_coerce_returns_the_same_value_test() {
+  let value: Int = js.unsafe_coerce(dynamic.int(5))
+  assert value == 5
+}
+
+pub fn unsafe_coerce_keeps_identity_test() {
+  let original = [1, 2, 3]
+  let dynamic_value: Dynamic = js.unsafe_coerce(original)
+  let back: List(Int) = js.unsafe_coerce(dynamic_value)
+  assert back == original
+}

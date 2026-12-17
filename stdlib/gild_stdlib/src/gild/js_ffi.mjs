@@ -4,3 +4,7 @@
 export function null_() {
   return null;
 }
+
+export function identity(value) {
+  return value;
+}

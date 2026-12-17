@@ -1,4 +1,5 @@
-//// JavaScript values that the Gleam standard library has no way to make.
+//// JavaScript values that the Gleam standard library has no way to make, and
+//// an unchecked cast for opaque JavaScript types.
 ////
 //// JavaScript has two "nothing" values, `undefined` and `null`.
 //// `dynamic.nil()` is `undefined`. Most JavaScript code treats the two the
@@ -29,3 +30,12 @@ import gleam/dynamic.{type Dynamic}
 /// `undefined`.
 @external(javascript, "./js_ffi.mjs", "null_")
 pub fn null() -> Dynamic
+
+/// The same value, with any type. Nothing is checked or converted.
+///
+/// Use it for opaque JavaScript types passed between bindings, such as a
+/// binding from the Worker's `env` that is a D1 database. For anything else,
+/// decode the value with `gleam/dynamic/decode`: a wrong type here isn't
+/// caught, and fails later wherever the value is used.
+@external(javascript, "./js_ffi.mjs", "identity")
+pub fn unsafe_coerce(value: a) -> b
