@@ -80,7 +80,7 @@ pub fn from_dynamic(value: Dynamic) -> JsError
 ///
 /// Crashes from Gleam code, such as `panic`, `todo`, `assert` or a failed
 /// `let assert`, are not caught. A promise the function returns is not
-/// awaited, so its rejection isn't caught either: use `promise.from_js` for
+/// awaited, so its rejection isn't caught either: use `promise.try_js` for
 /// that.
 @external(javascript, "./js_error_ffi.mjs", "try_")
 pub fn try(run: fn() -> a) -> Result(a, JsError)

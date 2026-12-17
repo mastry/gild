@@ -47,6 +47,11 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   `BitArray` and JavaScript `Uint8Array` without copying, and `copy` for when
   JavaScript code keeps writing to a buffer.
 
+- gild_stdlib 0.5.0 adds `promise.try_js`, which calls a JavaScript function
+  that returns a promise and turns both a synchronous throw and a rejection
+  into `Error`. FFI functions no longer need a `try`/`catch` that returns
+  `Promise.reject`.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

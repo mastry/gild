@@ -9,3 +9,16 @@ export const is_rejecting = (promise) =>
     () => false,
     () => true,
   );
+export const js_throw_error = (message) => {
+  throw new Error(message);
+};
+export const js_throw_value = (value) => {
+  throw value;
+};
+// Records that the thunk ran before `try_js` returned.
+let calls = 0;
+export const count_call = () => {
+  calls += 1;
+  return Promise.resolve(calls);
+};
+export const call_count = () => calls;
