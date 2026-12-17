@@ -115,20 +115,20 @@ async fn fetch(s: String) -> Result(Int, String) {
 }
 
 async fn fetch_twice(a: String, b: String) -> Result(Int, String) {
-  let x = await fetch(a)?
-  let y = await fetch(b)?
+  let x = fetch(a).await?
+  let y = fetch(b).await?
   Ok(x + y)
 }
 
 pub async fn try_with_await_test() {
-  assert await fetch_twice("1", "2") == Ok(3)
-  assert await fetch_twice("1", "z") == Error("bad: z")
+  assert fetch_twice("1", "2").await == Ok(3)
+  assert fetch_twice("1", "z").await == Error("bad: z")
 }
 
 async fn async_in_block(s: String) -> Result(#(Int, Int), String) {
   Ok(
     #(side("a", 1), {
-      let n = await fetch(s)?
+      let n = fetch(s).await?
       side("b", n)
     }),
   )
@@ -136,8 +136,8 @@ async fn async_in_block(s: String) -> Result(#(Int, Int), String) {
 
 pub async fn try_inside_an_async_block_in_a_strict_position_test() {
   let _ = take_log()
-  assert await async_in_block("2") == Ok(#(1, 2))
-  assert await async_in_block("z") == Error("bad: z")
+  assert async_in_block("2").await == Ok(#(1, 2))
+  assert async_in_block("z").await == Error("bad: z")
   assert take_log() == "a,b,a"
 }
 
@@ -148,7 +148,7 @@ async fn crash_after_try(s: String) -> Result(Int, String) {
 
 pub async fn panics_still_reject_test() {
   let _ = take_log()
-  assert await is_rejected(crash_after_try("1"))
+  assert is_rejected(crash_after_try("1")).await
   assert !{ await is_rejected(crash_after_try("z")) }
   let _ = take_log()
 }

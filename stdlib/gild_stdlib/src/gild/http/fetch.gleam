@@ -44,14 +44,14 @@ pub type FetchError {
 pub async fn send(
   request: Request(String),
 ) -> Result(Response(Body), FetchError) {
-  await send_raw(request, to_body_init(request.body), request.body != "")
+  send_raw(request, to_body_init(request.body), request.body != "").await
 }
 
 /// Send a request with a binary body. An empty body is not sent.
 pub async fn send_bits(
   request: Request(BitArray),
 ) -> Result(Response(Body), FetchError) {
-  await send_raw(request, bits_to_bytes(request.body), request.body != <<>>)
+  send_raw(request, bits_to_bytes(request.body), request.body != <<>>).await
 }
 
 /// Read a response's body as text. `body.text` does the same for a body on
@@ -59,7 +59,7 @@ pub async fn send_bits(
 pub async fn text(
   response: Response(Body),
 ) -> Result(Response(String), FetchError) {
-  let text = await body.text(response.body) |> result.map_error(BodyError)
+  let text = body.text(response.body).await |> result.map_error(BodyError)
   Ok(response.set_body(response, text?))
 }
 
@@ -67,7 +67,7 @@ pub async fn text(
 pub async fn bits(
   response: Response(Body),
 ) -> Result(Response(BitArray), FetchError) {
-  let bits = await body.bits(response.body) |> result.map_error(BodyError)
+  let bits = body.bits(response.body).await |> result.map_error(BodyError)
   Ok(response.set_body(response, bits?))
 }
 
@@ -76,7 +76,7 @@ pub async fn bits(
 pub async fn json(
   response: Response(Body),
 ) -> Result(Response(Dynamic), FetchError) {
-  let json = await body.json(response.body) |> result.map_error(BodyError)
+  let json = body.json(response.body).await |> result.map_error(BodyError)
   Ok(response.set_body(response, json?))
 }
 
@@ -88,9 +88,9 @@ async fn send_raw(
   let url = request.to_uri(request) |> uri.to_string
   let method = http.method_to_string(request.method)
   let raw =
-    await promise.try_js(fn() {
+    promise.try_js(fn() {
       fetch_raw(url, method, request.headers, body, has_body)
-    })
+    }).await
     |> result.map_error(NetworkError)
   let raw = raw?
   Ok(Response(status: status(raw), headers: headers(raw), body: raw))

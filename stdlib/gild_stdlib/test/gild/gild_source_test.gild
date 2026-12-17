@@ -15,7 +15,7 @@ pub fn gild_test_file_is_found_test() {
 }
 
 pub async fn gild_test_file_awaits_test() {
-  let value = await forty_one()
+  let value = forty_one().await
   assert value + 1 == 42
 }
 

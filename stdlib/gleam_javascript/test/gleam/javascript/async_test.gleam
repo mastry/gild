@@ -12,7 +12,7 @@ async fn double(x: Int) -> Int {
 }
 
 pub async fn await_library_promise_test() -> Nil {
-  let value = await promise.resolve(1)
+  let value = promise.resolve(1).await
   assert value == 1
 }
 
@@ -28,9 +28,9 @@ pub async fn await_nested_library_promise_test() -> Nil {
   // `promise.resolve` boxes the inner promise with the prelude's
   // `PromiseLayer`, which `await` unwraps, so one `await` gives the inner
   // promise and not its value.
-  let inner = await promise.resolve(promise.resolve(1))
+  let inner = promise.resolve(promise.resolve(1)).await
   let assert ObjectType = helper.type_of(inner)
-  let value = await inner
+  let value = inner.await
   assert value == 1
 }
 
@@ -48,11 +48,11 @@ pub fn async_nested_result_through_library_test() -> Promise(Promise(Int)) {
 }
 
 pub async fn await_list_of_async_results_test() -> Nil {
-  let values = await promise.await_list([double(1), double(2), double(3)])
+  let values = promise.await_list([double(1), double(2), double(3)]).await
   assert values == [2, 4, 6]
 }
 
 pub async fn await_promise_new_test() -> Nil {
-  let value = await promise.new(fn(resolve) { resolve(42) })
+  let value = promise.new(fn(resolve) { resolve(42) }).await
   assert value == 42
 }

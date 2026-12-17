@@ -22,21 +22,21 @@ fn response_with_text(text: String) -> Body
 fn not_a_body() -> Body
 
 pub async fn request_text_test() -> Nil {
-  assert await body.text(request_with_text("hello")) == Ok("hello")
+  assert body.text(request_with_text("hello")).await == Ok("hello")
 }
 
 pub async fn response_text_test() -> Nil {
-  assert await body.text(response_with_text("hello")) == Ok("hello")
+  assert body.text(response_with_text("hello")).await == Ok("hello")
 }
 
 pub async fn request_bits_test() -> Nil {
-  assert await body.bits(request_with_bytes(<<0, 1, 2, 255>>))
+  assert body.bits(request_with_bytes(<<0, 1, 2, 255>>)).await
     == Ok(<<0, 1, 2, 255>>)
 }
 
 pub async fn request_json_test() -> Nil {
   let assert Ok(json) =
-    await body.json(request_with_text("{\"name\":\"gild\",\"n\":1}"))
+    body.json(request_with_text("{\"name\":\"gild\",\"n\":1}")).await
   let decoder = {
     use name <- decode.field("name", decode.string)
     use n <- decode.field("n", decode.int)
@@ -47,20 +47,20 @@ pub async fn request_json_test() -> Nil {
 
 pub async fn invalid_json_test() -> Nil {
   let assert Error(body.InvalidJson(reason)) =
-    await body.json(request_with_text("{nope"))
+    body.json(request_with_text("{nope")).await
   assert js_error.name(reason) == "SyntaxError"
   Nil
 }
 
 pub async fn read_twice_test() -> Nil {
   let request = request_with_text("hello")
-  let assert Ok(_) = await body.text(request)
-  let assert Error(body.ReadError(_)) = await body.text(request)
+  let assert Ok(_) = body.text(request).await
+  let assert Error(body.ReadError(_)) = body.text(request).await
   Nil
 }
 
 pub async fn synchronous_throw_is_read_error_test() -> Nil {
-  let assert Error(body.ReadError(_)) = await body.text(not_a_body())
-  let assert Error(body.ReadError(_)) = await body.bits(not_a_body())
+  let assert Error(body.ReadError(_)) = body.text(not_a_body()).await
+  let assert Error(body.ReadError(_)) = body.bits(not_a_body()).await
   Nil
 }

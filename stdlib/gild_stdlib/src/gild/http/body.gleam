@@ -47,19 +47,19 @@ pub type BodyError {
 
 /// Read a body as text.
 pub async fn text(body: Body) -> Result(String, BodyError) {
-  await promise.try_js(fn() { read_text(body) })
+  promise.try_js(fn() { read_text(body) }).await
   |> result.map_error(ReadError)
 }
 
 /// Read a body as bytes.
 pub async fn bits(body: Body) -> Result(BitArray, BodyError) {
-  await promise.try_js(fn() { read_bytes(body) })
+  promise.try_js(fn() { read_bytes(body) }).await
   |> result.map_error(ReadError)
 }
 
 /// Read a body as JSON. Decode the result with `gleam/dynamic/decode`.
 pub async fn json(body: Body) -> Result(Dynamic, BodyError) {
-  let text = await text(body)?
+  let text = text(body).await?
   parse_json(text) |> result.map_error(InvalidJson)
 }
 

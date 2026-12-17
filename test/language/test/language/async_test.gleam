@@ -17,7 +17,7 @@ fn record(entry: String) -> Nil
 fn take_log() -> String
 
 async fn delayed(value: a) -> a {
-  await sleep(1)
+  sleep(1).await
   value
 }
 
@@ -31,23 +31,23 @@ fn side(entry: String, value: a) -> a {
 }
 
 pub async fn await_a_value_test() {
-  assert await delayed(1) == 1
+  assert delayed(1).await == 1
 }
 
 pub async fn nested_promises_are_not_flattened_test() {
   let outer: Promise(Promise(Int)) = identity(delayed(2))
-  let inner = await outer
-  assert await inner == 2
+  let inner = outer.await
+  assert inner.await == 2
 }
 
 pub async fn async_anonymous_function_test() {
-  let add = async fn(x) { await delayed(x) + 1 }
-  assert await add(1) == 2
+  let add = async fn(x) { delayed(x).await + 1 }
+  assert add(1).await == 2
 }
 
 pub async fn evaluation_order_with_await_in_arguments_test() {
   let _ = take_log()
-  let result = #(side("a", 1), await delayed(side("b", 2)), side("c", 3))
+  let result = #(side("a", 1), delayed(side("b", 2)).await, side("c", 3))
   assert result == #(1, 2, 3)
   assert take_log() == "a,b,c"
 }
@@ -57,7 +57,7 @@ pub async fn evaluation_order_with_await_in_a_block_test() {
   let result = #(
     side("a", 1),
     {
-      let x = await delayed(2)
+      let x = delayed(2).await
       side("b", x)
     },
     side("c", 3),
@@ -67,8 +67,8 @@ pub async fn evaluation_order_with_await_in_a_block_test() {
 }
 
 pub async fn await_in_case_test() {
-  let result = case await delayed(1) {
-    1 -> await delayed("one")
+  let result = case delayed(1).await {
+    1 -> delayed("one").await
     _ -> "other"
   }
   assert result == "one"
@@ -77,101 +77,101 @@ pub async fn await_in_case_test() {
 async fn count_down(n: Int) -> Int {
   case n {
     0 -> 0
-    _ -> await count_down(n - 1)
+    _ -> count_down(n - 1).await
   }
 }
 
 pub async fn deep_tail_await_recursion_test() {
   // A tail `await count_down(..)` becomes a loop, so this doesn't overflow
   // the stack.
-  assert await count_down(100_000) == 0
+  assert count_down(100_000).await == 0
 }
 
 async fn sum_down(n: Int, total: Int) -> Int {
   case n {
     0 -> total
     _ -> {
-      await sleep(0)
-      await sum_down(n - 1, total + n)
+      sleep(0).await
+      sum_down(n - 1, total + n).await
     }
   }
 }
 
 pub async fn tail_await_recursion_with_awaits_in_the_body_test() {
-  assert await sum_down(100, 0) == 5050
+  assert sum_down(100, 0).await == 5050
 }
 
 async fn last_reader(n: Int, read: fn() -> Int) -> Int {
   case n {
     0 -> read()
-    _ -> await last_reader(n - 1, fn() { n })
+    _ -> last_reader(n - 1, fn() { n }).await
   }
 }
 
 pub async fn tail_await_recursion_with_a_captured_parameter_test() {
-  assert await last_reader(3, fn() { 0 }) == 1
+  assert last_reader(3, fn() { 0 }).await == 1
 }
 
 async fn non_tail_sum(n: Int) -> Int {
   case n {
     0 -> 0
-    _ -> n + await non_tail_sum(n - 1)
+    _ -> n + non_tail_sum(n - 1).await
   }
 }
 
 pub async fn non_tail_await_recursion_test() {
-  assert await non_tail_sum(1000) == 500_500
+  assert non_tail_sum(1000).await == 500_500
 }
 
 // Each call runs synchronously until its first `await` suspends, so without
 // the depth check in every async function these nest on one stack and
 // overflow it.
 pub async fn deep_non_tail_await_recursion_test() {
-  assert await non_tail_sum(100_000) == 5_000_050_000
+  assert non_tail_sum(100_000).await == 5_000_050_000
 }
 
 async fn apply(f: fn(Int) -> Promise(Int), n: Int) -> Int {
-  await f(n)
+  f(n).await
 }
 
 async fn count_through_closure(n: Int) -> Int {
   case n {
     0 -> 0
-    _ -> 1 + await apply(async fn(m) { await count_through_closure(m) }, n - 1)
+    _ -> 1 + apply(async fn(m) { count_through_closure(m).await }, n - 1).await
   }
 }
 
 pub async fn deep_recursion_through_an_anonymous_function_test() {
-  assert await count_through_closure(100_000) == 100_000
+  assert count_through_closure(100_000).await == 100_000
 }
 
 async fn shadowed(shadowed: Int) -> Int {
   case shadowed {
     0 -> 0
-    _ -> 1 + await shadowed_again(shadowed - 1)
+    _ -> 1 + shadowed_again(shadowed - 1).await
   }
 }
 
 async fn shadowed_again(n: Int) -> Int {
-  await shadowed(n)
+  shadowed(n).await
 }
 
 pub async fn deep_recursion_with_a_parameter_named_like_its_function_test() {
-  assert await shadowed(100_000) == 100_000
+  assert shadowed(100_000).await == 100_000
 }
 
 async fn crash() -> Int {
-  await sleep(1)
+  sleep(1).await
   panic as "crash"
 }
 
 pub async fn crash_rejects_the_promise_test() {
-  assert await is_rejected(crash())
+  assert is_rejected(crash()).await
   assert !{ await is_rejected(delayed(1)) }
 }
 
 pub async fn plain_closure_inside_async_function_test() {
-  let x = await delayed(1)
+  let x = delayed(1).await
   let add = fn(y) { x + y }
   assert add(2) == 3
 }

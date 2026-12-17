@@ -59,23 +59,23 @@ pub fn from_js_keeps_the_rejection_reason_test() {
 }
 
 pub async fn try_js_fulfilled_test() -> Nil {
-  assert await promise.try_js(fn() { js_resolve(42) }) == Ok(42)
+  assert promise.try_js(fn() { js_resolve(42) }).await == Ok(42)
 }
 
 pub async fn try_js_rejected_test() -> Nil {
-  let assert Error(reason) = await promise.try_js(fn() { js_reject("boom") })
+  let assert Error(reason) = promise.try_js(fn() { js_reject("boom") }).await
   assert js_error.message(reason) == "boom"
 }
 
 pub async fn try_js_synchronous_throw_test() -> Nil {
   let assert Error(reason) =
-    await promise.try_js(fn() { js_throw_error("boom") })
+    promise.try_js(fn() { js_throw_error("boom") }).await
   assert js_error.message(reason) == "boom"
 }
 
 pub async fn try_js_keeps_a_thrown_non_error_test() -> Nil {
   let assert Error(reason) =
-    await promise.try_js(fn() { js_throw_value("boom") })
+    promise.try_js(fn() { js_throw_value("boom") }).await
   assert decode.run(js_error.to_dynamic(reason), decode.string) == Ok("boom")
 }
 
@@ -85,7 +85,7 @@ pub async fn try_js_never_rejects_on_a_throw_test() -> Nil {
 
 pub async fn try_js_panic_is_still_a_crash_test() -> Nil {
   let run: fn() -> JsPromise(Nil) = fn() { panic as "bug" }
-  assert await is_rejecting(promise.try_js(run))
+  assert is_rejecting(promise.try_js(run)).await
 }
 
 pub fn try_js_calls_the_thunk_right_away_test() {
@@ -101,6 +101,6 @@ pub fn try_js_calls_the_thunk_right_away_after_many_calls_test() {
 }
 
 pub async fn try_js_a_non_promise_is_an_error_test() -> Nil {
-  let assert Error(reason) = await promise.try_js(js_not_a_promise)
+  let assert Error(reason) = promise.try_js(js_not_a_promise).await
   assert js_error.name(reason) == "TypeError"
 }

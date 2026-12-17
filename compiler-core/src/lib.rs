@@ -97,6 +97,7 @@ mod call_graph;
 mod dep_tree;
 pub(crate) mod derivation_tree;
 pub mod exhaustiveness;
+pub mod fix_await;
 pub mod reference;
 
 #[cfg(test)]
