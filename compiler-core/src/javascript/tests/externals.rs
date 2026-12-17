@@ -462,3 +462,30 @@ pub fn prepare(db: Int, sql: String) -> Int
 "#
     );
 }
+
+#[test]
+fn binding_global_named_like_the_function() {
+    assert_js!(
+        r#"
+@external(javascript, global: "fetch")
+pub fn fetch(url: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_new_named_like_an_imported_constructor() {
+    assert_js!(
+        ("thepackage", "other", "pub type Response { Response(Int) }"),
+        r#"
+import other.{Response}
+
+@external(javascript, new: "Response")
+pub fn new_response(body: String) -> Int
+
+pub fn main() {
+  Response(1)
+}
+"#
+    );
+}

@@ -10,5 +10,5 @@ pub fn create_object_url(blob: Int) -> String
 
 ----- COMPILED JAVASCRIPT
 export function create_object_url($0) {
-  return URL.createObjectURL($0);
+  return globalThis.URL.createObjectURL($0);
 }

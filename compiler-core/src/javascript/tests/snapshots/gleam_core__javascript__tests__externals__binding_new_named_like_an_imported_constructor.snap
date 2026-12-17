@@ -1,0 +1,27 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\nimport other.{Response}\n\n@external(javascript, new: \"Response\")\npub fn new_response(body: String) -> Int\n\npub fn main() {\n  Response(1)\n}\n"
+---
+----- SOURCE CODE
+
+import other.{Response}
+
+@external(javascript, new: "Response")
+pub fn new_response(body: String) -> Int
+
+pub fn main() {
+  Response(1)
+}
+
+
+----- COMPILED JAVASCRIPT
+import * as $other from "../other.mjs";
+import { Response } from "../other.mjs";
+
+export function new_response($0) {
+  return new globalThis.Response($0);
+}
+
+export function main() {
+  return new Response(1);
+}

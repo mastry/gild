@@ -60,3 +60,11 @@ pub fn set_and_get_test() {
 pub fn binding_used_as_a_value_test() {
   assert list.map(["a", "bb"], length) == [1, 2]
 }
+
+// A binding named like the global it calls must call the global, not itself.
+@external(javascript, global: "atob")
+fn atob(text: String) -> String
+
+pub fn global_named_like_the_function_test() {
+  assert atob("SGk=") == "Hi"
+}

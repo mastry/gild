@@ -10,5 +10,5 @@ pub fn number_format(locale: String) -> Int
 
 ----- COMPILED JAVASCRIPT
 export function number_format($0) {
-  return new Intl.NumberFormat($0);
+  return new globalThis.Intl.NumberFormat($0);
 }

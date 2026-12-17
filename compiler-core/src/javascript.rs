@@ -1738,7 +1738,9 @@ pub(crate) fn bit_array_segment_int_value_to_bytes(
 
 /// The parameters and body of the wrapper for a JavaScript binding. The
 /// parameters are named `$0`, `$1` and so on, never after the Gleam
-/// parameters, so they can't hide a global the binding uses.
+/// parameters, so they can't hide a global the binding uses. `new` and
+/// `global` paths start from `globalThis`, so a function, constant or import
+/// in the module with the same name can't hide the global either.
 fn javascript_binding_body<'a, 'doc>(
     arena: &'doc DocumentArena<'a, 'doc>,
     binding: &JsBinding,
@@ -1760,8 +1762,12 @@ fn javascript_binding_body<'a, 'doc>(
         JsBinding::Method { name, .. } => eco_format!("return $0.{name}({});", arguments_from(1)),
         JsBinding::Get { name } => eco_format!("return $0.{name};"),
         JsBinding::Set { name } => eco_format!("$0.{name} = $1;"),
-        JsBinding::New { path, .. } => eco_format!("return new {path}({});", arguments_from(0)),
-        JsBinding::Global { path, .. } => eco_format!("return {path}({});", arguments_from(0)),
+        JsBinding::New { path, .. } => {
+            eco_format!("return new globalThis.{path}({});", arguments_from(0))
+        }
+        JsBinding::Global { path, .. } => {
+            eco_format!("return globalThis.{path}({});", arguments_from(0))
+        }
     };
     docvec![
         arena,

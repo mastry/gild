@@ -10,5 +10,5 @@ pub fn create(document: String) -> Int
 
 ----- COMPILED JAVASCRIPT
 export function create($0) {
-  return document.createElement($0);
+  return globalThis.document.createElement($0);
 }

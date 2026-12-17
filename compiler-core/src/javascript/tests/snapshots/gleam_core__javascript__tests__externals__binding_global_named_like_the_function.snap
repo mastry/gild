@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, global: \"fetch\")\npub fn fetch(url: String) -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, global: "fetch")
+pub fn fetch(url: String) -> Int
+
+
+----- COMPILED JAVASCRIPT
+export function fetch($0) {
+  return globalThis.fetch($0);
+}

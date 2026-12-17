@@ -106,6 +106,11 @@ The build writes these names into a package.json in its output directory, and
 editors resolve them too. Importing `../gleam.mjs` still works, but the number
 of `../` depends on where the file is.
 
+Because the build's output directory has its own package.json, compiled code
+and FFI files don't see the project's package.json. Its other `imports`
+entries, a self-reference by package name, and fields such as `sideEffects`
+don't apply to them. Packages in `node_modules` still resolve as before.
+
 ## Building
 
 Requires a stable Rust toolchain and Node.js.
