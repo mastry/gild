@@ -78,3 +78,28 @@ fn await_call_in_plain_fn_inside_async_fn() {
 "
     );
 }
+
+#[test]
+fn postfix_await_is_unchanged() {
+    assert_format!(
+        "async fn main() {
+  let a = f(x).await?
+  let b = get(id).await?.name
+  let c =
+    case p {
+      x -> x
+    }.await
+  let d = { p }.await
+  let e =
+    a_function_with_a_long_name(first_argument_here, second_argument_here).await?
+  let g =
+    a_function_with_a_long_name(
+      first_argument_here,
+      second_argument_here,
+      third_one,
+    ).await?
+  Ok(a)
+}
+"
+    );
+}

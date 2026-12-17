@@ -1307,16 +1307,26 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 return self.error_expr(location);
             }
         };
+        self.check_await(location, location, value)
+    }
 
+    /// Awaits an already inferred value: `value.await`. Errors about the
+    /// await itself are reported at `keyword_location`.
+    pub(crate) fn check_await(
+        &mut self,
+        location: SrcSpan,
+        keyword_location: SrcSpan,
+        value: TypedExpr,
+    ) -> TypedExpr {
         match self.await_context {
             AwaitContext::Async => (),
             AwaitContext::NotAsync => self.problems.error(Error::AwaitOutsideAsyncFunction {
-                location,
+                location: keyword_location,
                 in_use_callback: false,
             }),
             AwaitContext::UseCallbackInAsync => {
                 self.problems.error(Error::AwaitOutsideAsyncFunction {
-                    location,
+                    location: keyword_location,
                     in_use_callback: true,
                 })
             }
@@ -1327,7 +1337,9 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
         let value_type = value.type_();
         let type_ = if value_type.is_js_promise() {
-            self.problems.error(Error::AwaitJsPromise { location });
+            self.problems.error(Error::AwaitJsPromise {
+                location: keyword_location,
+            });
             self.new_unbound_var()
         } else {
             let type_ = self.new_unbound_var();
@@ -1659,6 +1671,30 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         } else {
             self.infer_or_error(container)
         };
+        // `value.await` on a promise, or on a value whose type isn't known
+        // yet, awaits it. A module select or a record field named `await`
+        // keeps its meaning, as neither has a promise type.
+        if label == "await"
+            && let Ok(value) = &record
+            && is_awaitable(&value.type_())
+        {
+            if let TypedExpr::Var {
+                location,
+                constructor,
+                name,
+            } = value
+            {
+                self.register_value_constructor_reference(
+                    name,
+                    &constructor.variant,
+                    *location,
+                    ReferenceKind::Unqualified,
+                );
+            }
+            let value = record.expect("checked above");
+            return self.check_await(location, label_location, value);
+        }
+
         // TODO: is this clone avoidable? we need to box the record for inference in both
         // the success case and in the valid record but invalid label case
         let record_access = match record.clone() {
@@ -1793,7 +1829,17 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             }
             // In any other case use the record access for the error
             (Err(record_access_err), _) => {
-                self.problems.error(record_access_err);
+                match &record {
+                    // `.await` on a value that is neither a promise nor a
+                    // record with an `await` field.
+                    Ok(value) if label == "await" => {
+                        self.problems.error(Error::AwaitNonPromise {
+                            location: container_location,
+                            type_: value.type_(),
+                        })
+                    }
+                    _ => self.problems.error(record_access_err),
+                }
                 match record {
                     // If the record is valid then use a placeholder access
                     // This allows autocomplete to know a record access is being attempted
@@ -5730,4 +5776,11 @@ pub(crate) fn async_return_type(is_async: bool, body_type: Arc<Type>) -> Arc<Typ
     } else {
         body_type
     }
+}
+
+/// Whether `value.await` awaits the value: it is a `Promise` or a
+/// `JsPromise` (an error, reported by `check_await`), or its type isn't
+/// known yet and is taken to be a `Promise`.
+fn is_awaitable(type_: &Type) -> bool {
+    type_.promise_value_type().is_some() || type_.is_js_promise() || type_.is_unbound()
 }

@@ -1,0 +1,27 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+assertion_line: 405
+expression: "\n@external(javascript, \"./ffi.mjs\", \"fetch\")\nfn fetch(url: String) -> JsPromise(String)\n\npub async fn main() {\n  fetch(\"https://example.com\").await\n}\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "fetch")
+fn fetch(url: String) -> JsPromise(String)
+
+pub async fn main() {
+  fetch("https://example.com").await
+}
+
+
+----- ERROR
+error: Await on a JavaScript promise
+  ┌─ /src/one/two.gleam:6:32
+  │
+6 │   fetch("https://example.com").await
+  │                                ^^^^^
+
+A `JsPromise` comes from JavaScript and may reject, so it can't be awaited
+directly.
+
+Hint: Convert it with `promise.from_js` from `gild_stdlib`, which turns a
+rejection into an `Error`, and await the result.

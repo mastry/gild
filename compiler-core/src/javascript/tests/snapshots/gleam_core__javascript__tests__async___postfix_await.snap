@@ -1,0 +1,32 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+assertion_line: 282
+expression: "\nasync fn one() { 1 }\n\npub async fn two() {\n  let x = one().await\n  x + 1\n}\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+pub async fn two() {
+  let x = one().await
+  x + 1
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+
+async function one() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => one());
+  return $PromiseLayer.wrap(1);
+}
+
+export async function two() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => two());
+  let x = $PromiseLayer.unwrap(await one());
+  return $PromiseLayer.wrap(x + 1);
+}

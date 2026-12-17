@@ -276,3 +276,31 @@ pub async fn count(_, _, n) {
 "
     );
 }
+
+#[test]
+fn postfix_await() {
+    assert_js!(
+        "
+async fn one() { 1 }
+
+pub async fn two() {
+  let x = one().await
+  x + 1
+}
+"
+    );
+}
+
+#[test]
+fn postfix_await_then_try() {
+    assert_js!(
+        "
+async fn get() { Ok(1) }
+
+pub async fn main() {
+  let x = get().await?
+  Ok(x + 1)
+}
+"
+    );
+}

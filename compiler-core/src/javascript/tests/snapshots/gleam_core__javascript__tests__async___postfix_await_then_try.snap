@@ -1,0 +1,35 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+assertion_line: 296
+expression: "\nasync fn get() { Ok(1) }\n\npub async fn main() {\n  let x = get().await?\n  Ok(x + 1)\n}\n"
+---
+----- SOURCE CODE
+
+async fn get() { Ok(1) }
+
+pub async fn main() {
+  let x = get().await?
+  Ok(x + 1)
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  Ok,
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+
+async function get() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => get());
+  return $PromiseLayer.wrap(new Ok(1));
+}
+
+export async function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+  let _try = $PromiseLayer.unwrap(await get());
+  if (!_try.isOk()) return $PromiseLayer.wrap(_try);
+  let x = _try[0];
+  return $PromiseLayer.wrap(new Ok(x + 1));
+}

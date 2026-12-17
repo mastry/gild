@@ -6,7 +6,7 @@
 //! An async function's return annotation is the type of its body. Calling it
 //! gives a `Promise` of that type, and `await` takes the value back out.
 
-use crate::{assert_js_module_error, assert_js_module_infer};
+use crate::{assert_js_module_error, assert_js_module_infer, assert_module_infer};
 
 #[test]
 fn async_function_returns_a_promise_of_its_body() {
@@ -288,4 +288,133 @@ pub fn main() {
 ",
         vec![("main", "fn() -> #(Int, Int)")],
     );
+}
+
+#[test]
+fn postfix_await_gives_the_promise_value() {
+    assert_js_module_infer!(
+        "
+async fn one() { 1 }
+
+pub async fn main() { one().await + 1 }
+",
+        vec![("main", "fn() -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn postfix_await_then_try() {
+    assert_js_module_infer!(
+        "
+async fn get() { Ok(1) }
+
+pub async fn main() {
+  let x = get().await?
+  Ok(x)
+}
+",
+        vec![("main", "fn() -> Promise(Result(Int, a))")],
+    );
+}
+
+#[test]
+fn postfix_await_twice() {
+    assert_js_module_infer!(
+        "pub async fn main(p: Promise(Promise(Int))) { p.await.await }",
+        vec![("main", "fn(Promise(Promise(Int))) -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn postfix_await_unknown_type() {
+    assert_js_module_infer!(
+        "pub fn main() { async fn(p) { p.await } }",
+        vec![("main", "fn() -> fn(Promise(a)) -> Promise(a)")],
+    );
+}
+
+#[test]
+fn postfix_await_on_shadowing_variable() {
+    assert_module_infer!(
+        ("promise", "pub fn await(p, f) { f(p) }"),
+        "
+import promise
+
+pub async fn main(promise: Promise(Int)) { promise.await }
+",
+        vec![("main", "fn(Promise(Int)) -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn module_function_named_await_is_a_module_select() {
+    assert_module_infer!(
+        ("promise", "pub fn await(p, f) { f(p) }"),
+        "
+import promise
+
+pub fn main() { promise.await(1, fn(x) { x }) }
+",
+        vec![("main", "fn() -> Int")],
+    );
+}
+
+#[test]
+fn record_field_named_await() {
+    assert_js_module_infer!(
+        "
+pub type R { R(await: Int) }
+
+pub fn main(r: R) { r.await }
+",
+        vec![("R", "fn(Int) -> R"), ("main", "fn(R) -> Int")],
+    );
+}
+
+#[test]
+fn case_postfix_await() {
+    assert_js_module_infer!(
+        "pub async fn main(p: Promise(Int)) { case p { x -> x }.await }",
+        vec![("main", "fn(Promise(Int)) -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn postfix_await_outside_async() {
+    assert_js_module_error!("pub fn main(p: Promise(Int)) { p.await }");
+}
+
+#[test]
+fn postfix_await_in_use_callback() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn each(f: fn(Int) -> a) -> a { f(1) }
+
+pub async fn main() {
+  use x <- each
+  one().await + x
+}
+"
+    );
+}
+
+#[test]
+fn postfix_await_on_js_promise() {
+    assert_js_module_error!(
+        r#"
+@external(javascript, "./ffi.mjs", "fetch")
+fn fetch(url: String) -> JsPromise(String)
+
+pub async fn main() {
+  fetch("https://example.com").await
+}
+"#
+    );
+}
+
+#[test]
+fn postfix_await_on_int() {
+    assert_js_module_error!("pub async fn main(x: Int) { x.await }");
 }
