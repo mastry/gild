@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, global: \"document.createElement\")\npub fn create(document: String) -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, global: "document.createElement")
+pub fn create(document: String) -> Int
+
+
+----- COMPILED JAVASCRIPT
+export function create($0) {
+  return document.createElement($0);
+}

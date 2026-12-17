@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, get: \"length\")\nfn length(text: String) -> Int\n\npub fn main() {\n  1\n}\n"
+---
+----- SOURCE CODE
+
+@external(javascript, get: "length")
+fn length(text: String) -> Int
+
+pub fn main() {
+  1
+}
+
+
+----- COMPILED JAVASCRIPT
+export function main() {
+  return 1;
+}

@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, global: \"URL.createObjectURL\")\npub fn create_object_url(blob: Int) -> String\n"
+---
+----- SOURCE CODE
+
+@external(javascript, global: "URL.createObjectURL")
+pub fn create_object_url(blob: Int) -> String
+
+
+----- COMPILED JAVASCRIPT
+export function create_object_url($0) {
+  return URL.createObjectURL($0);
+}

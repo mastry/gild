@@ -312,3 +312,153 @@ pub fn woo(_ignored: a) -> Nil
 "#
     );
 }
+
+// `@external(javascript, method: "name")` and the other binding forms
+// compile to a small wrapper function in the module.
+
+#[test]
+fn binding_method() {
+    assert_js!(
+        r#"
+@external(javascript, method: "prepare")
+pub fn prepare(db: Int, sql: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_method_variadic() {
+    assert_js!(
+        (
+            "gleam_javascript",
+            "gleam/javascript/array",
+            "pub type Array(a)"
+        ),
+        r#"
+import gleam/javascript/array.{type Array}
+
+@external(javascript, method: "bind", variadic: True)
+pub fn bind(statement: Int, first: Int, values: Array(Int)) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_get() {
+    assert_js!(
+        r#"
+@external(javascript, get: "length")
+pub fn length(text: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_set() {
+    assert_js!(
+        r#"
+@external(javascript, set: "href")
+pub fn set_href(anchor: Int, href: String) -> Nil
+"#
+    );
+}
+
+#[test]
+fn binding_new_dotted() {
+    assert_js!(
+        r#"
+@external(javascript, new: "Intl.NumberFormat")
+pub fn number_format(locale: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_global() {
+    assert_js!(
+        r#"
+@external(javascript, global: "URL.createObjectURL")
+pub fn create_object_url(blob: Int) -> String
+"#
+    );
+}
+
+#[test]
+fn binding_global_no_arguments() {
+    assert_js!(
+        r#"
+@external(javascript, global: "Date.now")
+pub fn now() -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_private_is_not_exported() {
+    assert_js!(
+        r#"
+@external(javascript, get: "length")
+fn length(text: String) -> Int
+
+pub fn main() {
+  length("abc")
+}
+"#
+    );
+}
+
+#[test]
+fn binding_unused_is_not_generated() {
+    assert_js!(
+        r#"
+@external(javascript, get: "length")
+fn length(text: String) -> Int
+
+pub fn main() {
+  1
+}
+"#
+    );
+}
+
+#[test]
+fn binding_parameter_named_like_a_global() {
+    assert_js!(
+        r#"
+@external(javascript, global: "document.createElement")
+pub fn create(document: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_name_needing_escape() {
+    assert_js!(
+        r#"
+@external(javascript, get: "class")
+pub fn class(element: Int) -> String
+"#
+    );
+}
+
+#[test]
+fn binding_with_body_uses_binding() {
+    assert_js!(
+        r#"
+@external(javascript, get: "length")
+pub fn length(text: String) -> Int {
+  0
+}
+"#
+    );
+}
+
+#[test]
+fn binding_typescript() {
+    assert_ts_def!(
+        r#"
+@external(javascript, method: "prepare")
+pub fn prepare(db: Int, sql: String) -> Int
+"#
+    );
+}

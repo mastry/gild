@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\nimport gleam/javascript/array.{type Array}\n\n@external(javascript, method: \"bind\", variadic: True)\npub fn bind(statement: Int, first: Int, values: Array(Int)) -> Int\n"
+---
+----- SOURCE CODE
+
+import gleam/javascript/array.{type Array}
+
+@external(javascript, method: "bind", variadic: True)
+pub fn bind(statement: Int, first: Int, values: Array(Int)) -> Int
+
+
+----- COMPILED JAVASCRIPT
+import * as $array from "../../gleam_javascript/gleam/javascript/array.mjs";
+
+export function bind($0, $1, $2) {
+  return $0.bind($1, ...$2);
+}

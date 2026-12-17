@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, get: \"class\")\npub fn class(element: Int) -> String\n"
+---
+----- SOURCE CODE
+
+@external(javascript, get: "class")
+pub fn class(element: Int) -> String
+
+
+----- COMPILED JAVASCRIPT
+export function class$($0) {
+  return $0.class;
+}

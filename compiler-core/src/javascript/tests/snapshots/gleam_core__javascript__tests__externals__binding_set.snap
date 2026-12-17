@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, set: \"href\")\npub fn set_href(anchor: Int, href: String) -> Nil\n"
+---
+----- SOURCE CODE
+
+@external(javascript, set: "href")
+pub fn set_href(anchor: Int, href: String) -> Nil
+
+
+----- COMPILED JAVASCRIPT
+export function set_href($0, $1) {
+  $0.href = $1;
+}

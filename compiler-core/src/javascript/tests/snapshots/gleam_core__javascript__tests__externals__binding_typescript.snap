@@ -1,0 +1,12 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, method: \"prepare\")\npub fn prepare(db: Int, sql: String) -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, method: "prepare")
+pub fn prepare(db: Int, sql: String) -> Int
+
+
+----- TYPESCRIPT DEFINITIONS
+export function prepare(db: number, sql: string): number;

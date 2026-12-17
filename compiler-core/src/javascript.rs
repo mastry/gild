@@ -1211,12 +1211,6 @@ impl<'a, 'doc> Generator<'a> {
             .name
             .as_ref()
             .expect("A module's function must be named");
-        let argument_names = function
-            .arguments
-            .iter()
-            .map(|arg| arg.names.get_variable_name())
-            .collect();
-
         let function_doc = match &function.documentation {
             None => EMPTY_DOCUMENT,
             Some((start, documentation)) => {
@@ -1231,6 +1225,31 @@ impl<'a, 'doc> Generator<'a> {
                 ]
             }
         };
+
+        // A JavaScript binding compiles to a wrapper that makes the call it
+        // names, so other modules call it like any function in this module.
+        if let Some((binding, _)) = &function.javascript_binding {
+            let head = if function.publicity.is_private() {
+                FUNCTION_SPACE_DOCUMENT
+            } else {
+                EXPORT_FUNCTION_SPACE_DOCUMENT
+            };
+            return Some(docvec![
+                arena,
+                function_doc,
+                function_source_mapping,
+                head,
+                maybe_escape_identifier(name.as_str()),
+                javascript_binding_body(arena, binding, function.arguments.len()),
+                self.source_map_tracker(arena, function.end_position),
+            ]);
+        }
+
+        let argument_names = function
+            .arguments
+            .iter()
+            .map(|arg| arg.names.get_variable_name())
+            .collect();
 
         let mut generator = expression::Generator::new(
             self.module.name.clone(),
@@ -1715,4 +1734,41 @@ pub(crate) fn bit_array_segment_int_value_to_bytes(
     }
 
     bytes
+}
+
+/// The parameters and body of the wrapper for a JavaScript binding. The
+/// parameters are named `$0`, `$1` and so on, never after the Gleam
+/// parameters, so they can't hide a global the binding uses.
+fn javascript_binding_body<'a, 'doc>(
+    arena: &'doc DocumentArena<'a, 'doc>,
+    binding: &JsBinding,
+    arity: usize,
+) -> Document<'a, 'doc> {
+    let parameters = (0..arity).map(|index| eco_format!("${index}")).join(", ");
+    let arguments_from = |first: usize| {
+        (first..arity)
+            .map(|index| {
+                if binding.is_variadic() && index + 1 == arity {
+                    eco_format!("...${index}")
+                } else {
+                    eco_format!("${index}")
+                }
+            })
+            .join(", ")
+    };
+    let statement = match binding {
+        JsBinding::Method { name, .. } => eco_format!("return $0.{name}({});", arguments_from(1)),
+        JsBinding::Get { name } => eco_format!("return $0.{name};"),
+        JsBinding::Set { name } => eco_format!("$0.{name} = $1;"),
+        JsBinding::New { path, .. } => eco_format!("return new {path}({});", arguments_from(0)),
+        JsBinding::Global { path, .. } => eco_format!("return {path}({});", arguments_from(0)),
+    };
+    docvec![
+        arena,
+        eco_format!("({parameters})"),
+        SPACE_OPEN_CURLY_DOCUMENT,
+        docvec![arena, LINE_DOCUMENT, statement].nest(arena, INDENT),
+        LINE_DOCUMENT,
+        CLOSE_CURLY_DOCUMENT,
+    ]
 }

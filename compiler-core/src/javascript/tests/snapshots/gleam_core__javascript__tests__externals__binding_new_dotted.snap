@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, new: \"Intl.NumberFormat\")\npub fn number_format(locale: String) -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, new: "Intl.NumberFormat")
+pub fn number_format(locale: String) -> Int
+
+
+----- COMPILED JAVASCRIPT
+export function number_format($0) {
+  return new Intl.NumberFormat($0);
+}

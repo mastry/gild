@@ -59,6 +59,40 @@ Packages that don't work:
 A package can also depend on a JavaScript runtime. For example, one that uses
 Node's `fs` doesn't run in a browser or a Cloudflare Worker.
 
+## JavaScript interop
+
+A function that only calls JavaScript can say which call to make, with no
+JavaScript file:
+
+```gleam
+@external(javascript, method: "prepare")   // db.prepare(sql)
+pub fn prepare(db: Database, sql: String) -> Statement
+
+@external(javascript, get: "length")       // text.length
+pub fn length(text: String) -> Int
+
+@external(javascript, set: "href")         // anchor.href = url
+pub fn set_href(anchor: Element, url: String) -> Nil
+
+@external(javascript, new: "Date")         // new Date(milliseconds)
+pub fn new_date(milliseconds: Int) -> Date
+
+@external(javascript, global: "URL.createObjectURL")
+pub fn create_object_url(blob: Blob) -> String
+```
+
+- `method`, `get` and `set` take the receiver as the first parameter. `new` and
+  `global` take a name or a dotted path, such as `Intl.NumberFormat`.
+- `variadic: True`, after `method`, `new` or `global`, spreads the last
+  argument into the call. That parameter must be an `Array` from
+  `gleam/javascript/array`; convert a list with `array.from_list`.
+- The types are checked only as far as Gleam can see them. The signature is
+  your promise about what the JavaScript returns, as with any external.
+
+Write a JavaScript file and use `@external(javascript, "./file.mjs", "name")`
+when the code is more than one call: callbacks, promises that can reject, or
+anything that builds Gleam values.
+
 ## Building
 
 Requires a stable Rust toolchain and Node.js.

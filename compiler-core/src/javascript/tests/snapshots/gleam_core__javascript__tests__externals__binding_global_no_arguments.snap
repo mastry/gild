@@ -1,0 +1,14 @@
+---
+source: compiler-core/src/javascript/tests/externals.rs
+expression: "\n@external(javascript, global: \"Date.now\")\npub fn now() -> Int\n"
+---
+----- SOURCE CODE
+
+@external(javascript, global: "Date.now")
+pub fn now() -> Int
+
+
+----- COMPILED JAVASCRIPT
+export function now() {
+  return Date.now();
+}
