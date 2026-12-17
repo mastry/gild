@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gleam/dynamic/decode
+import gleam/list
 import gild/js_error
 import gild/promise
 
@@ -88,4 +89,10 @@ pub fn try_js_calls_the_thunk_right_away_test() {
   let before = call_count()
   let _ = promise.try_js(count_call)
   assert call_count() == before + 1
+}
+
+pub fn try_js_calls_the_thunk_right_away_after_many_calls_test() {
+  let before = call_count()
+  list.each(list.repeat(Nil, 600), fn(_) { promise.try_js(count_call) })
+  assert call_count() == before + 600
 }

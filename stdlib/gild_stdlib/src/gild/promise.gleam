@@ -40,9 +40,5 @@ pub fn from_js(promise: JsPromise(a)) -> Promise(Result(a, JsError))
 ///
 /// Crashes from Gleam code, such as `panic`, `todo`, `assert` or a failed
 /// `let assert`, are not caught: the returned promise rejects.
-pub async fn try_js(run: fn() -> JsPromise(a)) -> Result(a, JsError) {
-  case js_error.try(run) {
-    Ok(pending) -> await from_js(pending)
-    Error(error) -> Error(error)
-  }
-}
+@external(javascript, "./promise_ffi.mjs", "try_js")
+pub fn try_js(run: fn() -> JsPromise(a)) -> Promise(Result(a, JsError))

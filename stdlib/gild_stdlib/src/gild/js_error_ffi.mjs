@@ -57,7 +57,7 @@ export const identity = (value) => value;
 // Gleam crashes (`panic`, `todo`, `assert`, `let assert`) are errors with a
 // `gleam_error` property; they stay crashes. `TryReturn` is how `?` leaves a
 // function and must reach that function's own `catch`.
-function isGleamControlFlow(error) {
+export function isGleamControlFlow(error) {
   return (
     error instanceof TryReturn ||
     (error instanceof globalThis.Error && typeof error.gleam_error === "string")
