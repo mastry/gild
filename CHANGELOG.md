@@ -52,6 +52,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   into `Error`. FFI functions no longer need a `try`/`catch` that returns
   `Promise.reject`.
 
+- gild_stdlib 0.7.0 adds `gild/js` with `null()`, JavaScript's `null` as a
+  `Dynamic`. `dynamic.nil()` is `undefined`, and some JavaScript APIs, such as
+  Cloudflare D1's `bind`, need `null` and reject `undefined`.
+
 - gild_stdlib 0.6.0 moves `gild/fetch` to `gild/http/fetch` and adds
   `gild/http/body`, whose `text`, `bits` and `json` read the body of any
   JavaScript `Request` or `Response`. A server adapter can hand an incoming
