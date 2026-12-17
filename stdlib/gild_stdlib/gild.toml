@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 The Gild contributors
 
 name = "gild_stdlib"
-version = "0.5.0"
+version = "0.6.0"
 description = "Standard library additions for Gild"
 licences = ["Apache-2.0"]
 target = "javascript"

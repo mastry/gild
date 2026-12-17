@@ -52,6 +52,15 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   into `Error`. FFI functions no longer need a `try`/`catch` that returns
   `Promise.reject`.
 
+- gild_stdlib 0.6.0 moves `gild/fetch` to `gild/http/fetch` and adds
+  `gild/http/body`, whose `text`, `bits` and `json` read the body of any
+  JavaScript `Request` or `Response`. A server adapter can hand an incoming
+  request's body to Gild code as a `body.Body`, and it is read with the same
+  functions as a `fetch` response. `fetch.Body` is now `body.Body`, and
+  `FetchError` has two variants: `NetworkError` and `BodyError`, which wraps
+  `body.BodyError` (`ReadError` or `InvalidJson`). `fetch.text`, `bits` and
+  `json` still take a `Response(Body)`.
+
 - The compiler will now show "Unused variable" warning for each of alternative
   patterns.
   ([Andrey Kozhev](https://github.com/ankddev))

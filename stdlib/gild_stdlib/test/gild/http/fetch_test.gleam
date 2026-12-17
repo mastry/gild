@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
+import gild/http/body
+import gild/http/fetch
+import gild/js_error
 import gleam/dynamic/decode
 import gleam/http
 import gleam/http/request.{type Request}
 import gleam/http/response
 import gleam/int
 import gleam/list
-import gild/fetch
-import gild/js_error
 
 @external(javascript, "./fetch_test_ffi.mjs", "start_server")
 fn start_server() -> Promise(Int)
@@ -81,7 +82,8 @@ pub async fn read_json_test() -> Nil {
 pub async fn invalid_json_test() -> Nil {
   let request = await request("/bad-json")
   let assert Ok(response) = await fetch.send(request)
-  let assert Error(fetch.InvalidJson(reason)) = await fetch.json(response)
+  let assert Error(fetch.BodyError(body.InvalidJson(reason))) =
+    await fetch.json(response)
   assert js_error.name(reason) == "SyntaxError"
   Nil
 }
@@ -90,7 +92,8 @@ pub async fn body_read_twice_test() -> Nil {
   let request = await request("/text")
   let assert Ok(response) = await fetch.send(request)
   let assert Ok(_) = await fetch.text(response)
-  let assert Error(fetch.BodyError(_)) = await fetch.text(response)
+  let assert Error(fetch.BodyError(body.ReadError(_))) =
+    await fetch.text(response)
   Nil
 }
 

@@ -13,15 +13,17 @@ A Hex version requirement on a bundled package must accept the bundled version.
 | ------------------ | ---------------------------------------- | ------- | --------- |
 | `gleam_javascript` | https://github.com/gleam-lang/javascript | 1.0.1   | `b51b436` |
 | `gleeunit`         | https://github.com/lpil/gleeunit         | 1.11.0  | Hex tarball (checksum `EC31ABA7...E21826`) |
-| `gild_stdlib`      | (this repository)                        | 0.3.0   |           |
+| `gild_stdlib`      | (this repository)                        | 0.6.0   |           |
 
 Only packages the compiler needs changed are bundled. `gleam_stdlib` and
 `gleam_http` come from Hex.
 
-`gild_stdlib` has `gild/promise` (`from_js`, for promises from JavaScript),
-`gild/js_error` (the `JsError` type for values JavaScript throws or rejects
-with, and `try` for catching throws) and `gild/fetch` (HTTP requests with
-`fetch`, using `gleam_http`'s types).
+`gild_stdlib` has `gild/promise` (`from_js` and `try_js`, for promises from
+JavaScript), `gild/js_error` (the `JsError` type for values JavaScript throws
+or rejects with, and `try` for catching throws), `gild/uint8_array`
+(converting between `BitArray` and `Uint8Array`), `gild/http/fetch` (HTTP
+requests with `fetch`, using `gleam_http`'s types) and `gild/http/body`
+(reading the body of a JavaScript `Request` or `Response`).
 
 `gleam_javascript` is Apache-2.0 licensed. It has no licence file upstream, so
 a copy of the Apache-2.0 text was added. Changes from upstream:

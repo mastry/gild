@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
-import { BitArray, Result$Ok, Result$Error, toList } from "../gleam.mjs";
+import { toList } from "../../gleam.mjs";
 
 // `fetch.gleam` calls these through `promise.try_js`, so a throw becomes an
 // `Error`.
@@ -23,21 +23,4 @@ export function status(response) {
 
 export function headers(response) {
   return toList([...response.headers]);
-}
-
-export function read_text(response) {
-  return response.text();
-}
-
-export async function read_bytes(response) {
-  const buffer = await response.arrayBuffer();
-  return new BitArray(new Uint8Array(buffer));
-}
-
-export function parse_json(text) {
-  try {
-    return Result$Ok(JSON.parse(text));
-  } catch (error) {
-    return Result$Error(error);
-  }
 }

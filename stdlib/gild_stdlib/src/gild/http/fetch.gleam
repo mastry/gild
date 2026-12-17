@@ -2,7 +2,7 @@
 ////
 //// ```gleam
 //// import gleam/http/request
-//// import gild/fetch
+//// import gild/http/fetch
 ////
 //// pub async fn get_greeting() -> Result(String, fetch.FetchError) {
 ////   let assert Ok(request) = request.to("https://example.com/greeting")
@@ -15,31 +15,25 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
+import gild/http/body.{type Body}
+import gild/js_error.{type JsError}
+import gild/promise
 import gleam/dynamic.{type Dynamic}
 import gleam/http
 import gleam/http/request.{type Request}
 import gleam/http/response.{type Response, Response}
 import gleam/result
 import gleam/uri
-import gild/js_error.{type JsError}
-import gild/promise
 
-/// The body of a response that hasn't been read yet. Read it with `text`,
-/// `bits` or `json`. A body can only be read once.
-pub type Body
-
-/// Why a request failed. Each variant carries what JavaScript threw; read it
-/// with `gild/js_error`, for example `js_error.message(reason)`.
+/// Why a request failed.
 pub type FetchError {
   /// The request couldn't be sent or no response came back: the network
   /// failed, the server refused the connection, or the request was invalid
-  /// (for example a `GET` with a body).
+  /// (for example a `GET` with a body). `reason` is what JavaScript threw;
+  /// read it with `gild/js_error`, for example `js_error.message(reason)`.
   NetworkError(reason: JsError)
-  /// The body couldn't be read, for example because it was already read or
-  /// the connection closed part way through.
-  BodyError(reason: JsError)
-  /// The body isn't valid JSON.
-  InvalidJson(reason: JsError)
+  /// The response's body couldn't be read or isn't valid JSON.
+  BodyError(reason: body.BodyError)
 }
 
 /// Send a request with a text body. An empty body is not sent, so `GET` and
@@ -60,24 +54,21 @@ pub async fn send_bits(
   await send_raw(request, bits_to_bytes(request.body), request.body != <<>>)
 }
 
-/// Read a response's body as text.
+/// Read a response's body as text. `body.text` does the same for a body on
+/// its own.
 pub async fn text(
   response: Response(Body),
 ) -> Result(Response(String), FetchError) {
-  let body =
-    await promise.try_js(fn() { read_text(response.body) })
-    |> result.map_error(BodyError)
-  Ok(response.set_body(response, body?))
+  let text = await body.text(response.body) |> result.map_error(BodyError)
+  Ok(response.set_body(response, text?))
 }
 
 /// Read a response's body as bytes.
 pub async fn bits(
   response: Response(Body),
 ) -> Result(Response(BitArray), FetchError) {
-  let body =
-    await promise.try_js(fn() { read_bytes(response.body) })
-    |> result.map_error(BodyError)
-  Ok(response.set_body(response, body?))
+  let bits = await body.bits(response.body) |> result.map_error(BodyError)
+  Ok(response.set_body(response, bits?))
 }
 
 /// Read a response's body as JSON. Decode the result with
@@ -85,9 +76,8 @@ pub async fn bits(
 pub async fn json(
   response: Response(Body),
 ) -> Result(Response(Dynamic), FetchError) {
-  let response = await text(response)?
-  let body = parse_json(response.body) |> result.map_error(InvalidJson)
-  Ok(response.set_body(response, body?))
+  let json = await body.json(response.body) |> result.map_error(BodyError)
+  Ok(response.set_body(response, json?))
 }
 
 async fn send_raw(
@@ -129,12 +119,3 @@ fn status(response: Body) -> Int
 
 @external(javascript, "./fetch_ffi.mjs", "headers")
 fn headers(response: Body) -> List(#(String, String))
-
-@external(javascript, "./fetch_ffi.mjs", "read_text")
-fn read_text(response: Body) -> JsPromise(String)
-
-@external(javascript, "./fetch_ffi.mjs", "read_bytes")
-fn read_bytes(response: Body) -> JsPromise(BitArray)
-
-@external(javascript, "./fetch_ffi.mjs", "parse_json")
-fn parse_json(text: String) -> Result(Dynamic, JsError)
