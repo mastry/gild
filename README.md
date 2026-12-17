@@ -89,9 +89,21 @@ pub fn create_object_url(blob: Blob) -> String
 - The types are checked only as far as Gleam can see them. The signature is
   your promise about what the JavaScript returns, as with any external.
 
+A binding can return a promise. Call it inside `promise.try_js` from
+`gild/promise`, which turns a rejection or a synchronous throw into an `Error`:
+
+```gleam
+@external(javascript, method: "first")
+fn first_raw(statement: Statement) -> JsPromise(Dynamic)
+
+pub fn first(statement: Statement) -> Promise(Result(Dynamic, JsError)) {
+  promise.try_js(fn() { first_raw(statement) })
+}
+```
+
 Write a JavaScript file and use `@external(javascript, "./file.mjs", "name")`
-when the code is more than one call: callbacks, promises that can reject, or
-anything that builds Gleam values.
+when the code is more than one call, such as callbacks turned into a promise,
+or when it builds Gleam values.
 
 A JavaScript file that builds Gleam values imports them by a fixed name, which
 works at any directory depth:
