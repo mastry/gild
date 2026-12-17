@@ -1,0 +1,21 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, method: \"prepare\")\npub async fn prepare(db: Int, sql: String) -> Int\n"
+---
+----- SOURCE CODE
+@external(javascript, method: "prepare")
+pub async fn prepare(db: Int, sql: String) -> Int
+
+
+----- ERROR
+error: Async external function
+  ┌─ /src/one/two.gleam:2:1
+  │
+2 │ pub async fn prepare(db: Int, sql: String) -> Int
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+An external function can't be `async`, because its implementation isn't
+written in this language.
+
+Hint: Remove `async` and give the function a `Promise` or `JsPromise`
+return type.

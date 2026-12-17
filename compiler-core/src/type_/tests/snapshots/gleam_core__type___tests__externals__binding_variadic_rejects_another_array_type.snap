@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "import other/array.{type Array}\n\n@external(javascript, global: \"Math.max\", variadic: True)\npub fn max(values: Array(Int)) -> Int\n"
+---
+----- SOURCE CODE
+-- other/array.gleam
+pub type Array(a)
+
+-- main.gleam
+import other/array.{type Array}
+
+@external(javascript, global: "Math.max", variadic: True)
+pub fn max(values: Array(Int)) -> Int
+
+
+----- ERROR
+error: Variadic binding needs an Array
+  ┌─ /src/one/two.gleam:3:1
+  │
+3 │ @external(javascript, global: "Math.max", variadic: True)
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `variadic` binding spreads its last argument into the call, so the last
+parameter must be an `Array` from `gleam/javascript/array`. Convert a list
+with `array.from_list`.

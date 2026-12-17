@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, set: \"href\")\npub fn set_href(a: String) -> Nil\n"
+---
+----- SOURCE CODE
+@external(javascript, set: "href")
+pub fn set_href(a: String) -> Nil
+
+
+----- ERROR
+error: Wrong number of parameters
+  ┌─ /src/one/two.gleam:1:1
+  │
+1 │ @external(javascript, set: "href")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `set` binding takes two parameters, the receiver and the value, but this
+function has 1.

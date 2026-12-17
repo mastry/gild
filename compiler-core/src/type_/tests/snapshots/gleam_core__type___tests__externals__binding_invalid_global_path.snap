@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, global: \"URL..x\")\npub fn f(x: Int) -> Int\n"
+---
+----- SOURCE CODE
+@external(javascript, global: "URL..x")
+pub fn f(x: Int) -> Int
+
+
+----- ERROR
+error: Invalid JavaScript function
+  ┌─ /src/one/two.gleam:1:1
+  │
+1 │ @external(javascript, global: "URL..x")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The function `f` has an external JavaScript implementation but the function
+name `URL..x` is not valid.

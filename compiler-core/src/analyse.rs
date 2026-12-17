@@ -11,11 +11,12 @@ use crate::{
     GLEAM_CORE_PACKAGE_NAME, STDLIB_PACKAGE_NAME,
     ast::{
         self, Arg, BitArrayOption, CustomType, DefinitionLocation, Function, GroupedDefinitions,
-        Import, ModuleConstant, Publicity, RecordConstructor, RecordConstructorArg, Statement,
-        TypeAlias, TypeAst, TypeAstConstructor, TypeAstFn, TypeAstHole, TypeAstTuple, TypeAstVar,
-        TypedCustomType, TypedDefinitions, TypedExpr, TypedFunction, TypedImport, TypedModule,
-        TypedModuleConstant, TypedTypeAlias, UntypedArg, UntypedCustomType, UntypedFunction,
-        UntypedImport, UntypedModule, UntypedModuleConstant, UntypedStatement, UntypedTypeAlias,
+        Import, JsBinding, ModuleConstant, Publicity, RecordConstructor, RecordConstructorArg,
+        Statement, TypeAlias, TypeAst, TypeAstConstructor, TypeAstFn, TypeAstHole, TypeAstTuple,
+        TypeAstVar, TypedCustomType, TypedDefinitions, TypedExpr, TypedFunction, TypedImport,
+        TypedModule, TypedModuleConstant, TypedTypeAlias, UntypedArg, UntypedCustomType,
+        UntypedFunction, UntypedImport, UntypedModule, UntypedModuleConstant, UntypedStatement,
+        UntypedTypeAlias,
     },
     build::{Origin, Outcome, Target},
     call_graph::{CallGraphNode, into_dependency_order},
@@ -58,6 +59,8 @@ use self::imports::Importer;
 
 static EXTERNAL_MODULE_PATTERN: OnceLock<Regex> = OnceLock::new();
 static EXTERNAL_FUNCTION_PATTERN: OnceLock<Regex> = OnceLock::new();
+static JS_IDENTIFIER_PATTERN: OnceLock<Regex> = OnceLock::new();
+static JS_PATH_PATTERN: OnceLock<Regex> = OnceLock::new();
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Inferred<T> {
@@ -549,7 +552,11 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             is_async,
         } = f;
         let (name_location, name) = name.expect("Function in a definition must be named");
-        if is_async && (external_erlang.is_some() || external_javascript.is_some()) {
+        if is_async
+            && (external_erlang.is_some()
+                || external_javascript.is_some()
+                || javascript_binding.is_some())
+        {
             self.problems
                 .error(Error::AsyncExternalFunction { location });
         }
@@ -578,19 +585,20 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         // Ensure that folks are not writing inline JavaScript expressions as
         // the implementation for JS externals.
         self.assert_valid_javascript_external(&name, external_javascript.as_ref(), location);
+        self.assert_valid_javascript_binding(&name, javascript_binding.as_ref());
 
-        // The JavaScript external implementation, if one has been given.
-        let external = &external_javascript;
+        // Whether JavaScript is given by an external, from a module or a binding.
+        let has_javascript_external = external_javascript.is_some() || javascript_binding.is_some();
 
         // The function must have at least one implementation somewhere.
         let has_implementation = self.ensure_function_has_an_implementation(
             &body,
             &external_erlang,
-            &external_javascript,
+            has_javascript_external,
             location,
         );
 
-        if external.is_some() {
+        if has_javascript_external {
             // There was an external implementation, so type annotations are
             // mandatory as the Gleam implementation may be absent, and because we
             // think you should always specify types for external functions for
@@ -601,7 +609,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         let has_body = !body.is_empty();
         let definition = FunctionDefinition {
             has_body,
-            has_javascript_external: external_javascript.is_some(),
+            has_javascript_external,
         };
 
         // We have already registered the function in the `register_value_from_function`
@@ -747,6 +755,17 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             self.minimum_required_version = required_version;
         }
 
+        if let Some((binding, binding_location)) = &javascript_binding
+            && let Some((arguments_types, return_type)) = type_.fn_types()
+        {
+            self.check_javascript_binding_types(
+                binding,
+                *binding_location,
+                &arguments_types,
+                &return_type,
+            );
+        }
+
         match publicity {
             Publicity::Private
             | Publicity::Public
@@ -879,6 +898,85 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         }
     }
 
+    fn assert_valid_javascript_binding(
+        &mut self,
+        function_name: &EcoString,
+        binding: Option<&(JsBinding, SrcSpan)>,
+    ) {
+        use regex::Regex;
+
+        let Some((binding, location)) = binding else {
+            return;
+        };
+        let valid = match binding {
+            JsBinding::Method { .. } | JsBinding::Get { .. } | JsBinding::Set { .. } => {
+                JS_IDENTIFIER_PATTERN
+                    .get_or_init(|| Regex::new("^[A-Za-z_$][A-Za-z0-9_$]*$").expect("regex"))
+                    .is_match(binding.name())
+            }
+            JsBinding::New { .. } | JsBinding::Global { .. } => JS_PATH_PATTERN
+                .get_or_init(|| {
+                    Regex::new("^[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*$")
+                        .expect("regex")
+                })
+                .is_match(binding.name()),
+        };
+        if !valid {
+            self.problems
+                .error(Error::InvalidExternalJavascriptFunction {
+                    location: *location,
+                    function: binding.name().clone(),
+                    name: function_name.clone(),
+                });
+        }
+    }
+
+    fn check_javascript_binding_types(
+        &mut self,
+        binding: &JsBinding,
+        location: SrcSpan,
+        arguments_types: &[Arc<Type>],
+        return_type: &Arc<Type>,
+    ) {
+        let given = arguments_types.len();
+        let expected = match binding {
+            JsBinding::Method { .. } if given == 0 => Some("at least one parameter, the receiver"),
+            JsBinding::Get { .. } if given != 1 => Some("one parameter, the receiver"),
+            JsBinding::Set { .. } if given != 2 => {
+                Some("two parameters, the receiver and the value")
+            }
+            JsBinding::Method { .. }
+            | JsBinding::Get { .. }
+            | JsBinding::Set { .. }
+            | JsBinding::New { .. }
+            | JsBinding::Global { .. } => None,
+        };
+        if let Some(expected) = expected {
+            self.problems.error(Error::ExternalBindingArity {
+                location,
+                kind: binding.kind(),
+                expected,
+                given,
+            });
+        }
+
+        if let JsBinding::Set { .. } = binding
+            && !return_type.is_nil()
+        {
+            self.problems
+                .error(Error::ExternalBindingSetReturn { location });
+        }
+
+        if binding.is_variadic() {
+            let is_array = arguments_types.last().is_some_and(|type_| {
+                type_.named_type_name() == Some(("gleam/javascript/array".into(), "Array".into()))
+            });
+            if !is_array {
+                self.problems.error(Error::VariadicNeedsArray { location });
+            }
+        }
+    }
+
     fn ensure_annotations_present(
         &mut self,
         arguments: &[UntypedArg],
@@ -905,11 +1003,11 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
         &mut self,
         body: &[UntypedStatement],
         external_erlang: &Option<(EcoString, EcoString, SrcSpan)>,
-        external_javascript: &Option<(EcoString, EcoString, SrcSpan)>,
+        has_javascript_external: bool,
         location: SrcSpan,
     ) -> bool {
-        match (external_erlang, external_javascript) {
-            (None, None) if body.is_empty() => {
+        match (external_erlang, has_javascript_external) {
+            (None, false) if body.is_empty() => {
                 self.problems.error(Error::NoImplementation { location });
                 false
             }
@@ -1607,7 +1705,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             documentation,
             external_erlang,
             external_javascript,
-            javascript_binding: _,
+            javascript_binding,
             deprecation,
             end_position: _,
             body: _,
@@ -1663,7 +1761,11 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
 
         // When external implementations are present then the type annotations
         // must be given in full, so we disallow holes in the annotations.
-        hydrator.permit_holes(external_erlang.is_none() && external_javascript.is_none());
+        hydrator.permit_holes(
+            external_erlang.is_none()
+                && external_javascript.is_none()
+                && javascript_binding.is_none(),
+        );
 
         let arguments_types = arguments
             .iter()

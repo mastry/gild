@@ -1,0 +1,20 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, method: \"prepare\")\npub fn prepare(db, sql: String) -> Int\n"
+---
+----- SOURCE CODE
+@external(javascript, method: "prepare")
+pub fn prepare(db, sql: String) -> Int
+
+
+----- ERROR
+error: Missing type annotation
+  ┌─ /src/one/two.gleam:2:16
+  │
+2 │ pub fn prepare(db, sql: String) -> Int
+  │                ^^
+
+A parameter annotation is missing from this function.
+
+Functions with external implementations must have type annotations
+so we can tell what type of values they accept and return.

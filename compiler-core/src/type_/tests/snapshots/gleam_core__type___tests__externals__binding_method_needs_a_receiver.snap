@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, method: \"now\")\npub fn now() -> Int\n"
+---
+----- SOURCE CODE
+@external(javascript, method: "now")
+pub fn now() -> Int
+
+
+----- ERROR
+error: Wrong number of parameters
+  ┌─ /src/one/two.gleam:1:1
+  │
+1 │ @external(javascript, method: "now")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `method` binding takes at least one parameter, the receiver, but this
+function has 0.

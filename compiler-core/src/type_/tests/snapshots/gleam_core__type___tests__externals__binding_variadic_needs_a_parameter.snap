@@ -1,0 +1,19 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, global: \"Math.random\", variadic: True)\npub fn random() -> Float\n"
+---
+----- SOURCE CODE
+@external(javascript, global: "Math.random", variadic: True)
+pub fn random() -> Float
+
+
+----- ERROR
+error: Variadic binding needs an Array
+  ┌─ /src/one/two.gleam:1:1
+  │
+1 │ @external(javascript, global: "Math.random", variadic: True)
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `variadic` binding spreads its last argument into the call, so the last
+parameter must be an `Array` from `gleam/javascript/array`. Convert a list
+with `array.from_list`.

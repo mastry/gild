@@ -228,3 +228,178 @@ pub fn main() -> Int
         vec![("main", "fn() -> Int")]
     );
 }
+
+// `@external(javascript, method: "name")` and the other binding forms.
+
+#[test]
+fn binding_requires_annotations() {
+    assert_module_error!(
+        r#"@external(javascript, method: "prepare")
+pub fn prepare(db, sql: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_async() {
+    assert_module_error!(
+        r#"@external(javascript, method: "prepare")
+pub async fn prepare(db: Int, sql: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_invalid_method_name() {
+    assert_module_error!(
+        r#"@external(javascript, method: "has-dash")
+pub fn f(x: Int) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_invalid_global_path() {
+    assert_module_error!(
+        r#"@external(javascript, global: "URL..x")
+pub fn f(x: Int) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_dotted_global_path_is_valid() {
+    assert_module_infer!(
+        r#"@external(javascript, global: "URL.createObjectURL")
+pub fn f(x: Int) -> String
+"#,
+        vec![("f", "fn(Int) -> String")]
+    );
+}
+
+#[test]
+fn binding_dotted_method_name_is_invalid() {
+    assert_module_error!(
+        r#"@external(javascript, method: "a.b")
+pub fn f(x: Int) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_method_needs_a_receiver() {
+    assert_module_error!(
+        r#"@external(javascript, method: "now")
+pub fn now() -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_get_takes_one_argument() {
+    assert_module_error!(
+        r#"@external(javascript, get: "length")
+pub fn length(a: String, b: Int) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_set_takes_two_arguments() {
+    assert_module_error!(
+        r#"@external(javascript, set: "href")
+pub fn set_href(a: String) -> Nil
+"#
+    );
+}
+
+#[test]
+fn binding_set_returns_nil() {
+    assert_module_error!(
+        r#"@external(javascript, set: "href")
+pub fn set_href(a: String, b: String) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_new_and_global_take_any_number() {
+    assert_module_infer!(
+        r#"@external(javascript, new: "Date")
+pub fn now() -> Int
+
+@external(javascript, global: "f")
+pub fn f(a: Int, b: Int, c: Int) -> Int
+"#,
+        vec![("f", "fn(Int, Int, Int) -> Int"), ("now", "fn() -> Int")]
+    );
+}
+
+#[test]
+fn binding_variadic_needs_array() {
+    assert_module_error!(
+        r#"@external(javascript, global: "Math.max", variadic: True)
+pub fn max(values: List(Int)) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_variadic_needs_a_parameter() {
+    assert_module_error!(
+        r#"@external(javascript, global: "Math.random", variadic: True)
+pub fn random() -> Float
+"#
+    );
+}
+
+#[test]
+fn binding_variadic_accepts_array() {
+    assert_module_infer!(
+        ("gleam/javascript/array", "pub type Array(a)"),
+        r#"import gleam/javascript/array.{type Array}
+
+@external(javascript, global: "Math.max", variadic: True)
+pub fn max(values: Array(Int)) -> Int
+"#,
+        vec![("max", "fn(Array(Int)) -> Int")]
+    );
+}
+
+#[test]
+fn binding_variadic_rejects_another_array_type() {
+    assert_module_error!(
+        ("other/array", "pub type Array(a)"),
+        r#"import other/array.{type Array}
+
+@external(javascript, global: "Math.max", variadic: True)
+pub fn max(values: Array(Int)) -> Int
+"#
+    );
+}
+
+#[test]
+fn binding_with_body_allowed() {
+    assert_module_infer!(
+        r#"@external(javascript, get: "length")
+pub fn length(a: String) -> Int {
+  0
+}
+"#,
+        vec![("length", "fn(String) -> Int")]
+    );
+}
+
+#[test]
+fn binding_used_by_javascript_module() {
+    assert_js_module_infer!(
+        r#"@external(javascript, get: "length")
+fn length(a: String) -> Int
+
+pub fn main() {
+  length("abc")
+}
+"#,
+        vec![("main", "fn() -> Int")]
+    );
+}

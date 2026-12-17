@@ -4376,6 +4376,77 @@ implementation but the function name `{function}` is not valid."
             }
         }
 
+        TypeError::ExternalBindingArity {
+            location,
+            kind,
+            expected,
+            given,
+        } => {
+            let text = wrap_format!(
+                "A `{kind}` binding takes {expected}, but this function has {given}."
+            );
+            Diagnostic {
+                title: "Wrong number of parameters".into(),
+                text,
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::ExternalBindingSetReturn { location } => {
+            let text = wrap(
+                "A `set` binding assigns a property and returns nothing, \
+so the function must return `Nil`.",
+            );
+            Diagnostic {
+                title: "A set binding must return Nil".into(),
+                text,
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::VariadicNeedsArray { location } => {
+            let text = wrap(
+                "A `variadic` binding spreads its last argument into the call, \
+so the last parameter must be an `Array` from `gleam/javascript/array`. \
+Convert a list with `array.from_list`.",
+            );
+            Diagnostic {
+                title: "Variadic binding needs an Array".into(),
+                text,
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
         TypeError::InexhaustiveLetAssignment { location, missing } => {
             let mut text = wrap(
                 "This assignment uses a pattern that does not \

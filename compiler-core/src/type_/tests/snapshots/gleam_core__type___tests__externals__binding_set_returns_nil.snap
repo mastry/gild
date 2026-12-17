@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/type_/tests/externals.rs
+expression: "@external(javascript, set: \"href\")\npub fn set_href(a: String, b: String) -> Int\n"
+---
+----- SOURCE CODE
+@external(javascript, set: "href")
+pub fn set_href(a: String, b: String) -> Int
+
+
+----- ERROR
+error: A set binding must return Nil
+  ┌─ /src/one/two.gleam:1:1
+  │
+1 │ @external(javascript, set: "href")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `set` binding assigns a property and returns nothing, so the function
+must return `Nil`.

@@ -447,6 +447,26 @@ pub enum Error {
         name: EcoString,
     },
 
+    /// A JavaScript binding such as `@external(javascript, get: "x")` on a
+    /// function with the wrong number of parameters for its kind.
+    ExternalBindingArity {
+        location: SrcSpan,
+        kind: &'static str,
+        expected: &'static str,
+        given: usize,
+    },
+
+    /// A `set:` binding whose function doesn't return `Nil`.
+    ExternalBindingSetReturn {
+        location: SrcSpan,
+    },
+
+    /// A `variadic: True` binding whose last parameter isn't an `Array` from
+    /// `gleam/javascript/array`.
+    VariadicNeedsArray {
+        location: SrcSpan,
+    },
+
     /// A case expression is missing one or more patterns to match all possible
     /// values of the type.
     InexhaustiveCaseExpression {
@@ -1530,6 +1550,9 @@ impl Error {
             | Error::UnsupportedExpressionTarget { location, .. }
             | Error::InvalidExternalJavascriptModule { location, .. }
             | Error::InvalidExternalJavascriptFunction { location, .. }
+            | Error::ExternalBindingArity { location, .. }
+            | Error::ExternalBindingSetReturn { location }
+            | Error::VariadicNeedsArray { location }
             | Error::InexhaustiveCaseExpression { location, .. }
             | Error::MissingCaseBody { location }
             | Error::InexhaustiveLetAssignment { location, .. }
