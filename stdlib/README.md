@@ -16,7 +16,8 @@ A Hex version requirement on a bundled package must accept the bundled version.
 | `gild_stdlib`      | (this repository)                        | 0.7.0   |           |
 
 Only packages the compiler needs changed are bundled. `gleam_stdlib` and
-`gleam_http` come from Hex.
+`gleam_http` come from Hex, as does any other Gleam package that supports
+JavaScript, such as `gleam_time` or `gleam_regexp`.
 
 `gild_stdlib` has `gild/promise` (`from_js` and `try_js`, for promises from
 JavaScript), `gild/js_error` (the `JsError` type for values JavaScript throws

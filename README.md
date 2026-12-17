@@ -35,6 +35,30 @@ gild run
 gild test
 ```
 
+## Packages
+
+Gleam packages from Hex that support JavaScript work with Gild. Add them with
+`gild add`, as in Gleam. For example, `gleam_time` gives a clock, calendar dates
+and RFC 3339 timestamps, and `gleam_regexp` gives regular expressions.
+
+Only `gleam_javascript`, `gild_stdlib` and `gleeunit` are bundled with the
+compiler (see [stdlib/README.md](stdlib/README.md)). Everything else, including
+`gleam_stdlib`, comes from Hex.
+
+Packages that don't work:
+
+- Erlang and Elixir packages. Gild builds only Gleam code.
+- Functions with only an Erlang implementation, as in Gleam on JavaScript. A
+  package such as `gleam_otp` compiles, but calling one of these functions is an
+  "Unsupported target" error.
+- Packages that need a version of `gleam_javascript` other than the bundled
+  one. Dependency resolution fails with a hint that the package is bundled.
+- Packages that need a newer Gleam than 1.19.2, or use syntax added to Gleam
+  after it.
+
+A package can also depend on a JavaScript runtime. For example, one that uses
+Node's `fs` doesn't run in a browser or a Cloudflare Worker.
+
 ## Building
 
 Requires a stable Rust toolchain and Node.js.
