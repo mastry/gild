@@ -76,6 +76,7 @@ mod hex;
 mod http;
 mod lsp;
 mod new;
+mod package_json;
 mod panic;
 mod remove;
 pub mod run;

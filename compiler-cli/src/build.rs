@@ -70,6 +70,10 @@ pub(crate) fn main_with_warnings(
         compiler.compile()?
     };
 
+    // Editors resolve `#gild/...` imports in FFI files through the
+    // project's own package.json.
+    crate::package_json::update(paths.root());
+
     match perform_codegen {
         Codegen::All | Codegen::DepsOnly => telemetry.compiled_package(start.elapsed()),
         Codegen::None => telemetry.checked_package(start.elapsed()),
