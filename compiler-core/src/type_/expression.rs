@@ -722,7 +722,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
     }
 
     // Helper to create a new error expr.
-    fn error_expr(&mut self, location: SrcSpan) -> TypedExpr {
+    pub(crate) fn error_expr(&mut self, location: SrcSpan) -> TypedExpr {
         TypedExpr::Invalid {
             location,
             type_: self.new_unbound_var(),
@@ -1310,6 +1310,16 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         self.check_await(location, location, value)
     }
 
+    /// Whether `expression` is a name that refers to an imported module, not
+    /// shadowed by a local variable.
+    pub(crate) fn is_module_name(&self, expression: &UntypedExpr) -> bool {
+        let UntypedExpr::Var { name, .. } = expression else {
+            return false;
+        };
+        !self.environment.scope.contains_key(name)
+            && self.environment.imported_modules.contains_key(name)
+    }
+
     /// Awaits an already inferred value: `value.await`. Errors about the
     /// await itself are reported at `keyword_location`.
     pub(crate) fn check_await(
@@ -1832,12 +1842,10 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 match &record {
                     // `.await` on a value that is neither a promise nor a
                     // record with an `await` field.
-                    Ok(value) if label == "await" => {
-                        self.problems.error(Error::AwaitNonPromise {
-                            location: container_location,
-                            type_: value.type_(),
-                        })
-                    }
+                    Ok(value) if label == "await" => self.problems.error(Error::AwaitNonPromise {
+                        location: container_location,
+                        type_: value.type_(),
+                    }),
                     _ => self.problems.error(record_access_err),
                 }
                 match record {
@@ -2863,7 +2871,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         })
     }
 
-    fn infer_known_record_expression_access(
+    pub(crate) fn infer_known_record_expression_access(
         &mut self,
         record: TypedExpr,
         label: EcoString,

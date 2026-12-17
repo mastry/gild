@@ -304,3 +304,14 @@ pub async fn main() {
 "
     );
 }
+
+#[test]
+fn pipe_postfix_await() {
+    assert_js!(
+        "
+async fn f(x: Int) { x + 1 }
+
+pub async fn main() { 1 |> f.await }
+"
+    );
+}

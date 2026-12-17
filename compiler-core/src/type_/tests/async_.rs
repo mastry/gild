@@ -418,3 +418,55 @@ pub async fn main() {
 fn postfix_await_on_int() {
     assert_js_module_error!("pub async fn main(x: Int) { x.await }");
 }
+
+#[test]
+fn pipe_postfix_await() {
+    assert_js_module_infer!(
+        "
+async fn f(x: Int) { x + 1 }
+
+pub async fn main() { 1 |> f.await }
+",
+        vec![("main", "fn() -> Promise(Int)")],
+    );
+}
+
+#[test]
+fn pipe_postfix_await_try() {
+    assert_js_module_infer!(
+        "
+async fn f(x: Int) { Ok(x) }
+
+pub async fn main() {
+  let y = 1 |> f.await?
+  Ok(y)
+}
+",
+        vec![("main", "fn() -> Promise(Result(Int, a))")],
+    );
+}
+
+#[test]
+fn pipe_into_module_function_named_await() {
+    assert_module_infer!(
+        ("m", "pub fn await(x: Int) { x }"),
+        "
+import m
+
+pub fn main() { 1 |> m.await }
+",
+        vec![("main", "fn() -> Int")],
+    );
+}
+
+#[test]
+fn pipe_into_record_field_named_await() {
+    assert_js_module_infer!(
+        "
+pub type C { C(await: fn(Int) -> Int) }
+
+pub fn main(c: C) { 1 |> c.await }
+",
+        vec![("C", "fn(fn(Int) -> Int) -> C"), ("main", "fn(C) -> Int")],
+    );
+}

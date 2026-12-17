@@ -1,0 +1,29 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+assertion_line: 310
+expression: "\nasync fn f(x: Int) { x + 1 }\n\npub async fn main() { 1 |> f.await }\n"
+---
+----- SOURCE CODE
+
+async fn f(x: Int) { x + 1 }
+
+pub async fn main() { 1 |> f.await }
+
+
+----- COMPILED JAVASCRIPT
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+
+async function f(x) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => f(x));
+  return $PromiseLayer.wrap(x + 1);
+}
+
+export async function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+  let _pipe = 1;
+  return $PromiseLayer.wrap($PromiseLayer.unwrap(await f(_pipe)));
+}

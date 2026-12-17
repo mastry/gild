@@ -102,6 +102,20 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
             };
 
             let (kind, call) = match call {
+                // left |> right.await
+                // Awaits the result of this step, unless `right` is a module,
+                // making this a module select, or a record whose `await`
+                // field is the function.
+                UntypedExpr::FieldAccess {
+                    location,
+                    label_location,
+                    label,
+                    container,
+                } if label == "await" && !self.expr_typer.is_module_name(&container) => (
+                    PipelineAssignmentKind::FunctionCall,
+                    self.infer_pipe_await(*container, location, label_location),
+                ),
+
                 func @ UntypedExpr::Fn { location, kind, .. } => {
                     let (func, arguments, return_type) = self.expr_typer.do_infer_call(
                         func,
@@ -383,8 +397,51 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
     /// Attempt to infer a |> b as b(a)
     /// b is the `function` argument.
     fn infer_apply_pipe(&mut self, function: UntypedExpr) -> TypedExpr {
+        let function = self.infer_called(function, 1);
+        self.infer_apply_pipe_to_typed(function)
+    }
+
+    /// `a |> right.await`, where `right` isn't a module: `(a |> right).await`,
+    /// or a call of the record field `await` if `right` is a record.
+    fn infer_pipe_await(
+        &mut self,
+        container: UntypedExpr,
+        location: SrcSpan,
+        label_location: SrcSpan,
+    ) -> TypedExpr {
+        let container_start = container.location().start;
+        let container = self.infer_called(container, 1);
+        let container_type = container.type_();
+        let is_record = container_type.named_type_name().is_some()
+            && container_type.promise_value_type().is_none()
+            && !container_type.is_js_promise();
+        if is_record {
+            let function = match self.expr_typer.infer_known_record_expression_access(
+                container,
+                "await".into(),
+                location,
+                label_location,
+                container_start,
+                FieldAccessUsage::MethodCall,
+            ) {
+                Ok(function) => function,
+                Err(error) => {
+                    self.expr_typer.problems.error(error);
+                    self.expr_typer.error_expr(location)
+                }
+            };
+            return self.infer_apply_pipe_to_typed(function);
+        }
+        let call = self.infer_apply_pipe_to_typed(container);
+        let call_location = SrcSpan::new(call.location().start, location.end);
+        self.expr_typer
+            .check_await(call_location, label_location, call)
+    }
+
+    /// Infer `a |> b` as `b(a)`, with `b` already inferred.
+    fn infer_apply_pipe_to_typed(&mut self, function: TypedExpr) -> TypedExpr {
         let function_location = function.location();
-        let function = Box::new(self.infer_called(function, 1));
+        let function = Box::new(function);
 
         self.expr_typer.purity = self
             .expr_typer
