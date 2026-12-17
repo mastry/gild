@@ -3,17 +3,12 @@
 
 import { BitArray, Result$Ok, Result$Error, toList } from "../gleam.mjs";
 
-// Every failure, including one thrown before the request is sent (an invalid
-// header, a body on a GET request), is a rejection, so `promise.from_js`
-// turns it into an `Error`.
+// `fetch.gleam` calls these through `promise.try_js`, so a throw becomes an
+// `Error`.
 export function fetch_raw(url, method, headers, body, has_body) {
-  try {
-    const init = { method, headers: headers.toArray() };
-    if (has_body) init.body = body;
-    return globalThis.fetch(url, init);
-  } catch (error) {
-    return Promise.reject(error);
-  }
+  const init = { method, headers: headers.toArray() };
+  if (has_body) init.body = body;
+  return globalThis.fetch(url, init);
 }
 
 export const identity = (value) => value;
@@ -31,11 +26,7 @@ export function headers(response) {
 }
 
 export function read_text(response) {
-  try {
-    return response.text();
-  } catch (error) {
-    return Promise.reject(error);
-  }
+  return response.text();
 }
 
 export async function read_bytes(response) {

@@ -65,7 +65,7 @@ pub async fn text(
   response: Response(Body),
 ) -> Result(Response(String), FetchError) {
   let body =
-    await promise.from_js(read_text(response.body))
+    await promise.try_js(fn() { read_text(response.body) })
     |> result.map_error(BodyError)
   Ok(response.set_body(response, body?))
 }
@@ -75,7 +75,7 @@ pub async fn bits(
   response: Response(Body),
 ) -> Result(Response(BitArray), FetchError) {
   let body =
-    await promise.from_js(read_bytes(response.body))
+    await promise.try_js(fn() { read_bytes(response.body) })
     |> result.map_error(BodyError)
   Ok(response.set_body(response, body?))
 }
@@ -98,13 +98,9 @@ async fn send_raw(
   let url = request.to_uri(request) |> uri.to_string
   let method = http.method_to_string(request.method)
   let raw =
-    await promise.from_js(fetch_raw(
-      url,
-      method,
-      request.headers,
-      body,
-      has_body,
-    ))
+    await promise.try_js(fn() {
+      fetch_raw(url, method, request.headers, body, has_body)
+    })
     |> result.map_error(NetworkError)
   let raw = raw?
   Ok(Response(status: status(raw), headers: headers(raw), body: raw))
