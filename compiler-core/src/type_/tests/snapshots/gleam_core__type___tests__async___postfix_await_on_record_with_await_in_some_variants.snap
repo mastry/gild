@@ -1,0 +1,30 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\npub type T {\n  A(await: Int)\n  B(x: Int)\n}\n\npub fn main(t: T) { t.await }\n"
+---
+----- SOURCE CODE
+
+pub type T {
+  A(await: Int)
+  B(x: Int)
+}
+
+pub fn main(t: T) { t.await }
+
+
+----- ERROR
+error: Unknown record field
+  ┌─ /src/one/two.gleam:7:23
+  │
+7 │ pub fn main(t: T) { t.await }
+  │                       ^^^^^ This field does not exist
+
+The value being accessed has this type:
+
+    T
+
+It does not have fields that are common across all variants.
+
+Note: The field you are trying to access is not defined consistently across
+all variants of this custom type. To fix this, ensure that all variants
+include the field with the same name, position, and type.

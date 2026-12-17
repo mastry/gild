@@ -1636,6 +1636,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         // As in Gleam, a name that refers to a module exporting `await` is a
         // module select, even if a variable shadows it.
         let module_await = label == "await" && self.is_module_access(&container, &label);
+        let errors_before = self.problems.error_count();
 
         // Computes a potential module access. This will be used if a record access can't be used.
         // Computes both the inferred access and if it shadows a variable.
@@ -1668,6 +1669,21 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             && let Ok(value) = &record
             && is_awaitable(&value.type_())
         {
+            // An error in the value, such as an unknown variable, leaves its
+            // type unknown. Report nothing more about the await, but still
+            // take the value to be a promise, so that "Generate function"
+            // knows the missing function returns one.
+            if value.type_().is_unbound() && self.problems.error_count() > errors_before {
+                let type_ = self.new_unbound_var();
+                let _ = unify(promise(type_.clone()), value.type_());
+                let value = record.expect("checked above");
+                return TypedExpr::Await {
+                    location,
+                    type_,
+                    value: Box::new(value),
+                };
+            }
+
             if let TypedExpr::Var {
                 location,
                 constructor,
@@ -1821,11 +1837,23 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             (Err(record_access_err), _) => {
                 match &record {
                     // `.await` on a value that is neither a promise nor a
-                    // record with an `await` field.
-                    Ok(value) if label == "await" => self.problems.error(Error::AwaitNonPromise {
-                        location: container_location,
-                        type_: value.type_(),
-                    }),
+                    // record with an `await` field in any variant.
+                    Ok(value)
+                        if label == "await"
+                            && matches!(
+                                &record_access_err,
+                                Error::UnknownRecordField {
+                                    unknown_field: UnknownField::TrulyUnknown
+                                        | UnknownField::NoFields,
+                                    ..
+                                }
+                            ) =>
+                    {
+                        self.problems.error(Error::AwaitNonPromise {
+                            location: container_location,
+                            type_: value.type_(),
+                        })
+                    }
                     _ => self.problems.error(record_access_err),
                 }
                 match record {

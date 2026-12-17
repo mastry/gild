@@ -1,0 +1,15 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "pub fn main() { nope().await }"
+---
+----- SOURCE CODE
+pub fn main() { nope().await }
+
+----- ERROR
+error: Unknown variable
+  ┌─ /src/one/two.gleam:1:17
+  │
+1 │ pub fn main() { nope().await }
+  │                 ^^^^
+
+The name `nope` is not in scope here.

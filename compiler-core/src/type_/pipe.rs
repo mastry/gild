@@ -423,7 +423,24 @@ impl<'a, 'b, 'c> PipeTyper<'a, 'b, 'c> {
                 container_start,
                 FieldAccessUsage::MethodCall,
             ) {
-                Ok(function) => function,
+                Ok(function) => {
+                    // Register the field reference for the language server,
+                    // as `infer_field_access` does for `record.label`.
+                    if let TypedExpr::RecordAccess { record, label, .. } = &function
+                        && let Some((module, name)) = record.type_().named_type_name()
+                    {
+                        self.expr_typer
+                            .environment
+                            .references
+                            .register_label_reference(
+                                crate::reference::LabelOwner::Record { module, name },
+                                label.clone(),
+                                label_location,
+                                crate::reference::LabelSyntax::RecordAccess,
+                            );
+                    }
+                    function
+                }
                 Err(error) => {
                     self.expr_typer.problems.error(error);
                     self.expr_typer.error_expr(location)

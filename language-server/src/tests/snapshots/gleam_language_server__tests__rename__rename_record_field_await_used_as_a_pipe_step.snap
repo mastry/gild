@@ -1,0 +1,27 @@
+---
+source: language-server/src/tests/rename.rs
+expression: "\ntype Config {\n  Config(await: fn(Int) -> Int)\n}\n\npub fn main(config: Config) {\n  1 |> config.await\n}\n"
+---
+----- BEFORE RENAME
+-- app.gleam
+
+type Config {
+  Config(await: fn(Int) -> Int)
+         ↑▔▔▔▔                 
+}
+
+pub fn main(config: Config) {
+  1 |> config.await
+}
+
+
+----- AFTER RENAME
+-- app.gleam
+
+type Config {
+  Config(run: fn(Int) -> Int)
+}
+
+pub fn main(config: Config) {
+  1 |> config.run
+}

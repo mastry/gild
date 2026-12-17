@@ -4270,3 +4270,20 @@ pub fn go() -> Nil {
         find_position_of("Null").nth_occurrence(2)
     );
 }
+
+#[test]
+fn rename_record_field_await_used_as_a_pipe_step() {
+    assert_rename!(
+        "
+type Config {
+  Config(await: fn(Int) -> Int)
+}
+
+pub fn main(config: Config) {
+  1 |> config.await
+}
+",
+        "run",
+        find_position_of("await:").under_char('w')
+    );
+}

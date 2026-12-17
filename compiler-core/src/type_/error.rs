@@ -45,6 +45,11 @@ impl Problems {
 
     /// Register an error.
     ///
+    /// How many errors have been reported so far.
+    pub fn error_count(&self) -> usize {
+        self.errors.len()
+    }
+
     pub fn error(&mut self, error: Error) {
         self.errors.push(error);
     }

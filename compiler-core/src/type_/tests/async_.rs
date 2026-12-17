@@ -461,3 +461,22 @@ pub fn main(c: C) { 1 |> c.await }
         vec![("C", "fn(fn(Int) -> Int) -> C"), ("main", "fn(C) -> Int")],
     );
 }
+
+#[test]
+fn postfix_await_on_unknown_variable_reports_only_that() {
+    assert_js_module_error!("pub fn main() { nope().await }");
+}
+
+#[test]
+fn postfix_await_on_record_with_await_in_some_variants() {
+    assert_js_module_error!(
+        "
+pub type T {
+  A(await: Int)
+  B(x: Int)
+}
+
+pub fn main(t: T) { t.await }
+"
+    );
+}
