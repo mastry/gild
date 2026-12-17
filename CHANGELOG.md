@@ -36,6 +36,15 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   packages that use `async`, `await`, `?` or `.gild` files would break for
   Gleam users on Hex. Downloading from Hex is unchanged.
 
+- `await` now goes after the value: `fetch(url).await` replaces
+  `await fetch(url)`. It is part of the call chain, like `?` and field access,
+  so `get(id).await?.name` reads left to right, and a pipeline step can await
+  its result: `body |> read.await? |> parse?`. A prefix `await value` is a
+  syntax error whose hint shows `value.await`. `await` is no longer a keyword:
+  `promise.await` from `gleam_javascript` and record fields named `await` keep
+  working, and `x.await` is an await only when `x` is a `Promise` or its type is
+  not yet known.
+
 - The `native` endianness option is now supported in bit arrays. JavaScript
   engines are little-endian, so it is the same as `little`.
 
@@ -226,6 +235,9 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   ([Surya Rose](https://github.com/GearsDatapacks))
 
 ### Language server
+
+- A quick fix rewrites a prefix `await value` to `value.await`, and completion
+  after `.` on a `Promise` offers `await`.
 
 - Code blocks in hover text are now labelled `gild` instead of `gleam`, so
   editors highlight them with the Gild grammar. This includes `gleam` code
