@@ -1,0 +1,16 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, get: \"x\", variadic: True)\nfn x(a: A) -> Int"
+---
+----- SOURCE CODE
+@external(javascript, get: "x", variadic: True)
+fn x(a: A) -> Int
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:1:33
+  │
+1 │ @external(javascript, get: "x", variadic: True)
+  │                                 ^^^^^^^^ `variadic` isn't allowed here
+
+Only `method`, `new` and `global` bindings can spread an array of arguments.

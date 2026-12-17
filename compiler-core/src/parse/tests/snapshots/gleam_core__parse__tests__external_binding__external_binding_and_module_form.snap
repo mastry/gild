@@ -1,0 +1,17 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, \"./ffi.mjs\", \"f\")\n@external(javascript, method: \"f\")\nfn f(a: A) -> Nil"
+---
+----- SOURCE CODE
+@external(javascript, "./ffi.mjs", "f")
+@external(javascript, method: "f")
+fn f(a: A) -> Nil
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:2:1
+  │
+2 │ @external(javascript, method: "f")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Duplicate attribute
+
+This attribute has already been given.

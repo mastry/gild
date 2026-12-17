@@ -1054,6 +1054,7 @@ impl<'a, 'doc> Formatter<'a> {
             documentation: _,
             external_erlang,
             external_javascript,
+            javascript_binding,
             implementations: _,
             purity: _,
             is_async,
@@ -1064,6 +1065,7 @@ impl<'a, 'doc> Formatter<'a> {
             .set_internal(*publicity)
             .set_external_erlang(external_erlang)
             .set_external_javascript(external_javascript)
+            .set_javascript_binding(javascript_binding)
             .to_doc(arena);
 
         // Fn name and args
@@ -4399,6 +4401,7 @@ fn constant_call_arg_formatting(
 struct AttributesPrinter<'a> {
     external_erlang: &'a Option<(EcoString, EcoString, SrcSpan)>,
     external_javascript: &'a Option<(EcoString, EcoString, SrcSpan)>,
+    javascript_binding: &'a Option<(JsBinding, SrcSpan)>,
     deprecation: &'a Deprecation,
     internal: bool,
 }
@@ -4408,6 +4411,7 @@ impl<'a> AttributesPrinter<'a> {
         Self {
             external_erlang: &None,
             external_javascript: &None,
+            javascript_binding: &None,
             deprecation: &Deprecation::NotDeprecated,
             internal: false,
         }
@@ -4426,6 +4430,11 @@ impl<'a> AttributesPrinter<'a> {
         external: &'a Option<(EcoString, EcoString, SrcSpan)>,
     ) -> Self {
         self.external_javascript = external;
+        self
+    }
+
+    pub fn set_javascript_binding(mut self, binding: &'a Option<(JsBinding, SrcSpan)>) -> Self {
+        self.javascript_binding = binding;
         self
     }
 
@@ -4474,6 +4483,24 @@ impl<'a, 'doc> AttributesPrinter<'a> {
                 QUOTE_COMMA_SPACE_QUOTE_DOCUMENT,
                 function,
                 QUOTE_CLOSE_PAREN_DOCUMENT
+            ])
+        };
+
+        if let Some((binding, _)) = self.javascript_binding {
+            let variadic = if binding.is_variadic() {
+                ", variadic: True"
+            } else {
+                ""
+            };
+            attributes.push(docvec![
+                arena,
+                "@external(javascript, ",
+                binding.kind(),
+                ": \"",
+                binding.name(),
+                "\"",
+                variadic,
+                ")"
             ])
         };
 

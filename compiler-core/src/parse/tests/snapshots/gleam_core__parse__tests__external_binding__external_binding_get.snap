@@ -1,0 +1,152 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, get: \"results\")\nfn results(result: D1Result) -> Array(Dynamic)"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 38,
+                            end: 66,
+                        },
+                        body_start: None,
+                        end_position: 66,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 41,
+                                    end: 48,
+                                },
+                                "results",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "result",
+                                    location: SrcSpan {
+                                        start: 49,
+                                        end: 55,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 49,
+                                    end: 65,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 57,
+                                                end: 65,
+                                            },
+                                            name: Unqualified {
+                                                name: "D1Result",
+                                                location: SrcSpan {
+                                                    start: 57,
+                                                    end: 65,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 70,
+                                        end: 84,
+                                    },
+                                    name: Unqualified {
+                                        name: "Array",
+                                        location: SrcSpan {
+                                            start: 70,
+                                            end: 75,
+                                        },
+                                    },
+                                    arguments: [
+                                        Constructor(
+                                            TypeAstConstructor {
+                                                location: SrcSpan {
+                                                    start: 76,
+                                                    end: 83,
+                                                },
+                                                name: Unqualified {
+                                                    name: "Dynamic",
+                                                    location: SrcSpan {
+                                                        start: 76,
+                                                        end: 83,
+                                                    },
+                                                },
+                                                arguments: [],
+                                                start_parentheses: None,
+                                            },
+                                        ),
+                                    ],
+                                    start_parentheses: Some(
+                                        75,
+                                    ),
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                Get {
+                                    name: "results",
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 37,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            37,
+        ],
+        trailing_commas: [],
+    },
+}

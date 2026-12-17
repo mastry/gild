@@ -1,0 +1,186 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, method: \"bind\", variadic: True)\nfn bind(statement: Statement, values: Array(Dynamic)) -> Statement"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 54,
+                            end: 107,
+                        },
+                        body_start: None,
+                        end_position: 107,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 57,
+                                    end: 61,
+                                },
+                                "bind",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "statement",
+                                    location: SrcSpan {
+                                        start: 62,
+                                        end: 71,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 62,
+                                    end: 82,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 73,
+                                                end: 82,
+                                            },
+                                            name: Unqualified {
+                                                name: "Statement",
+                                                location: SrcSpan {
+                                                    start: 73,
+                                                    end: 82,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                            Arg {
+                                names: Named {
+                                    name: "values",
+                                    location: SrcSpan {
+                                        start: 84,
+                                        end: 90,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 84,
+                                    end: 106,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 92,
+                                                end: 106,
+                                            },
+                                            name: Unqualified {
+                                                name: "Array",
+                                                location: SrcSpan {
+                                                    start: 92,
+                                                    end: 97,
+                                                },
+                                            },
+                                            arguments: [
+                                                Constructor(
+                                                    TypeAstConstructor {
+                                                        location: SrcSpan {
+                                                            start: 98,
+                                                            end: 105,
+                                                        },
+                                                        name: Unqualified {
+                                                            name: "Dynamic",
+                                                            location: SrcSpan {
+                                                                start: 98,
+                                                                end: 105,
+                                                            },
+                                                        },
+                                                        arguments: [],
+                                                        start_parentheses: None,
+                                                    },
+                                                ),
+                                            ],
+                                            start_parentheses: Some(
+                                                97,
+                                            ),
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 111,
+                                        end: 120,
+                                    },
+                                    name: Unqualified {
+                                        name: "Statement",
+                                        location: SrcSpan {
+                                            start: 111,
+                                            end: 120,
+                                        },
+                                    },
+                                    arguments: [],
+                                    start_parentheses: None,
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                Method {
+                                    name: "bind",
+                                    variadic: true,
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 53,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            53,
+        ],
+        trailing_commas: [],
+    },
+}

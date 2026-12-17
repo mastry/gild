@@ -92,6 +92,7 @@ Parsed {
                         documentation: None,
                         external_erlang: None,
                         external_javascript: None,
+                        javascript_binding: None,
                         implementations: Implementations {
                             gleam: true,
                             can_run_on_javascript: true,

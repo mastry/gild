@@ -47,6 +47,7 @@ fn parse_and_order(
             documentation: None,
             external_erlang: None,
             external_javascript: None,
+            javascript_binding: None,
             implementations: Implementations {
                 gleam: true,
                 uses_javascript_externals: false,

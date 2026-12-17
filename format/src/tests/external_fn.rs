@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2023 The Gleam contributors
 
-use crate::assert_format;
+use crate::{assert_format, assert_format_rewrite};
 
 #[test]
 fn no_body_erlang() {
@@ -90,6 +90,57 @@ pub fn register(
 ) -> Result(Nil, Error) {
   Error(NotABrowser)
 }
+"#
+    );
+}
+
+#[test]
+fn binding_method() {
+    assert_format!(
+        r#"@external(javascript, method: "prepare")
+fn prepare(db: Db, sql: String) -> Statement
+"#
+    );
+}
+
+#[test]
+fn binding_variadic() {
+    assert_format!(
+        r#"@external(javascript, method: "bind", variadic: True)
+fn bind(statement: Statement, values: Array(Dynamic)) -> Statement
+"#
+    );
+}
+
+#[test]
+fn binding_global() {
+    assert_format!(
+        r#"@external(javascript, global: "URL.createObjectURL")
+pub fn create_object_url(blob: Blob) -> String
+"#
+    );
+}
+
+#[test]
+fn binding_variadic_false_is_dropped() {
+    assert_format_rewrite!(
+        r#"@external(javascript, new: "Blob", variadic: False)
+fn new_blob(parts: Array(String)) -> Blob
+"#,
+        r#"@external(javascript, new: "Blob")
+fn new_blob(parts: Array(String)) -> Blob
+"#
+    );
+}
+
+#[test]
+fn binding_trailing_comma() {
+    assert_format_rewrite!(
+        r#"@external(javascript, get: "results",)
+fn results(result: D1Result) -> Array(Dynamic)
+"#,
+        r#"@external(javascript, get: "results")
+fn results(result: D1Result) -> Array(Dynamic)
 "#
     );
 }

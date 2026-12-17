@@ -1,0 +1,166 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, method: \"prepare\")\nfn prepare(db: Db, sql: String) -> Statement"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 41,
+                            end: 72,
+                        },
+                        body_start: None,
+                        end_position: 72,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 44,
+                                    end: 51,
+                                },
+                                "prepare",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "db",
+                                    location: SrcSpan {
+                                        start: 52,
+                                        end: 54,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 52,
+                                    end: 58,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 56,
+                                                end: 58,
+                                            },
+                                            name: Unqualified {
+                                                name: "Db",
+                                                location: SrcSpan {
+                                                    start: 56,
+                                                    end: 58,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                            Arg {
+                                names: Named {
+                                    name: "sql",
+                                    location: SrcSpan {
+                                        start: 60,
+                                        end: 63,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 60,
+                                    end: 71,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 65,
+                                                end: 71,
+                                            },
+                                            name: Unqualified {
+                                                name: "String",
+                                                location: SrcSpan {
+                                                    start: 65,
+                                                    end: 71,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 76,
+                                        end: 85,
+                                    },
+                                    name: Unqualified {
+                                        name: "Statement",
+                                        location: SrcSpan {
+                                            start: 76,
+                                            end: 85,
+                                        },
+                                    },
+                                    arguments: [],
+                                    start_parentheses: None,
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                Method {
+                                    name: "prepare",
+                                    variadic: false,
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 40,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            40,
+        ],
+        trailing_commas: [],
+    },
+}

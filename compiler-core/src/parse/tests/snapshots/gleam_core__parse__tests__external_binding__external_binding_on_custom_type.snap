@@ -1,0 +1,16 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, method: \"f\")\npub type Thing"
+---
+----- SOURCE CODE
+@external(javascript, method: "f")
+pub type Thing
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:1:1
+  │
+1 │ @external(javascript, method: "f")
+  │ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This binding can only be used on a function
+
+A type can only name a JavaScript type from a module, as in `@external(javascript, "./ffi.mjs", "Thing")`.

@@ -917,6 +917,55 @@ impl Publicity {
     }
 }
 
+/// How a function given by `@external(javascript, <kind>: "name")` calls
+/// JavaScript. Parameters are passed in order; for `Method`, `Get` and `Set`
+/// the first parameter is the receiver.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum JsBinding {
+    /// `receiver.name(arguments)`
+    Method { name: EcoString, variadic: bool },
+    /// `receiver.name`
+    Get { name: EcoString },
+    /// `receiver.name = value`
+    Set { name: EcoString },
+    /// `new path(arguments)`, where `path` may be dotted, as in `Intl.NumberFormat`.
+    New { path: EcoString, variadic: bool },
+    /// `path(arguments)`, where `path` may be dotted, as in `URL.createObjectURL`.
+    Global { path: EcoString, variadic: bool },
+}
+
+impl JsBinding {
+    /// The attribute label that selects this kind, as written in source.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            JsBinding::Method { .. } => "method",
+            JsBinding::Get { .. } => "get",
+            JsBinding::Set { .. } => "set",
+            JsBinding::New { .. } => "new",
+            JsBinding::Global { .. } => "global",
+        }
+    }
+
+    /// The JavaScript name or path, as written in source.
+    pub fn name(&self) -> &EcoString {
+        match self {
+            JsBinding::Method { name, .. } | JsBinding::Get { name } | JsBinding::Set { name } => {
+                name
+            }
+            JsBinding::New { path, .. } | JsBinding::Global { path, .. } => path,
+        }
+    }
+
+    pub fn is_variadic(&self) -> bool {
+        match self {
+            JsBinding::Method { variadic, .. }
+            | JsBinding::New { variadic, .. }
+            | JsBinding::Global { variadic, .. } => *variadic,
+            JsBinding::Get { .. } | JsBinding::Set { .. } => false,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// A function definition
 ///
@@ -947,6 +996,10 @@ pub struct Function<T, Expr> {
     pub documentation: Option<(u32, EcoString)>,
     pub external_erlang: Option<(EcoString, EcoString, SrcSpan)>,
     pub external_javascript: Option<(EcoString, EcoString, SrcSpan)>,
+    /// A direct JavaScript call given by `@external(javascript, method: "name")`
+    /// or one of the other binding forms, in place of a function imported from
+    /// a file.
+    pub javascript_binding: Option<(JsBinding, SrcSpan)>,
     pub implementations: Implementations,
     pub purity: Purity,
     /// Whether the function was defined with `async fn`.

@@ -1,0 +1,133 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, global: \"URL.createObjectURL\")\nfn create_object_url(blob: Blob) -> String"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 53,
+                            end: 85,
+                        },
+                        body_start: None,
+                        end_position: 85,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 56,
+                                    end: 73,
+                                },
+                                "create_object_url",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "blob",
+                                    location: SrcSpan {
+                                        start: 74,
+                                        end: 78,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 74,
+                                    end: 84,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 80,
+                                                end: 84,
+                                            },
+                                            name: Unqualified {
+                                                name: "Blob",
+                                                location: SrcSpan {
+                                                    start: 80,
+                                                    end: 84,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 89,
+                                        end: 95,
+                                    },
+                                    name: Unqualified {
+                                        name: "String",
+                                        location: SrcSpan {
+                                            start: 89,
+                                            end: 95,
+                                        },
+                                    },
+                                    arguments: [],
+                                    start_parentheses: None,
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                Global {
+                                    path: "URL.createObjectURL",
+                                    variadic: false,
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 52,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            52,
+        ],
+        trailing_commas: [],
+    },
+}

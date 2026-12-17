@@ -63,7 +63,7 @@ use crate::ast::{
     Arg, ArgNames, Assert, AssignName, Assignment, AssignmentKind, BinOp, BitArrayOption,
     BitArraySegment, BitArraySize, CAPTURE_VARIABLE, CallArg, Clause, ClauseGuard, Constant,
     CustomType, Definition, Function, FunctionLiteralKind, HasLocation, Import, IntOperator,
-    Module, ModuleConstant, Pattern, Publicity, RecordBeingUpdated, RecordConstructor,
+    JsBinding, Module, ModuleConstant, Pattern, Publicity, RecordBeingUpdated, RecordConstructor,
     RecordConstructorArg, RecordUpdateArg, Statement, StringPrefixLeftSideAssignment, TailPattern,
     TargetedDefinition, TodoKind, TypeAlias, TypeAst, TypeAstConstructor, TypeAstConstructorName,
     TypeAstFn, TypeAstHole, TypeAstTuple, TypeAstVar, UnqualifiedImport, UntypedArg, UntypedClause,
@@ -132,18 +132,23 @@ struct Attributes {
     deprecated: Deprecation,
     external_erlang: Option<(EcoString, EcoString, SrcSpan)>,
     external_javascript: Option<(EcoString, EcoString, SrcSpan)>,
+    javascript_binding: Option<(JsBinding, SrcSpan)>,
     internal: InternalAttribute,
 }
 
 impl Attributes {
     fn has_function_only(&self) -> bool {
-        self.external_erlang.is_some() || self.external_javascript.is_some()
+        self.external_erlang.is_some()
+            || self.external_javascript.is_some()
+            || self.javascript_binding.is_some()
     }
 
     fn has_external_for(&self, target: TargetName) -> bool {
         match target {
             TargetName::Erlang => self.external_erlang.is_some(),
-            TargetName::JavaScript => self.external_javascript.is_some(),
+            TargetName::JavaScript => {
+                self.external_javascript.is_some() || self.javascript_binding.is_some()
+            }
         }
     }
 
@@ -344,12 +349,14 @@ where
                     deprecated,
                     external_erlang,
                     external_javascript,
+                    javascript_binding,
                     internal,
                 } = &attributes;
                 if let Some(attr_span) = location
                     && (deprecated.is_deprecated()
                         || external_erlang.is_some()
                         || external_javascript.is_some()
+                        || javascript_binding.is_some()
                         || *internal != InternalAttribute::Missing)
                 {
                     return parse_error(ParseErrorType::UnknownAttributeImport, attr_span);
@@ -2410,6 +2417,7 @@ where
             deprecation: std::mem::take(&mut attributes.deprecated),
             external_erlang: attributes.external_erlang.take(),
             external_javascript: attributes.external_javascript.take(),
+            javascript_binding: attributes.javascript_binding.take(),
             implementations: Implementations {
                 gleam: true,
                 can_run_on_javascript: true,
@@ -2790,6 +2798,10 @@ where
             }
         };
 
+        if let Some((_, location)) = attributes.javascript_binding {
+            return parse_error(ParseErrorType::ExternalBindingOnType, location);
+        }
+
         Ok(Some(Definition::CustomType(CustomType {
             documentation,
             location: SrcSpan { start, end },
@@ -2816,6 +2828,7 @@ where
             // Expecting all but the deprecated attributes to be default
             if attributes.external_erlang.is_some()
                 || attributes.external_javascript.is_some()
+                || attributes.javascript_binding.is_some()
                 || attributes.target.is_some()
                 || attributes.internal != InternalAttribute::Missing
             {
@@ -5046,6 +5059,14 @@ functions are declared separately from types.";
         };
 
         let _ = self.expect_one(&Token::Comma)?;
+
+        if target == TargetName::JavaScript
+            && let (Some((_, Token::Name { .. }, _)), Some((_, Token::Colon, _))) =
+                (&self.token0, &self.token1)
+        {
+            return self.parse_javascript_binding(start, attributes);
+        }
+
         let (_, module, _) = self.expect_string()?;
         let _ = self.expect_one(&Token::Comma)?;
         let (_, function, _) = self.expect_string()?;
@@ -5057,6 +5078,80 @@ functions are declared separately from types.";
         }
 
         attributes.set_external_for(target, Some((module, function, SrcSpan { start, end })));
+        Ok(end)
+    }
+
+    /// Parses the rest of `@external(javascript, <kind>: "name")`, with an
+    /// optional `, variadic: True`, after the comma that follows the target.
+    fn parse_javascript_binding(
+        &mut self,
+        start: u32,
+        attributes: &mut Attributes,
+    ) -> Result<u32, ParseError> {
+        let (kind_start, kind, kind_end) = self.expect_name(IncorrectNamePosition::Attribute)?;
+        let _ = self.expect_one(&Token::Colon)?;
+        let (_, name, _) = self.expect_string()?;
+
+        let mut variadic = None;
+        let _ = self.maybe_one(&Token::Comma);
+        if let Some((label_start, Token::Name { name: label }, label_end)) = &self.token0
+            && label == "variadic"
+        {
+            let location = SrcSpan::new(*label_start, *label_end);
+            self.advance();
+            let _ = self.expect_one(&Token::Colon)?;
+            let value = match self.next_token() {
+                Some((_, Token::UpName { name }, _)) if name == "True" => true,
+                Some((_, Token::UpName { name }, _)) if name == "False" => false,
+                Some((start, _, end)) => {
+                    return parse_error(
+                        ParseErrorType::ExpectedVariadicBool,
+                        SrcSpan::new(start, end),
+                    );
+                }
+                None => return parse_error(ParseErrorType::UnexpectedEof, location),
+            };
+            variadic = Some((value, location));
+            let _ = self.maybe_one(&Token::Comma);
+        }
+        let (_, end) = self.expect_one(&Token::RightParen)?;
+
+        let variadic_flag = variadic.map(|(value, _)| value).unwrap_or(false);
+        let binding = match kind.as_str() {
+            "method" => JsBinding::Method {
+                name,
+                variadic: variadic_flag,
+            },
+            "new" => JsBinding::New {
+                path: name,
+                variadic: variadic_flag,
+            },
+            "global" => JsBinding::Global {
+                path: name,
+                variadic: variadic_flag,
+            },
+            "get" | "set" => {
+                if let Some((_, location)) = variadic {
+                    return parse_error(ParseErrorType::VariadicNotAllowed, location);
+                }
+                if kind == "get" {
+                    JsBinding::Get { name }
+                } else {
+                    JsBinding::Set { name }
+                }
+            }
+            _ => {
+                return parse_error(
+                    ParseErrorType::UnknownExternalBindingKind,
+                    SrcSpan::new(kind_start, kind_end),
+                );
+            }
+        };
+
+        if attributes.has_external_for(TargetName::JavaScript) {
+            return parse_error(ParseErrorType::DuplicateAttribute, SrcSpan { start, end });
+        }
+        attributes.javascript_binding = Some((binding, SrcSpan { start, end }));
         Ok(end)
     }
 

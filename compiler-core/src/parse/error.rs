@@ -98,6 +98,10 @@ pub enum ParseErrorType {
     ExpectedDeprecationMessage, // after "deprecated"
     ExpectedExternalArguments,  // after "@external"
     ExpectedFunctionDefinition, // after function-only attributes
+    ExpectedVariadicBool,       // `variadic:` not followed by `True` or `False`
+    ExternalBindingOnType,      // `@external(javascript, method: ..)` on a type
+    UnknownExternalBindingKind, // `@external(javascript, wibble: ..)`
+    VariadicNotAllowed,         // `variadic:` with `get:` or `set:`
     ExpectedTargetName,         // after "@target("
     ExprLparStart,              // it seems "(" was used to start an expression
     ExtraSeparator,             // #(1,,) <- the 2nd comma is an extra separator
@@ -286,6 +290,38 @@ impl ParseErrorType {
                 text: "".into(),
                 hint: Some("See https://tour.gleam.run/advanced-features/externals/".into()),
                 label_text: "This attribute is incomplete".into(),
+                extra_labels: vec![],
+            },
+
+            ParseErrorType::ExpectedVariadicBool => ParseErrorDetails {
+                text: "".into(),
+                hint: None,
+                label_text: "I was expecting `True` or `False` here".into(),
+                extra_labels: vec![],
+            },
+
+            ParseErrorType::ExternalBindingOnType => ParseErrorDetails {
+                text: "A type can only name a JavaScript type from a module, as in \
+`@external(javascript, \"./ffi.mjs\", \"Thing\")`."
+                    .into(),
+                hint: None,
+                label_text: "This binding can only be used on a function".into(),
+                extra_labels: vec![],
+            },
+
+            ParseErrorType::UnknownExternalBindingKind => ParseErrorDetails {
+                text: "Try `method`, `get`, `set`, `new` or `global`.".into(),
+                hint: None,
+                label_text: "I don't know this kind of JavaScript binding".into(),
+                extra_labels: vec![],
+            },
+
+            ParseErrorType::VariadicNotAllowed => ParseErrorDetails {
+                text: "Only `method`, `new` and `global` bindings can spread an array \
+of arguments."
+                    .into(),
+                hint: None,
+                label_text: "`variadic` isn't allowed here".into(),
                 extra_labels: vec![],
             },
 

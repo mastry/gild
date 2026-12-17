@@ -1,0 +1,153 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, new: \"Blob\")\nfn new_blob(parts: Array(String)) -> Blob"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 35,
+                            end: 68,
+                        },
+                        body_start: None,
+                        end_position: 68,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 38,
+                                    end: 46,
+                                },
+                                "new_blob",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "parts",
+                                    location: SrcSpan {
+                                        start: 47,
+                                        end: 52,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 47,
+                                    end: 67,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 54,
+                                                end: 67,
+                                            },
+                                            name: Unqualified {
+                                                name: "Array",
+                                                location: SrcSpan {
+                                                    start: 54,
+                                                    end: 59,
+                                                },
+                                            },
+                                            arguments: [
+                                                Constructor(
+                                                    TypeAstConstructor {
+                                                        location: SrcSpan {
+                                                            start: 60,
+                                                            end: 66,
+                                                        },
+                                                        name: Unqualified {
+                                                            name: "String",
+                                                            location: SrcSpan {
+                                                                start: 60,
+                                                                end: 66,
+                                                            },
+                                                        },
+                                                        arguments: [],
+                                                        start_parentheses: None,
+                                                    },
+                                                ),
+                                            ],
+                                            start_parentheses: Some(
+                                                59,
+                                            ),
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 72,
+                                        end: 76,
+                                    },
+                                    name: Unqualified {
+                                        name: "Blob",
+                                        location: SrcSpan {
+                                            start: 72,
+                                            end: 76,
+                                        },
+                                    },
+                                    arguments: [],
+                                    start_parentheses: None,
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                New {
+                                    path: "Blob",
+                                    variadic: false,
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 34,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            34,
+        ],
+        trailing_commas: [],
+    },
+}

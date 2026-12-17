@@ -1,0 +1,165 @@
+---
+source: compiler-core/src/parse/tests/external_binding.rs
+expression: "@external(javascript, set: \"href\")\nfn set_href(anchor: Element, href: String) -> Nil"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: Function(
+                    Function {
+                        location: SrcSpan {
+                            start: 35,
+                            end: 77,
+                        },
+                        body_start: None,
+                        end_position: 77,
+                        name: Some(
+                            (
+                                SrcSpan {
+                                    start: 38,
+                                    end: 46,
+                                },
+                                "set_href",
+                            ),
+                        ),
+                        arguments: [
+                            Arg {
+                                names: Named {
+                                    name: "anchor",
+                                    location: SrcSpan {
+                                        start: 47,
+                                        end: 53,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 47,
+                                    end: 62,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 55,
+                                                end: 62,
+                                            },
+                                            name: Unqualified {
+                                                name: "Element",
+                                                location: SrcSpan {
+                                                    start: 55,
+                                                    end: 62,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                            Arg {
+                                names: Named {
+                                    name: "href",
+                                    location: SrcSpan {
+                                        start: 64,
+                                        end: 68,
+                                    },
+                                },
+                                location: SrcSpan {
+                                    start: 64,
+                                    end: 76,
+                                },
+                                annotation: Some(
+                                    Constructor(
+                                        TypeAstConstructor {
+                                            location: SrcSpan {
+                                                start: 70,
+                                                end: 76,
+                                            },
+                                            name: Unqualified {
+                                                name: "String",
+                                                location: SrcSpan {
+                                                    start: 70,
+                                                    end: 76,
+                                                },
+                                            },
+                                            arguments: [],
+                                            start_parentheses: None,
+                                        },
+                                    ),
+                                ),
+                                type_: (),
+                            },
+                        ],
+                        body: [],
+                        publicity: Private,
+                        deprecation: NotDeprecated,
+                        return_annotation: Some(
+                            Constructor(
+                                TypeAstConstructor {
+                                    location: SrcSpan {
+                                        start: 81,
+                                        end: 84,
+                                    },
+                                    name: Unqualified {
+                                        name: "Nil",
+                                        location: SrcSpan {
+                                            start: 81,
+                                            end: 84,
+                                        },
+                                    },
+                                    arguments: [],
+                                    start_parentheses: None,
+                                },
+                            ),
+                        ),
+                        return_type: (),
+                        documentation: None,
+                        external_erlang: None,
+                        external_javascript: None,
+                        javascript_binding: Some(
+                            (
+                                Set {
+                                    name: "href",
+                                },
+                                SrcSpan {
+                                    start: 0,
+                                    end: 34,
+                                },
+                            ),
+                        ),
+                        implementations: Implementations {
+                            gleam: true,
+                            can_run_on_javascript: true,
+                            uses_javascript_externals: false,
+                        },
+                        purity: Pure,
+                        is_async: false,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            34,
+        ],
+        trailing_commas: [],
+    },
+}
