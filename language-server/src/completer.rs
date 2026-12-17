@@ -1235,6 +1235,16 @@ impl<'a, IO> Completer<'a, IO> {
     /// Provides completions for field accessors when the context being edited
     /// is a custom type instance
     pub fn completion_field_accessors(&'a self, type_: Arc<Type>) -> Vec<CompletionItem> {
+        // A promise has no fields; `.await` is what follows it.
+        if type_.promise_value_type().is_some() {
+            return vec![CompletionItem {
+                label: "await".into(),
+                kind: Some(CompletionItemKind::Keyword),
+                detail: Some("await the promise".into()),
+                ..CompletionItem::default()
+            }];
+        }
+
         if let Type::Named {
             publicity,
             package: type_package,

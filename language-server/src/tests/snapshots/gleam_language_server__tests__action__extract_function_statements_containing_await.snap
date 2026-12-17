@@ -1,6 +1,6 @@
 ---
 source: language-server/src/tests/action.rs
-assertion_line: 17136
+assertion_line: 17121
 expression: "\nasync fn one() { 1 }\n\npub async fn main() {\n  let a = one().await\n  let b = a + 1\n  b * 2\n}\n"
 ---
 ----- BEFORE ACTION
@@ -21,7 +21,7 @@ pub async fn main() {
 async fn one() { 1 }
 
 pub async fn main() {
-  let b = await function()
+  let b = function().await
   b * 2
 }
 

@@ -17014,21 +17014,6 @@ pub fn main() {
   }
 }
 ",
-        find_position_of("one()").nth_occurrence(2).to_selection()
-    );
-}
-
-#[test]
-fn make_function_async_for_await_read_as_a_name() {
-    assert_code_action!(
-        MAKE_FUNCTION_ASYNC,
-        "
-async fn one() { 1 }
-
-pub fn main() {
-  await(one())
-}
-",
         find_position_of("await").to_selection()
     );
 }
@@ -17160,7 +17145,7 @@ pub async fn main() {
   a * 2
 }
 ",
-        find_position_of("await").select_until(find_position_of("+ 1").under_last_char())
+        find_position_of("one().await").select_until(find_position_of("+ 1").under_last_char())
     );
 }
 
@@ -17235,7 +17220,7 @@ pub async fn main() {
   |> add(3)
 }
 ",
-        find_position_of("|> add(await")
+        find_position_of("|> add(one(2)")
             .select_until(find_position_of("|> add(3)").under_last_char())
     );
 }
@@ -17250,5 +17235,43 @@ pub async fn main() {
 }
 ",
         find_position_of("missing").to_selection()
+    );
+}
+
+const MOVE_AWAIT_AFTER_THE_VALUE: &str = "Move `await` after the value";
+
+#[test]
+fn prefix_await_quick_fix() {
+    assert_code_action!(
+        MOVE_AWAIT_AFTER_THE_VALUE,
+        "
+async fn f() { Ok(Wibble(1)) }
+
+pub type Wibble { Wibble(x: Int) }
+
+pub async fn main() {
+  let x = await f()?.x
+  Ok(x)
+}
+",
+        find_position_of("await").to_selection()
+    );
+}
+
+#[test]
+fn prefix_await_quick_fix_only_on_the_await() {
+    assert_no_code_actions!(
+        MOVE_AWAIT_AFTER_THE_VALUE,
+        "
+async fn f() { Ok(Wibble(1)) }
+
+pub type Wibble { Wibble(x: Int) }
+
+pub async fn main() {
+  let x = await f()?.x
+  Ok(x)
+}
+",
+        find_position_of("Ok(x)").to_selection()
     );
 }

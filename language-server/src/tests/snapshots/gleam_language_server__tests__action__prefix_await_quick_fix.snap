@@ -1,0 +1,28 @@
+---
+source: language-server/src/tests/action.rs
+assertion_line: 17245
+expression: "\nasync fn f() { Ok(Wibble(1)) }\n\npub type Wibble { Wibble(x: Int) }\n\npub async fn main() {\n  let x = await f()?.x\n  Ok(x)\n}\n"
+---
+----- BEFORE ACTION
+
+async fn f() { Ok(Wibble(1)) }
+
+pub type Wibble { Wibble(x: Int) }
+
+pub async fn main() {
+  let x = await f()?.x
+          ↑           
+  Ok(x)
+}
+
+
+----- AFTER ACTION
+
+async fn f() { Ok(Wibble(1)) }
+
+pub type Wibble { Wibble(x: Int) }
+
+pub async fn main() {
+  let x = f().await?.x
+  Ok(x)
+}

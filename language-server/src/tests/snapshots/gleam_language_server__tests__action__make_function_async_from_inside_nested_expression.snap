@@ -1,6 +1,7 @@
 ---
 source: language-server/src/tests/action.rs
-expression: "\nasync fn one() { 1 }\n\npub fn main() {\n  case True {\n    True -> [await one() + 1]\n    False -> []\n  }\n}\n"
+assertion_line: 17005
+expression: "\nasync fn one() { 1 }\n\npub fn main() {\n  case True {\n    True -> [one().await + 1]\n    False -> []\n  }\n}\n"
 ---
 ----- BEFORE ACTION
 
@@ -8,7 +9,7 @@ async fn one() { 1 }
 
 pub fn main() {
   case True {
-    True -> [await one() + 1]
+    True -> [one().await + 1]
                    ↑         
     False -> []
   }
@@ -21,7 +22,7 @@ async fn one() { 1 }
 
 pub async fn main() {
   case True {
-    True -> [await one() + 1]
+    True -> [one().await + 1]
     False -> []
   }
 }

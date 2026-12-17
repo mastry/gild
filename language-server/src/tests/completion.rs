@@ -2919,3 +2919,31 @@ fn attribute_completions_inside_function() {
     );
     insta::assert_snapshot!(insta::internals::AutoName, output, code);
 }
+
+#[test]
+fn postfix_await_completion() {
+    let code = "
+pub async fn main(p: Promise(Int)) {
+  p.wobble
+}
+";
+    let labels: Vec<String> = completion(TestProject::for_source(code), Position::new(2, 4))
+        .into_iter()
+        .map(|item| item.label)
+        .collect();
+    assert!(labels.contains(&"await".to_string()), "{labels:?}");
+}
+
+#[test]
+fn no_postfix_await_completion_on_a_non_promise() {
+    let code = "
+pub fn main(p: Int) {
+  p.wobble
+}
+";
+    let labels: Vec<String> = completion(TestProject::for_source(code), Position::new(2, 4))
+        .into_iter()
+        .map(|item| item.label)
+        .collect();
+    assert!(!labels.contains(&"await".to_string()), "{labels:?}");
+}

@@ -10931,11 +10931,12 @@ impl<'ast> ast::visit::Visit<'ast> for AddOmittedLabels<'ast> {
     }
 }
 
-/// Code action to make a function async when it uses `await` but isn't async.
+/// Code action to make a function async when it uses `.await` but isn't
+/// async.
 ///
 /// ```gleam
 /// pub fn main() {
-///   await load()
+///   load().await
 /// }
 /// ```
 ///
@@ -10943,13 +10944,12 @@ impl<'ast> ast::visit::Visit<'ast> for AddOmittedLabels<'ast> {
 ///
 /// ```gleam
 /// pub async fn main() {
-///   await load()
+///   load().await
 /// }
 /// ```
 ///
-/// `await` is a keyword only inside an async function, so in this example the
-/// compiler reports an unknown variable named `await`. An `await` in a `use`
-/// callback has no `fn` to make async, so it gets no action.
+/// An `.await` in a `use` callback has no `fn` to make async, so it gets no
+/// action.
 pub struct AddAsync<'a> {
     module: &'a Module,
     params: &'a CodeActionParams,
@@ -10987,9 +10987,6 @@ impl<'a> AddAsync<'a> {
         self.await_location = errors
             .iter()
             .filter_map(|error| match error {
-                type_::Error::UnknownVariable { location, name, .. } if name == "await" => {
-                    Some(*location)
-                }
                 type_::Error::AwaitOutsideAsyncFunction {
                     location,
                     in_use_callback: false,
@@ -11339,10 +11336,10 @@ impl<'a> ExtractFunction<'a> {
         if self.is_async { "async fn" } else { "fn" }
     }
 
-    /// What goes before a call to the extracted function where its result is
+    /// What goes after a call to the extracted function where its result is
     /// used directly.
-    fn call_prefix(&self) -> &'static str {
-        if self.is_async { "await " } else { "" }
+    fn call_suffix(&self) -> &'static str {
+        if self.is_async { ".await" } else { "" }
     }
 
     pub fn code_actions(mut self) -> Vec<CodeAction> {
@@ -11749,9 +11746,9 @@ impl<'a> ExtractFunction<'a> {
             .collect::<Vec<(&EcoString, &Arc<Type>)>>();
 
         let call = format!(
-            "{}{name}({})",
-            self.call_prefix(),
-            arguments.iter().map(|(name, _)| name).join(", ")
+            "{name}({}){}",
+            arguments.iter().map(|(name, _)| name).join(", "),
+            self.call_suffix(),
         );
         self.edits.replace(location, call);
 
@@ -11801,7 +11798,7 @@ impl<'a> ExtractFunction<'a> {
 
         let name = self.function_name();
         let arguments = parameters.iter().map(|(name, _)| name).join(", ");
-        let call = format!("{}{name}({arguments})", self.call_prefix());
+        let call = format!("{name}({arguments}){}", self.call_suffix());
 
         // Since we are only extracting a single expression, we can just replace
         // it with the call and preserve all other semantics; only one value can
@@ -11898,8 +11895,8 @@ impl<'a> ExtractFunction<'a> {
         let name = self.function_name();
         let arguments = parameters.iter().map(|(name, _)| name).join(", ");
         let call = format!(
-            "let {return_value} = {}{name}({arguments})",
-            self.call_prefix()
+            "let {return_value} = {name}({arguments}){}",
+            self.call_suffix()
         );
 
         self.edits.replace(location, call);
@@ -14284,4 +14281,35 @@ fn find_shared_prefix<'a>(
     } else {
         Some(shared_prefix)
     }
+}
+
+/// Quick fix for a prefix `await value`, which is a syntax error: rewrites it
+/// to `value.await`. A module with a syntax error has no compiled module, so
+/// this works from the parse error alone.
+pub fn code_action_prefix_await(
+    error: &Option<Error>,
+    params: &CodeActionParams,
+    actions: &mut Vec<CodeAction>,
+) {
+    let Some(Error::Parse { path, src, error }) = error else {
+        return;
+    };
+    let gleam_core::parse::error::ParseErrorType::PrefixAwait { operand } = *error.error else {
+        return;
+    };
+    if *path != crate::path(&params.text_document.uri) {
+        return;
+    }
+    let line_numbers = LineNumbers::new(src);
+    let mut edits = TextEdits::new(&line_numbers);
+    if !overlaps(params.range, edits.src_span_to_lsp_range(error.location)) {
+        return;
+    }
+    edits.delete(SrcSpan::new(error.location.start, operand.start));
+    edits.insert(operand.end, ".await".into());
+    CodeActionBuilder::new("Move `await` after the value")
+        .kind(CodeActionKind::QuickFix)
+        .changes(params.text_document.uri.clone(), edits.edits)
+        .preferred(true)
+        .push_to(actions);
 }

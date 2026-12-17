@@ -42,7 +42,8 @@ use crate::{
     code_action::{
         ConvertIntToDifferentBase, DiscardUnusedVariable, RemoveRedundantListPrepend,
         RemoveRedundantRecordUpdate, ReplaceUnderscoreWithType, code_action_fix_deprecated_pipe,
-        code_action_undiscard_value, extract_record, type_errors_for_module,
+        code_action_prefix_await, code_action_undiscard_value, extract_record,
+        type_errors_for_module,
     },
     reference::{
         find_echo_references, find_echo_references_in_module, find_module_references_in_module,
@@ -491,8 +492,9 @@ where
     ) -> Response<Option<Vec<CodeAction>>> {
         self.respond(|this| {
             let mut actions = vec![];
+            code_action_prefix_await(&this.error, &params, &mut actions);
             let Some(module) = this.module_for_uri(&params.text_document.uri) else {
-                return Ok(None);
+                return Ok((!actions.is_empty()).then_some(actions));
             };
 
             let lines = LineNumbers::new(&module.code);
