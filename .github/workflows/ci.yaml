@@ -415,6 +415,14 @@ jobs:
         run: gild test
         working-directory: ./stdlib/gild_stdlib
 
+      - name: Gild and Gleam sources are formatted
+        run: >-
+          gild format --check
+          stdlib/gild_stdlib/src stdlib/gild_stdlib/test
+          stdlib/gleam_javascript/src stdlib/gleam_javascript/test
+          stdlib/gleeunit/src
+          test
+
       - name: test/language JavaScript with Deno
         run: make clean deno
         working-directory: ./test/language

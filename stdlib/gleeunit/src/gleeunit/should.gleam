@@ -1,7 +1,7 @@
+//// Use the `assert` keyword instead of this module.
+
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
-
-//// Use the `assert` keyword instead of this module.
 
 import gleam/option.{type Option, None, Some}
 import gleam/string

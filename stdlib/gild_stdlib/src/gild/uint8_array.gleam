@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The Gild contributors
-
 //// Conversion between `BitArray` and JavaScript's `Uint8Array`, for passing
 //// bytes to and from JavaScript code.
 ////
@@ -20,6 +17,9 @@
 ////   read_file(path) |> uint8_array.to_bit_array
 //// }
 //// ```
+
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 /// A JavaScript `Uint8Array`.
 pub type Uint8Array

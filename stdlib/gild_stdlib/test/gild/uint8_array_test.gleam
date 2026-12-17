@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
-import gleam/result
 import gild/uint8_array.{type Uint8Array}
+import gleam/result
 
 @external(javascript, "./uint8_array_test_ffi.mjs", "of")
 fn of(bytes: List(Int)) -> Uint8Array

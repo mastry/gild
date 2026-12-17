@@ -62,13 +62,12 @@ pub fn evaluation_order_in_arguments_test() {
 }
 
 fn in_block(s: String) -> Result(#(Int, Int), String) {
-  Ok(#(
-    side("a", 1),
-    {
+  Ok(
+    #(side("a", 1), {
       let n = parse(s)?
       side("b", n)
-    },
-  ))
+    }),
+  )
 }
 
 pub fn try_inside_a_block_in_a_strict_position_test() {
@@ -127,13 +126,12 @@ pub async fn try_with_await_test() {
 }
 
 async fn async_in_block(s: String) -> Result(#(Int, Int), String) {
-  Ok(#(
-    side("a", 1),
-    {
+  Ok(
+    #(side("a", 1), {
       let n = await fetch(s)?
       side("b", n)
-    },
-  ))
+    }),
+  )
 }
 
 pub async fn try_inside_an_async_block_in_a_strict_position_test() {

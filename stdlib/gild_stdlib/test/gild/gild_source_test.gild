@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: 2026 The Gild contributors
-
 //// Checks that the bundled gleeunit finds test modules written in `.gild`
 //// files, and that `.gild` sources import `gild_stdlib` modules.
+
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
 
 import gild/js_error
 

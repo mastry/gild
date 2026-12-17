@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2026 The Gild contributors
 
-import gleam/dynamic/decode
-import gleam/list
 import gild/js_error
 import gild/promise
+import gleam/dynamic/decode
+import gleam/list
 
 // Test helpers. `await` doesn't exist yet, so these read a promise's value
 // through FFI. gleeunit waits for a test that returns a JavaScript promise.
