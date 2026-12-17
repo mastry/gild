@@ -133,6 +133,11 @@ fn all_files_have_copyright_notice() {
                     return None;
                 }
 
+                // package.json can't hold a comment.
+                "json" if path.starts_with("../test/") && file_name == "package.json" => {
+                    return None;
+                }
+
                 // GitHub templates
                 "md" if path.starts_with("../.github/") => return None,
 

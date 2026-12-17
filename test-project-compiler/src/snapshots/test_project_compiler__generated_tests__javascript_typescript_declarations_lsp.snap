@@ -14,16 +14,6 @@ export * from "../prelude.mjs";
 //// javascript_typescript_declarations/_gild/lsp/javascript/fingerprint
 <gleam compiler version string> cache-format-2 1
 
-//// javascript_typescript_declarations/_gild/lsp/javascript/package.json
-{
-  "type": "module",
-  "imports": {
-    "#gild/prelude": "./prelude.mjs",
-    "#gild/option": "./gleam_stdlib/gleam/option.mjs"
-  }
-}
-
-
 //// javascript_typescript_declarations/_gild/lsp/javascript/prelude.d.mts
 <typescript prelude>
 

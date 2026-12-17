@@ -41,17 +41,6 @@ use camino::Utf8PathBuf;
 /// rebuilt instead of failing to read their caches.
 const CACHE_FORMAT: u32 = 2;
 
-/// Written to the JavaScript build directory. `#gild/prelude` and `#gild/option`
-/// resolve from any FFI file in it, whatever its directory depth.
-const BUILD_PACKAGE_JSON: &str = r##"{
-  "type": "module",
-  "imports": {
-    "#gild/prelude": "./prelude.mjs",
-    "#gild/option": "./gleam_stdlib/gleam/option.mjs"
-  }
-}
-"##;
-
 #[derive(Debug, Clone, Copy)]
 pub struct Options {
     pub mode: Mode,
@@ -309,14 +298,6 @@ where
         let path = build.join("prelude.mjs");
         if !self.io.is_file(&path) {
             self.io.write(&path, crate::javascript::PRELUDE)?;
-        }
-
-        // Write the package.json that lets FFI files import Gleam values by a
-        // name that doesn't depend on their directory depth. It also makes
-        // `.js` files in the build directory ES modules, as `.mjs` files are.
-        let path = build.join("package.json");
-        if self.io.read(&path).ok().as_deref() != Some(BUILD_PACKAGE_JSON) {
-            self.io.write(&path, BUILD_PACKAGE_JSON)?;
         }
 
         // Write the TypeScript prelude, if asked for

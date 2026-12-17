@@ -116,7 +116,17 @@ where
             self.io.mkdir(parent)?;
         }
 
-        self.io.copy(&file, &destination)?;
+        // `#gild/...` imports become paths relative to the copied file, so
+        // they work at any directory depth without a package.json in the
+        // build directory.
+        match self.io.read(&file) {
+            Ok(text) if text.contains("#gild/") => {
+                let depth = relative_path.components().count() - 1;
+                self.io
+                    .write(&destination, &rewrite_gild_imports(&text, depth))?;
+            }
+            Ok(_) | Err(_) => self.io.copy(&file, &destination)?,
+        }
         Ok(())
     }
 
@@ -175,4 +185,28 @@ where
             file: existing.to_string(),
         })
     }
+}
+
+/// Replaces the `#gild/prelude` and `#gild/option` specifiers in a JavaScript
+/// file `depth` directories below its package's build directory. The prelude
+/// is the package's own `gleam.mjs`, which re-exports it. `gleam/option` is
+/// in the sibling `gleam_stdlib` package, as compiled modules import it.
+fn rewrite_gild_imports(text: &str, depth: usize) -> String {
+    let up = "../".repeat(depth);
+    let prelude = if depth == 0 {
+        "./gleam.mjs".to_string()
+    } else {
+        format!("{up}gleam.mjs")
+    };
+    let option = format!("{up}../gleam_stdlib/gleam/option.mjs");
+    let mut text = text.to_string();
+    for (specifier, path) in [("#gild/prelude", &prelude), ("#gild/option", &option)] {
+        for quote in ['"', '\'', '`'] {
+            text = text.replace(
+                &format!("{quote}{specifier}{quote}"),
+                &format!("{quote}{path}{quote}"),
+            );
+        }
+    }
+    text
 }

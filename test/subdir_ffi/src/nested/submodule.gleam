@@ -28,3 +28,6 @@ pub fn some_x() -> Option(String)
 
 @external(javascript, "./plain_ffi.js", "plain")
 pub fn plain() -> String
+
+@external(javascript, "./submodule_ffi.mjs", "app_greeting")
+pub fn app_greeting() -> String

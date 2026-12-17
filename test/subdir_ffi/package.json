@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "#app/greeting": "./js/greeting.mjs",
+    "#gild/prelude": "./_gild/dev/javascript/prelude.mjs",
+    "#gild/option": "./_gild/dev/javascript/gleam_stdlib/gleam/option.mjs"
+  }
+}

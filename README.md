@@ -101,15 +101,11 @@ import { Result$Ok, Result$Error, toList, BitArray } from "#gild/prelude";
 import { Option$Some, Option$None } from "#gild/option";
 ```
 
-The build writes these names into a package.json in its output directory, and
-`gild build` adds them to the project's own package.json, if it has one, so
-editors resolve them too. Importing `../gleam.mjs` still works, but the number
-of `../` depends on where the file is.
-
-Because the build's output directory has its own package.json, compiled code
-and FFI files don't see the project's package.json. Its other `imports`
-entries, a self-reference by package name, and fields such as `sideEffects`
-don't apply to them. Packages in `node_modules` still resolve as before.
+When the build copies a JavaScript file into its output directory, it replaces
+these names with paths relative to the copy. `gild build` also adds them to the
+project's own package.json, if it has one, so editors resolve them. Importing
+`../gleam.mjs` still works, but the number of `../` depends on where the file
+is.
 
 ## Building
 

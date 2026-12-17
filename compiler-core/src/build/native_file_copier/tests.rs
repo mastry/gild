@@ -649,3 +649,69 @@ fn erlang_and_elixir_files_are_not_copied() {
         fs.into_contents(),
     );
 }
+
+fn copied(source_path: &str, source: &str, out_path: &str) -> String {
+    let fs = InMemoryFileSystem::new();
+    fs.write(&Utf8Path::new(source_path), source).unwrap();
+    let copier = NativeFileCopier::new(fs.clone(), root(), root_out());
+    copier.run().unwrap();
+    let bytes = fs
+        .into_contents()
+        .remove(&Utf8PathBuf::from(out_path))
+        .expect("copied file");
+    String::from_utf8(bytes.as_bytes().to_vec()).expect("text")
+}
+
+#[test]
+fn gild_prelude_import_is_rewritten_at_the_top_level() {
+    assert_eq!(
+        copied(
+            "/src/ffi.mjs",
+            "import { Result$Ok } from \"#gild/prelude\";\n",
+            "/out/ffi.mjs"
+        ),
+        "import { Result$Ok } from \"./gleam.mjs\";\n"
+    );
+}
+
+#[test]
+fn gild_prelude_import_is_rewritten_in_a_subdirectory() {
+    assert_eq!(
+        copied(
+            "/src/a/b/ffi.mjs",
+            "import { toList } from '#gild/prelude';\n",
+            "/out/a/b/ffi.mjs"
+        ),
+        "import { toList } from '../../gleam.mjs';\n"
+    );
+}
+
+#[test]
+fn gild_option_import_is_rewritten() {
+    assert_eq!(
+        copied(
+            "/src/a/ffi.mjs",
+            "import { Option$Some } from \"#gild/option\";\n",
+            "/out/a/ffi.mjs"
+        ),
+        "import { Option$Some } from \"../../gleam_stdlib/gleam/option.mjs\";\n"
+    );
+}
+
+#[test]
+fn gild_imports_are_rewritten_in_test_files() {
+    assert_eq!(
+        copied(
+            "/test/x/ffi.js",
+            "export { Result$Ok } from \"#gild/prelude\";\nconst m = await import(\"#gild/option\");\n",
+            "/out/x/ffi.js"
+        ),
+        "export { Result$Ok } from \"../gleam.mjs\";\nconst m = await import(\"../../gleam_stdlib/gleam/option.mjs\");\n"
+    );
+}
+
+#[test]
+fn other_text_is_left_alone() {
+    let source = "// see #gild/prelude\nconst s = \"#gild/prelude/x\";\n";
+    assert_eq!(copied("/src/ffi.mjs", source, "/out/ffi.mjs"), source);
+}

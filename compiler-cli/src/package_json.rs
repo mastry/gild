@@ -3,7 +3,8 @@
 
 //! Adds the `#gild/prelude` and `#gild/option` imports to the project's own
 //! package.json, so editors resolve them in FFI files under `src/`. The build
-//! directory has its own package.json for runtimes and bundlers.
+//! copies FFI files with these names rewritten to relative paths, so runtimes
+//! and bundlers don't need them.
 
 use camino::Utf8Path;
 use gleam_core::diagnostic::{Diagnostic, Level};

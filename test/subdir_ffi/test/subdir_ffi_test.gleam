@@ -10,4 +10,5 @@ pub fn main() {
   let assert Ok(1) = submodule.ok_one()
   let assert Some("x") = submodule.some_x()
   let assert "plain" = submodule.plain()
+  let assert "hello from #app" = submodule.app_greeting()
 }
