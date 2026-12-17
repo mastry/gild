@@ -38,7 +38,12 @@ pub fn from_js(promise: JsPromise(a)) -> Promise(Result(a, JsError))
 /// }
 /// ```
 ///
-/// Crashes from Gleam code, such as `panic`, `todo`, `assert` or a failed
-/// `let assert`, are not caught: the returned promise rejects.
+/// A function that returns something other than a promise, which means the
+/// FFI function's type is wrong, gives an `Error` holding a `TypeError`.
+///
+/// A crash from Gleam code while `run` is called, such as `panic`, `todo`,
+/// `assert` or a failed `let assert`, is not caught: the returned promise
+/// rejects. Once the promise exists, a crash in a Gleam callback that the
+/// promise runs is a rejection like any other and becomes `Error`.
 @external(javascript, "./promise_ffi.mjs", "try_js")
 pub fn try_js(run: fn() -> JsPromise(a)) -> Promise(Result(a, JsError))

@@ -17,5 +17,29 @@ export function try_js(run) {
     if (isGleamControlFlow(error)) return Promise.reject(error);
     return Promise.resolve(Result$Error(error));
   }
+  // An FFI function typed `JsPromise` that returns something else is a
+  // binding bug; report it as an `Error` rather than crashing on `.then`.
+  if (!isThenable(pending)) {
+    const error = new TypeError(
+      `promise.try_js: the function returned ${describe(pending)}, not a promise`,
+    );
+    return Promise.resolve(Result$Error(error));
+  }
   return promiseFromJs(pending);
+}
+
+function isThenable(value) {
+  if (value === null) return false;
+  if (typeof value !== "object" && typeof value !== "function") return false;
+  try {
+    return typeof value.then === "function";
+  } catch {
+    return false;
+  }
+}
+
+function describe(value) {
+  if (value === null) return "null";
+  if (typeof value === "object") return "an object";
+  return typeof value === "undefined" ? "undefined" : `a ${typeof value}`;
 }

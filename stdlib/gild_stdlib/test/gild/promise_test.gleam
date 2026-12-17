@@ -33,6 +33,9 @@ fn count_call() -> JsPromise(Int)
 @external(javascript, "./promise_test_ffi.mjs", "call_count")
 fn call_count() -> Int
 
+@external(javascript, "./promise_test_ffi.mjs", "js_not_a_promise")
+fn js_not_a_promise() -> JsPromise(Int)
+
 pub fn from_js_fulfilled_test() {
   use result <- then(promise.from_js(js_resolve(42)))
   assert result == Ok(42)
@@ -95,4 +98,9 @@ pub fn try_js_calls_the_thunk_right_away_after_many_calls_test() {
   let before = call_count()
   list.each(list.repeat(Nil, 600), fn(_) { promise.try_js(count_call) })
   assert call_count() == before + 600
+}
+
+pub async fn try_js_a_non_promise_is_an_error_test() -> Nil {
+  let assert Error(reason) = await promise.try_js(js_not_a_promise)
+  assert js_error.name(reason) == "TypeError"
 }

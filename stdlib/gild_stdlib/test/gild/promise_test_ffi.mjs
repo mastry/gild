@@ -22,3 +22,4 @@ export const count_call = () => {
   return Promise.resolve(calls);
 };
 export const call_count = () => calls;
+export const js_not_a_promise = () => undefined;
