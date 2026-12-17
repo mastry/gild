@@ -93,6 +93,19 @@ Write a JavaScript file and use `@external(javascript, "./file.mjs", "name")`
 when the code is more than one call: callbacks, promises that can reject, or
 anything that builds Gleam values.
 
+A JavaScript file that builds Gleam values imports them by a fixed name, which
+works at any directory depth:
+
+```js
+import { Result$Ok, Result$Error, toList, BitArray } from "#gild/prelude";
+import { Option$Some, Option$None } from "#gild/option";
+```
+
+The build writes these names into a package.json in its output directory, and
+`gild build` adds them to the project's own package.json, if it has one, so
+editors resolve them too. Importing `../gleam.mjs` still works, but the number
+of `../` depends on where the file is.
+
 ## Building
 
 Requires a stable Rust toolchain and Node.js.

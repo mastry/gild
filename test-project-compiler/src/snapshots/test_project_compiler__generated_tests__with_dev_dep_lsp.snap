@@ -9,5 +9,15 @@ export * from "../prelude.mjs";
 //// with_dev_dep/_gild/lsp/javascript/fingerprint
 <gleam compiler version string> cache-format-2 0
 
+//// with_dev_dep/_gild/lsp/javascript/package.json
+{
+  "type": "module",
+  "imports": {
+    "#gild/prelude": "./prelude.mjs",
+    "#gild/option": "./gleam_stdlib/gleam/option.mjs"
+  }
+}
+
+
 //// with_dev_dep/_gild/lsp/javascript/prelude.mjs
 <javascript prelude>
