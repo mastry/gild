@@ -209,7 +209,7 @@ where
 
         tracing::debug!("performing_code_generation");
 
-        if let Err(error) = self.perform_codegen(&modules) {
+        if let Err(error) = self.perform_codegen(&modules, existing_modules) {
             return error.into();
         }
 
@@ -282,7 +282,11 @@ where
         Ok(())
     }
 
-    fn perform_codegen(&mut self, modules: &[Module]) -> Result<()> {
+    fn perform_codegen(
+        &mut self,
+        modules: &[Module],
+        importable_modules: &imbl::HashMap<EcoString, type_::ModuleInterface>,
+    ) -> Result<()> {
         if !self.perform_codegen {
             tracing::debug!("skipping_codegen");
             return Ok(());
@@ -295,6 +299,7 @@ where
                 prelude_location,
             } => self.perform_javascript_codegen(
                 modules,
+                importable_modules,
                 *emit_typescript_definitions,
                 *emit_source_maps,
                 prelude_location,
@@ -305,6 +310,7 @@ where
     fn perform_javascript_codegen(
         &mut self,
         modules: &[Module],
+        importable_modules: &imbl::HashMap<EcoString, type_::ModuleInterface>,
         typescript: bool,
         sourcemaps: bool,
         prelude_location: &Utf8Path,
@@ -321,7 +327,7 @@ where
             prelude_location,
             self.root,
         )
-        .render(&self.io, modules, self.stdlib_package())?;
+        .render(&self.io, modules, self.stdlib_package(), importable_modules)?;
 
         if self.copy_native_files {
             self.copy_project_native_files(self.out)?;

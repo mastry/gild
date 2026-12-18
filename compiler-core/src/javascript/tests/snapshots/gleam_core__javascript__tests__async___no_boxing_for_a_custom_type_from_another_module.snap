@@ -13,7 +13,6 @@ pub async fn main(user: User) { pass(user).await }
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -26,7 +25,7 @@ export function pass(user) {
 }
 
 async function pass$async(user) {
-  return $PromiseLayer.wrap(user);
+  return user;
 }
 
 export function main(user) {
@@ -35,5 +34,5 @@ export function main(user) {
 }
 
 async function main$async(user) {
-  return $PromiseLayer.wrap($PromiseLayer.unwrap(await pass(user)));
+  return await pass(user);
 }

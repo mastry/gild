@@ -49,13 +49,14 @@ impl<'a> JavaScript<'a> {
         writer: &impl FileSystemWriter,
         modules: &[Module],
         stdlib_package: StdlibPackage,
+        importable_modules: &imbl::HashMap<ecow::EcoString, crate::type_::ModuleInterface>,
     ) -> Result<()> {
         for module in modules {
             let js_name = module.name.clone();
             if self.typescript == TypeScriptDeclarations::Emit {
                 self.ts_declaration(writer, module, &js_name)?;
             }
-            self.js_module(writer, module, &js_name, stdlib_package)?;
+            self.js_module(writer, module, &js_name, stdlib_package, importable_modules)?;
         }
         self.write_prelude(writer)?;
         Ok(())
@@ -107,6 +108,7 @@ impl<'a> JavaScript<'a> {
         module: &Module,
         js_name: &str,
         stdlib_package: StdlibPackage,
+        importable_modules: &imbl::HashMap<ecow::EcoString, crate::type_::ModuleInterface>,
     ) -> Result<()> {
         let name = format!("{js_name}.mjs");
         let path = self.output_directory.join(name);
@@ -120,6 +122,7 @@ impl<'a> JavaScript<'a> {
             typescript: self.typescript,
             source_map: self.source_map,
             stdlib_package,
+            importable_modules,
         });
         tracing::debug!(name = ?js_name, "Generated js module");
         writer.write(&path, &output)?;

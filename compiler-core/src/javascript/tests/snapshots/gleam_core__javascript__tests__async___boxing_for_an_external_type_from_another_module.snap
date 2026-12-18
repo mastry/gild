@@ -1,0 +1,39 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\nimport other.{type Task}\n\npub async fn pass(task: Task) -> Task { task }\n\npub async fn main(task: Task) { pass(task).await }\n"
+---
+----- SOURCE CODE
+
+import other.{type Task}
+
+pub async fn pass(task: Task) -> Task { task }
+
+pub async fn main(task: Task) { pass(task).await }
+
+
+----- COMPILED JAVASCRIPT
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+import * as $other from "../other.mjs";
+
+export function pass(task) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => pass$async(task));
+  return $asyncReturn(pass$async(task));
+}
+
+async function pass$async(task) {
+  return $PromiseLayer.wrap(task);
+}
+
+export function main(task) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async(task));
+  return $asyncReturn(main$async(task));
+}
+
+async function main$async(task) {
+  return $PromiseLayer.wrap($PromiseLayer.unwrap(await pass(task)));
+}

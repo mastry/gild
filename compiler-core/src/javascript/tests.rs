@@ -155,6 +155,17 @@ macro_rules! assert_ts_def {
 }
 
 pub fn compile(src: &str, deps: Vec<(&str, &str, &str)>) -> TypedModule {
+    compile_with_modules(src, deps).0
+}
+
+/// The typed module and the interfaces of the modules it can import.
+pub fn compile_with_modules(
+    src: &str,
+    deps: Vec<(&str, &str, &str)>,
+) -> (
+    TypedModule,
+    imbl::HashMap<EcoString, crate::type_::ModuleInterface>,
+) {
     let mut modules = imbl::HashMap::new();
     let ids = UniqueIdGenerator::new();
     // DUPE: preludeinsertion
@@ -206,7 +217,7 @@ pub fn compile(src: &str, deps: Vec<(&str, &str, &str)>) -> TypedModule {
     let mut config = PackageConfig::default();
     config.name = "thepackage".into();
 
-    crate::analyse::ModuleAnalyzerConstructor::<()> {
+    let module_analyzer = crate::analyse::ModuleAnalyzerConstructor::<()> {
         target: Target::JavaScript,
         ids: &ids,
         origin: Origin::Src,
@@ -216,13 +227,15 @@ pub fn compile(src: &str, deps: Vec<(&str, &str, &str)>) -> TypedModule {
         dev_dependencies: &HashSet::new(),
         target_support: TargetSupport::NotEnforced,
         package_config: &config,
-    }
-    .infer_module(ast, line_numbers, "src/module.gleam".into())
-    .expect("should successfully infer")
+    };
+    let module = module_analyzer
+        .infer_module(ast, line_numbers, "src/module.gleam".into())
+        .expect("should successfully infer");
+    (module, modules)
 }
 
 pub fn compile_js(src: &str, deps: Vec<(&str, &str, &str)>) -> String {
-    let ast = compile(src, deps);
+    let (ast, modules) = compile_with_modules(src, deps);
     let line_numbers = LineNumbers::new(src);
     let stdlib_package = StdlibPackage::Present;
     let (output, _) = module(ModuleConfig {
@@ -234,6 +247,7 @@ pub fn compile_js(src: &str, deps: Vec<(&str, &str, &str)>) -> String {
         stdlib_package,
         path: Utf8Path::new("src/module.gleam"),
         project_root: "project/root".into(),
+        importable_modules: &modules,
     });
 
     output.replace(
@@ -243,7 +257,7 @@ pub fn compile_js(src: &str, deps: Vec<(&str, &str, &str)>) -> String {
 }
 
 pub fn compile_js_with_source_map(src: &str, deps: Vec<(&str, &str, &str)>) -> (String, SourceMap) {
-    let ast = compile(src, deps);
+    let (ast, modules) = compile_with_modules(src, deps);
     let line_numbers = LineNumbers::new(src);
     let stdlib_package = StdlibPackage::Present;
     let (output, source_map) = module(ModuleConfig {
@@ -255,6 +269,7 @@ pub fn compile_js_with_source_map(src: &str, deps: Vec<(&str, &str, &str)>) -> (
         stdlib_package,
         path: Utf8Path::new("src/module.gleam"),
         project_root: "project/root".into(),
+        importable_modules: &modules,
     });
     let source_map = source_map.expect("source map should always be present");
 

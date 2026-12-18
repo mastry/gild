@@ -380,7 +380,7 @@ pub async fn main(p: Promise(Int), j: JsPromise(Int), task: Task) {
 }
 
 #[test]
-fn boxing_for_a_custom_type_from_another_module() {
+fn no_boxing_for_a_custom_type_from_another_module() {
     assert_js!(
         (
             "thepackage",
@@ -393,6 +393,20 @@ import other.{type User}
 pub async fn pass(user: User) -> User { user }
 
 pub async fn main(user: User) { pass(user).await }
+"#
+    );
+}
+
+#[test]
+fn boxing_for_an_external_type_from_another_module() {
+    assert_js!(
+        ("thepackage", "other", "pub type Task"),
+        r#"
+import other.{type Task}
+
+pub async fn pass(task: Task) -> Task { task }
+
+pub async fn main(task: Task) { pass(task).await }
 "#
     );
 }

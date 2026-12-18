@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
-use crate::type_::{JS_PROMISE, PROMISE, TypeVar, is_prelude_module};
+use crate::type_::{JS_PROMISE, ModuleInterface, PROMISE, TypeVar, is_prelude_module};
 use num_bigint::BigInt;
 use num_traits::Signed;
 use vec1::Vec1;
@@ -462,6 +462,10 @@ pub(crate) struct Generator<'module, 'ast, 'doc> {
     /// values are records and never promises.
     pub record_types: Rc<HashSet<EcoString>>,
 
+    /// The interfaces of the modules this one can import, which say the
+    /// same of a custom type from another module.
+    pub importable_modules: Option<&'module imbl::HashMap<EcoString, ModuleInterface>>,
+
     /// How many IIFEs deep the generator is inside the current function. A
     /// `return` inside an IIFE would only leave the IIFE, so `?` can't
     /// return early there.
@@ -517,6 +521,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             async_return_boxed: true,
             standalone_await: false,
             record_types: Rc::new(HashSet::new()),
+            importable_modules: None,
             iife_depth: 0,
             try_throw_used: false,
             source_map_builder,
@@ -879,11 +884,10 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     /// Whether a value of this type may be a JavaScript promise, which has
     /// to be boxed with `PromiseLayer` when it is what an async function
     /// returns. Types known not to be one are functions, tuples, the
-    /// prelude's types other than the promises, and this module's custom
-    /// types that have constructors. Any other type may be: a type variable
-    /// stands for any type, and an external type, `Dynamic` included, is
-    /// whatever JavaScript made it. A custom type from another module is
-    /// taken to be one too, as only its name is known here.
+    /// prelude's types other than the promises, and custom types that have
+    /// constructors, whose values are records. Any other type may be: a
+    /// type variable stands for any type, and an external type, `Dynamic`
+    /// included, is whatever JavaScript made it.
     pub fn may_be_promise(&self, type_: &Type) -> bool {
         match type_ {
             Type::Fn { .. } | Type::Tuple { .. } => false,
@@ -894,9 +898,14 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             Type::Named { module, name, .. } if is_prelude_module(module) => {
                 name == PROMISE || name == JS_PROMISE
             }
-            Type::Named { module, name, .. } => {
-                *module != self.module_name || !self.record_types.contains(name)
+            Type::Named { module, name, .. } if *module == self.module_name => {
+                !self.record_types.contains(name)
             }
+            Type::Named { module, name, .. } => !self
+                .importable_modules
+                .and_then(|modules| modules.get(module))
+                .and_then(|module| module.types_value_constructors.get(name))
+                .is_some_and(|constructors| !constructors.variants.is_empty()),
         }
     }
 

@@ -105,6 +105,7 @@ pub struct Generator<'a> {
     /// The custom types of this module that have constructors. Their values
     /// are records, so they are never promises.
     record_types: Rc<HashSet<EcoString>>,
+    importable_modules: &'a imbl::HashMap<EcoString, crate::type_::ModuleInterface>,
     /// Relative path to the module, surrounded in `"`s to make it a string, and with `\`s escaped
     /// to `\\`.
     src_path: EcoString,
@@ -121,6 +122,7 @@ impl<'a, 'doc> Generator<'a> {
             src: _,
             path: _,
             project_root,
+            importable_modules,
         } = config;
         let current_module_name_segments_count = module.name.split('/').count();
 
@@ -139,6 +141,7 @@ impl<'a, 'doc> Generator<'a> {
             .collect();
         Self {
             record_types: Rc::new(record_types),
+            importable_modules,
             current_module_name_segments_count,
             line_numbers,
             module,
@@ -1291,6 +1294,7 @@ impl<'a, 'doc> Generator<'a> {
         );
 
         generator.record_types = self.record_types.clone();
+        generator.importable_modules = Some(self.importable_modules);
         generator.in_async_function = function.is_async;
         generator.async_return_boxed = function
             .return_type
@@ -1521,6 +1525,9 @@ pub struct ModuleConfig<'a> {
     pub stdlib_package: StdlibPackage,
     pub path: &'a Utf8Path,
     pub project_root: &'a Utf8Path,
+    /// The interfaces of the modules this one can import, to tell whether a
+    /// custom type from another module has constructors.
+    pub importable_modules: &'a imbl::HashMap<EcoString, crate::type_::ModuleInterface>,
 }
 
 pub fn module(config: ModuleConfig<'_>) -> (String, Option<SourceMap>) {
