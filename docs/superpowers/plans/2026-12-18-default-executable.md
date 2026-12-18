@@ -172,4 +172,4 @@ Cut the bundling entry down to what remains: several entrypoints in one project,
   made it unresponsive.
 - [x] `cargo clippy` and `cargo fmt --check`
 - [x] `make test`
-- [ ] Ask before merging into `main`.
+- [x] Ask before merging into `main`.
