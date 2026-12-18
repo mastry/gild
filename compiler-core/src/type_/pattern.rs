@@ -40,6 +40,11 @@ pub struct PatternTyper<'a, 'b> {
 
     pub error_encountered: bool,
 
+    /// Whether the value being matched on is a `Promise`, so a pattern that
+    /// doesn't match it is most likely there because of a forgotten
+    /// `.await`.
+    subject_is_promise: bool,
+
     /// Variables which have been assigned in the current pattern. We can't
     /// register them immediately. If we're in a bit array, variables that are
     /// assigned in the pattern can be used as part of the pattern, e.g.
@@ -116,6 +121,7 @@ impl<'a, 'b> PatternTyper<'a, 'b> {
             minimum_required_version: Version::new(0, 1, 0),
             problems,
             error_encountered: false,
+            subject_is_promise: false,
             variables: HashMap::new(),
             position,
         }
@@ -327,7 +333,9 @@ impl<'a, 'b> PatternTyper<'a, 'b> {
         for (pattern, subject) in multi_pattern.into_iter().zip(subjects) {
             let subject_variable = Self::subject_variable(subject);
 
+            self.subject_is_promise = subject.type_().promise_value_type().is_some();
             let pattern = self.unify(pattern, subject.type_(), subject_variable);
+            self.subject_is_promise = false;
             typed_multi.push(pattern);
         }
 
@@ -343,7 +351,9 @@ impl<'a, 'b> PatternTyper<'a, 'b> {
     ) -> TypedPattern {
         let subject_variable = Self::subject_variable(subject);
 
+        self.subject_is_promise = subject.type_().promise_value_type().is_some();
         let typed_pattern = self.unify(pattern, subject.type_(), subject_variable);
+        self.subject_is_promise = false;
         self.register_variables();
         typed_pattern
     }
@@ -1523,6 +1533,25 @@ impl<'a, 'b> PatternTyper<'a, 'b> {
     }
 
     fn error(&mut self, error: Error) {
+        // A mismatch with the promise itself, not one inside a pattern that
+        // is nested in another.
+        let on_promise = if let Error::CouldNotUnify {
+            expected,
+            given,
+            situation: None,
+            ..
+        } = &error
+        {
+            self.subject_is_promise
+                && (expected.promise_value_type().is_some() || given.promise_value_type().is_some())
+        } else {
+            false
+        };
+        let error = if on_promise {
+            error.with_unify_error_situation(UnifyErrorSituation::PatternOnPromise)
+        } else {
+            error
+        };
         self.problems.error(error);
         self.error_encountered = true;
     }

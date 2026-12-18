@@ -300,7 +300,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             implementations,
             purity,
             current_function_definition: definition,
-            await_context: AwaitContext::NotAsync,
+            await_context: AwaitContext::NotAsync(AwaitPlace::ModuleFunction),
             try_return_type: None,
             first_try_location: None,
             minimum_required_version: Version::new(0, 1, 0),
@@ -1346,14 +1346,10 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
     ) -> TypedExpr {
         match self.await_context {
             AwaitContext::Async => (),
-            AwaitContext::NotAsync => self.problems.error(Error::AwaitOutsideAsyncFunction {
-                location: keyword_location,
-                in_use_callback: false,
-            }),
-            AwaitContext::UseCallbackInAsync => {
+            AwaitContext::NotAsync(place) => {
                 self.problems.error(Error::AwaitOutsideAsyncFunction {
                     location: keyword_location,
-                    in_use_callback: true,
+                    place,
                 })
             }
         }
@@ -5880,12 +5876,10 @@ fn static_compare(one: &TypedExpr, other: &TypedExpr) -> StaticComparison {
 /// Where `await` may be used. Only the body of an async function allows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AwaitContext {
-    NotAsync,
     Async,
-    /// A `use` callback inside an async function. The callback is a separate,
-    /// non-async function, so `await` isn't allowed, but the error explains
-    /// why.
-    UseCallbackInAsync,
+    /// In a function that isn't async. The error for an `.await` says which
+    /// kind of function, as what to do about it differs.
+    NotAsync(AwaitPlace),
 }
 
 impl AwaitContext {
@@ -5894,18 +5888,22 @@ impl AwaitContext {
         if is_async {
             return AwaitContext::Async;
         }
-        match (outer, kind) {
-            (
-                AwaitContext::Async | AwaitContext::UseCallbackInAsync,
-                FunctionLiteralKind::Use { .. },
-            ) => AwaitContext::UseCallbackInAsync,
-            (
-                AwaitContext::NotAsync | AwaitContext::Async | AwaitContext::UseCallbackInAsync,
-                FunctionLiteralKind::Use { .. }
-                | FunctionLiteralKind::Anonymous { .. }
-                | FunctionLiteralKind::Capture { .. },
-            ) => AwaitContext::NotAsync,
-        }
+        let in_async_function = match outer {
+            AwaitContext::Async => true,
+            AwaitContext::NotAsync(AwaitPlace::AnonymousFunction { in_async_function }) => {
+                in_async_function
+            }
+            AwaitContext::NotAsync(
+                AwaitPlace::ModuleFunction | AwaitPlace::UseCallback | AwaitPlace::FunctionCapture,
+            ) => false,
+        };
+        AwaitContext::NotAsync(match kind {
+            FunctionLiteralKind::Anonymous { .. } => {
+                AwaitPlace::AnonymousFunction { in_async_function }
+            }
+            FunctionLiteralKind::Use { .. } => AwaitPlace::UseCallback,
+            FunctionLiteralKind::Capture { .. } => AwaitPlace::FunctionCapture,
+        })
     }
 }
 

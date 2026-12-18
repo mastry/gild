@@ -1,0 +1,52 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\nasync fn load() { Ok(1) }\n\npub async fn main() {\n  case load() {\n    Ok(n) -> n\n    Error(Nil) -> 0\n  }\n}\n"
+---
+----- SOURCE CODE
+
+async fn load() { Ok(1) }
+
+pub async fn main() {
+  case load() {
+    Ok(n) -> n
+    Error(Nil) -> 0
+  }
+}
+
+
+----- ERROR
+error: Type mismatch
+  ┌─ /src/one/two.gleam:6:5
+  │
+6 │     Ok(n) -> n
+  │     ^^^^^
+
+The value being matched on is a `Promise`, and this pattern can't match one.
+
+Expected type:
+
+    Promise(Result(Int, a))
+
+Found type:
+
+    Result(Int, b)
+
+Hint: Did you mean to add `.await` to the value being matched on?
+
+error: Type mismatch
+  ┌─ /src/one/two.gleam:7:5
+  │
+7 │     Error(Nil) -> 0
+  │     ^^^^^^^^^^
+
+The value being matched on is a `Promise`, and this pattern can't match one.
+
+Expected type:
+
+    Promise(Result(Int, a))
+
+Found type:
+
+    Result(b, Nil)
+
+Hint: Did you mean to add `.await` to the value being matched on?

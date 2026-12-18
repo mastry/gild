@@ -14,9 +14,9 @@ use crate::requirement;
 use crate::strings::{to_snake_case, to_upper_camel_case};
 use crate::type_::collapse_links;
 use crate::type_::error::{
-    IncorrectArityContext, InvalidImportKind, MissingAnnotation, ModuleValueUsageContext, Named,
-    RecordField, UnexpectedLabelledArgKind, UnknownField, UnknownTypeHint,
-    UnsafeRecordUpdateReason,
+    AwaitPlace, IncorrectArityContext, InvalidImportKind, MissingAnnotation,
+    ModuleValueUsageContext, Named, RecordField, UnexpectedLabelledArgKind, UnknownField,
+    UnknownTypeHint, UnsafeRecordUpdateReason,
 };
 use crate::type_::printer::{Names, Printer};
 use crate::type_::{FieldAccessUsage, error::PatternMatchKind};
@@ -3159,10 +3159,17 @@ But function expects:
                 ),
             };
 
+            let hint = match situation {
+                Some(UnifyErrorSituation::PatternOnPromise) => {
+                    Some("Did you mean to add `.await` to the value being matched on?".into())
+                }
+                Some(_) | None => None,
+            };
+
             Diagnostic {
                 title: "Type mismatch".into(),
                 text,
-                hint: None,
+                hint,
                 level: Level::Error,
                 location: Some(Location {
                     label: Label {
@@ -4931,32 +4938,60 @@ Consider removing the deprecation attribute on the variant.",
             }
         }
 
-        TypeError::AwaitOutsideAsyncFunction {
-            location,
-            in_use_callback,
-        } => {
-            let text = if *in_use_callback {
-                "`.await` can't be used here because it is inside a `use` callback. \
+        TypeError::AwaitOutsideAsyncFunction { location, place } => {
+            let (text, hint) = match place {
+                AwaitPlace::ModuleFunction => (
+                    "`.await` can only be used directly inside an `async fn`.",
+                    Some("Add `async` before the `fn` of this function."),
+                ),
+                AwaitPlace::AnonymousFunction {
+                    in_async_function: true,
+                } => (
+                    "`.await` can't be used here because it is inside an anonymous \
+function that isn't async. An `.await` belongs to the innermost function around \
+it, and the `async` of the function outside doesn't cover this one.",
+                    Some(
+                        "Add `async` before the `fn` of the anonymous function. It then \
+returns a `Promise`.",
+                    ),
+                ),
+                AwaitPlace::AnonymousFunction {
+                    in_async_function: false,
+                } => (
+                    "`.await` can't be used here because it is inside an anonymous \
+function that isn't async.",
+                    Some(
+                        "Add `async` before the `fn` of the anonymous function. It then \
+returns a `Promise`.",
+                    ),
+                ),
+                AwaitPlace::UseCallback => (
+                    "`.await` can't be used here because it is inside a `use` callback. \
 The rest of the block after `use` becomes an anonymous function, and that \
-function isn't async."
-            } else {
-                "`.await` can only be used directly inside an `async fn`."
+function isn't async.",
+                    None,
+                ),
+                AwaitPlace::FunctionCapture => (
+                    "`.await` can only be used directly inside an `async fn`, and \
+this one is inside a function capture.",
+                    None,
+                ),
             };
             Diagnostic {
-            title: "Await outside an async function".to_string(),
-            text: wrap(text),
-            hint: None,
-            level: Level::Error,
-            location: Some(Location {
-                label: Label {
-                    text: None,
-                    span: *location,
-                },
-                path: path.clone(),
-                src: src.clone(),
-                extra_labels: vec![],
-            }),
-        }
+                title: "Await outside an async function".to_string(),
+                text: wrap(text),
+                hint: hint.map(Into::into),
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
         }
 
         TypeError::AwaitJsPromise { location } => Diagnostic {

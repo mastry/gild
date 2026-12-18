@@ -62,6 +62,17 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   was expected, such as `one() + 1` for an async `one`, now has the hint "Did
   you mean to add `.await`?".
 
+- The error for an `.await` outside an async function now says how to fix it.
+  In a module function the hint is to add `async` before its `fn`. In an
+  anonymous function the error says that the function isn't async, and that
+  the `async` of a function around it doesn't cover it, and the hint is to
+  add `async` before the anonymous function's `fn`. A `use` callback gets its
+  own explanation in a function that isn't async too.
+
+- A pattern that can't match because the value being matched on is a
+  `Promise`, as in `case fetch(url) { Ok(response) -> ... }`, now says so and
+  has the hint "Did you mean to add `.await` to the value being matched on?".
+
 - `?` now converts errors. A variant of an error type can be marked `@from`,
   and in a function that returns that error type, `?` wraps an error of the
   variant's field type in the variant:

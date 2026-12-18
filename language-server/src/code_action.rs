@@ -10990,7 +10990,9 @@ impl<'a> AddAsync<'a> {
             .filter_map(|error| match error {
                 type_::Error::AwaitOutsideAsyncFunction {
                     location,
-                    in_use_callback: false,
+                    place:
+                        type_::error::AwaitPlace::ModuleFunction
+                        | type_::error::AwaitPlace::AnonymousFunction { .. },
                 } => Some(*location),
                 _ => None,
             })

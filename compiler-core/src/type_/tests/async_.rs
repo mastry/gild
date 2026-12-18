@@ -693,3 +693,116 @@ pub async fn main() {
 "
     );
 }
+
+// `.await` in a function that isn't async: the message says which kind of
+// function it is in.
+
+#[test]
+fn await_in_plain_anonymous_function_inside_async_function() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn apply(f: fn() -> a) -> a { f() }
+
+pub async fn main() {
+  apply(fn() { one().await })
+}
+"
+    );
+}
+
+#[test]
+fn await_in_plain_anonymous_function_inside_plain_function() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn apply(f: fn() -> a) -> a { f() }
+
+pub fn main() {
+  apply(fn() { one().await })
+}
+"
+    );
+}
+
+#[test]
+fn await_in_use_callback_inside_plain_function() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn apply(f: fn() -> a) -> a { f() }
+
+pub fn main() {
+  use <- apply
+  one().await
+}
+"
+    );
+}
+
+// A pattern that can't match because the value is a promise.
+
+#[test]
+fn case_on_a_promise() {
+    assert_js_module_error!(
+        "
+async fn load() { Ok(1) }
+
+pub async fn main() {
+  case load() {
+    Ok(n) -> n
+    Error(Nil) -> 0
+  }
+}
+"
+    );
+}
+
+#[test]
+fn let_assert_on_a_promise() {
+    assert_js_module_error!(
+        "
+async fn load() { Ok(1) }
+
+pub async fn main() {
+  let assert Ok(n) = load()
+  n
+}
+"
+    );
+}
+
+#[test]
+fn no_await_hint_for_a_promise_nested_in_the_matched_value() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  case #(1, one()) {
+    #(_, 2) -> 2
+    _ -> 0
+  }
+}
+"
+    );
+}
+
+#[test]
+fn variable_pattern_on_a_promise_is_fine() {
+    assert_js_module_infer!(
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  case one() {
+    promise -> promise.await
+  }
+}
+",
+        vec![("main", "fn() -> Promise(Int)")]
+    );
+}

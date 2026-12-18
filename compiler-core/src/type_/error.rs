@@ -561,7 +561,7 @@ pub enum Error {
     /// ```
     AwaitOutsideAsyncFunction {
         location: SrcSpan,
-        in_use_callback: bool,
+        place: AwaitPlace,
     },
 
     /// `.await` on a `JsPromise`, which may reject. It has to be converted with
@@ -1062,6 +1062,24 @@ impl VariableOrigin {
             VariableSyntax::Generated => None,
         }
     }
+}
+
+/// The function an `.await` is in when that function isn't async.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AwaitPlace {
+    /// The body of a module function.
+    ModuleFunction,
+    /// An anonymous function written with `fn`.
+    AnonymousFunction {
+        /// Whether it is inside an async function, whose `async` might be
+        /// taken to cover it.
+        in_async_function: bool,
+    },
+    /// The callback of a `use`: the rest of the block after it. It has no
+    /// `fn` to put `async` before.
+    UseCallback,
+    /// A function capture, such as `add(_, 1)`.
+    FunctionCapture,
 }
 
 #[derive(Debug, Eq, PartialEq, Clone, serde::Serialize, serde::Deserialize)]
@@ -2103,6 +2121,16 @@ pub enum UnifyErrorSituation {
     FunctionsMismatch {
         reason: FunctionsMismatchReason,
     },
+
+    /// A pattern doesn't match its value because the value is a `Promise`:
+    ///
+    /// ```gleam
+    /// case fetch(url) {
+    ///   Ok(response) -> ...
+    ///   Error(_) -> ...
+    /// }
+    /// ```
+    PatternOnPromise,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2149,6 +2177,10 @@ this list don't match the type of the elements being prepended to it.",
             ),
 
             Self::FunctionsMismatch { .. } => None,
+
+            Self::PatternOnPromise => {
+                Some("The value being matched on is a `Promise`, and this pattern can't match one.")
+            }
         }
     }
 }
