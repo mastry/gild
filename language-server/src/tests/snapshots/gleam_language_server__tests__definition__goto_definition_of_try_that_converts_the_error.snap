@@ -1,0 +1,29 @@
+---
+source: language-server/src/tests/definition.rs
+expression: output
+---
+----- Jumping from `src/app.gleam`
+
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+           ↑
+  Ok(x)
+}
+
+----- Jumped to `src/app.gleam`
+
+pub type AppError {
+  @from
+  Missing(Nil)
+  ↑▔▔▔▔▔▔▔▔▔▔▔
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+  Ok(x)
+}

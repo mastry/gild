@@ -786,6 +786,21 @@ pub type Wibble(a, b) {
 }
 
 #[test]
+fn highlight_custom_type_with_from_variants() {
+    assert_documentation!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Message(reason: String)
+  Other
+}
+"
+    );
+}
+
+#[test]
 fn highlight_opaque_custom_type() {
     assert_documentation!(
         "

@@ -4721,7 +4721,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
 
         // Check the type arguments: the variant makes the function's error
         // type from the value's error type.
-        let constructor_type = self.instantiate(constructor.type_, &mut hashmap![]);
+        let constructor_type = self.instantiate(constructor.type_.clone(), &mut hashmap![]);
         let (arguments, return_type) = constructor_type.fn_types()?;
         let [field_type] = arguments.as_slice() else {
             return None;
@@ -4738,10 +4738,18 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 .register_implicit_value_usage(name.clone());
         }
 
+        let location = match &constructor.variant {
+            ValueConstructorVariant::Record { location, .. } => *location,
+            ValueConstructorVariant::LocalVariable { .. }
+            | ValueConstructorVariant::ModuleConstant { .. }
+            | ValueConstructorVariant::ModuleFn { .. } => return None,
+        };
+
         Some(ErrorConversion {
             package,
             module,
             name,
+            location,
         })
     }
 

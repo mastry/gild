@@ -59,6 +59,51 @@ Packages that don't work:
 A package can also depend on a JavaScript runtime. For example, one that uses
 Node's `fs` doesn't run in a browser or a Cloudflare Worker.
 
+## Errors
+
+`value?` takes the value out of an `Ok`. On an `Error` the enclosing function
+returns that `Error`, so the function must return a `Result`.
+
+```gleam
+pub fn add(a: String, b: String) -> Result(Int, Nil) {
+  Ok(int.parse(a)? + int.parse(b)?)
+}
+```
+
+The error types have to match. To let `?` convert an error to the function's
+error type, mark the variant that wraps it with `@from`:
+
+```gleam
+pub type AppError {
+  @from
+  Parse(ParseError)
+  @from
+  Network(reason: JsError)
+  NotFound
+}
+
+pub async fn load(url: String) -> Result(Int, AppError) {
+  let text = get(url).await?   // Error(e) returns Error(Network(e))
+  Ok(parse(text)?)             // Error(e) returns Error(Parse(e))
+}
+```
+
+- A `@from` variant has exactly one field. The field's type is a custom type
+  or a built in type such as `String`, not a type variable, tuple or function.
+- A type can't have two `@from` variants for the same field type. When two
+  variants wrap the same type, pick one, or leave both unmarked and convert
+  with `result.map_error`.
+- `?` converts in one step: it doesn't go through a second `@from` variant.
+- Both error types must be known where the `?` is, so give the function a
+  return annotation. Without one, the first `?` in the function sets its error
+  type.
+- Only `?` converts. A `Result` returned as it is must already have the
+  function's error type.
+- An opaque type's `@from` variants only apply in the module that defines it.
+
+In an editor, hovering the `?` shows the variant it wraps the error in, and go
+to definition on the `?` goes to that variant.
+
 ## JavaScript interop
 
 A function that only calls JavaScript can say which call to make, with no

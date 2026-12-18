@@ -75,6 +75,8 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
   `gild/http/fetch.FetchError`'s variants are `@from` variants.
 
+  Generated documentation shows `@from` on the variants of a type.
+
 - The `native` endianness option is now supported in bit arrays. JavaScript
   engines are little-endian, so it is the same as `little`.
 
@@ -265,6 +267,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   ([Surya Rose](https://github.com/GearsDatapacks))
 
 ### Language server
+
+- Hovering the `?` of a `?` that converts the error says which `@from`
+  variant the error is wrapped in, and go to definition on that `?` goes to the
+  variant.
 
 - A quick fix rewrites a prefix `await value` to `value.await`, and completion
   after `.` on a `Promise` offers `await`.

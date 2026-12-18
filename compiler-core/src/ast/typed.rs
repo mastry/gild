@@ -20,6 +20,8 @@ pub struct ErrorConversion {
     pub module: EcoString,
     /// The name of the variant.
     pub name: EcoString,
+    /// Where the variant is defined in its module.
+    pub location: SrcSpan,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -433,10 +435,32 @@ impl TypedExpr {
                 self.self_if_contains_location(byte_index)
             }
 
+            // The `?` of a `?` that converts the error is the only place the
+            // `@from` variant shows in the source, so there the node is the
+            // `?` expression and not the value before it.
+            Self::Try {
+                value,
+                location,
+                error_conversion: Some(_),
+                ..
+            } => {
+                if byte_index + 1 >= location.end {
+                    self.self_if_contains_location(byte_index)
+                } else {
+                    value
+                        .find_node(byte_index)
+                        .or_else(|| self.self_if_contains_location(byte_index))
+                }
+            }
+
             Self::NegateBool { value, .. }
             | Self::NegateInt { value, .. }
             | Self::Await { value, .. }
-            | Self::Try { value, .. } => value
+            | Self::Try {
+                value,
+                error_conversion: None,
+                ..
+            } => value
                 .find_node(byte_index)
                 .or_else(|| self.self_if_contains_location(byte_index)),
 
@@ -869,7 +893,6 @@ impl TypedExpr {
             | TypedExpr::Tuple { .. }
             | TypedExpr::NegateBool { .. }
             | TypedExpr::Await { .. }
-            | TypedExpr::Try { .. }
             | TypedExpr::NegateInt { .. }
             | TypedExpr::String { .. }
             | TypedExpr::Block { .. }
@@ -879,6 +902,17 @@ impl TypedExpr {
             | TypedExpr::RecordAccess { .. }
             | TypedExpr::PositionalAccess { .. }
             | Self::Invalid { .. } => None,
+
+            // A `?` that converts the error goes to the `@from` variant it
+            // wraps the error in.
+            TypedExpr::Try {
+                error_conversion, ..
+            } => error_conversion
+                .as_ref()
+                .map(|conversion| DefinitionLocation {
+                    module: Some(conversion.module.clone()),
+                    span: conversion.location,
+                }),
 
             // TODO: test
             // TODO: definition

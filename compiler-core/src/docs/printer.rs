@@ -319,7 +319,16 @@ impl<'a, 'doc> Printer<'a> {
         }
 
         let constructors = arena.concat(constructors.iter().map(|constructor| {
+            // `@from` is part of how the type is used: `?` converts errors
+            // to it with this variant.
+            let from_attribute = if constructor.from_attribute.is_some() {
+                self.colour_span(arena, "@from", ColourClass::Keyword)
+                    .append(arena, LINE_DOCUMENT)
+            } else {
+                EMPTY_DOCUMENT
+            };
             LINE_DOCUMENT
+                .append(arena, from_attribute)
                 .append(arena, self.record_constructor(arena, constructor))
                 .nest(arena, INDENT)
         }));

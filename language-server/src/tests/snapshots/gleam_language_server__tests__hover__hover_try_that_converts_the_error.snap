@@ -1,0 +1,22 @@
+---
+source: language-server/src/tests/hover.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil)\n}\n\npub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {\n  let x = r?\n  Ok(x)\n}\n"
+---
+
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+          ▔↑
+  Ok(x)
+}
+
+
+----- Hover content (markdown) -----
+```gild
+Int
+```
+On `Error`, `?` returns the error wrapped in the `@from` variant `Missing`.

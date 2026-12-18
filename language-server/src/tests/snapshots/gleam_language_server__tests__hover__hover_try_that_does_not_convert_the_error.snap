@@ -1,0 +1,17 @@
+---
+source: language-server/src/tests/hover.rs
+expression: "\npub fn main(r: Result(Int, Nil)) -> Result(Int, Nil) {\n  let x = r?\n  Ok(x)\n}\n"
+---
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, Nil) {
+  let x = r?
+          ▔↑
+  Ok(x)
+}
+
+
+----- Hover content (markdown) -----
+```gild
+Result(Int, Nil)
+```
+A locally defined variable.

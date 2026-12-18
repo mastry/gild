@@ -2366,3 +2366,34 @@ pub fn main() {
         find_position_of("fn(x)")
     );
 }
+
+#[test]
+fn hover_try_that_converts_the_error() {
+    assert_hover!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+  Ok(x)
+}
+",
+        find_position_of("r?").under_char('?')
+    );
+}
+
+#[test]
+fn hover_try_that_does_not_convert_the_error() {
+    assert_hover!(
+        "
+pub fn main(r: Result(Int, Nil)) -> Result(Int, Nil) {
+  let x = r?
+  Ok(x)
+}
+",
+        find_position_of("r?").under_char('?')
+    );
+}

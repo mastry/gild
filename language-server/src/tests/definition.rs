@@ -1163,3 +1163,45 @@ pub fn main() {
         find_position_of("in string").under_char('i')
     );
 }
+
+#[test]
+fn goto_definition_of_try_that_converts_the_error() {
+    assert_goto!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+  Ok(x)
+}
+",
+        find_position_of("r?").under_char('?')
+    );
+}
+
+#[test]
+fn goto_definition_of_try_that_converts_the_error_with_an_imported_variant() {
+    let code = "
+import errors.{type AppError}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+  Ok(x)
+}
+";
+    assert_goto!(
+        TestProject::for_source(code).add_module(
+            "errors",
+            "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+"
+        ),
+        find_position_of("r?").under_char('?')
+    );
+}

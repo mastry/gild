@@ -1,0 +1,34 @@
+---
+source: compiler-core/src/docs/tests.rs
+expression: output
+---
+---- SOURCE CODE
+-- main.gleam
+
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Message(reason: String)
+  Other
+}
+
+
+---- TYPES
+
+--- AppError
+<pre><code><span class="hljs-keyword">pub type </span><span class="hljs-title">AppError</span> {
+  <span class="hljs-keyword">@from</span>
+  <span class="hljs-title">Missing</span>(<span class="hljs-title">Nil</span>)
+  <span class="hljs-keyword">@from</span>
+  <span class="hljs-title">Message</span>(<span class="hljs-variable">reason</span>: <span class="hljs-title">String</span>)
+  <span class="hljs-title">Other</span>
+}</code></pre>
+
+-- CONSTRUCTORS
+
+<pre><code><span class="hljs-title">Missing</span>(<span class="hljs-title">Nil</span>)</code></pre>
+
+<pre><code><span class="hljs-title">Message</span>(<span class="hljs-variable">reason</span>: <span class="hljs-title">String</span>)</code></pre>
+
+<pre><code><span class="hljs-title">Other</span></code></pre>

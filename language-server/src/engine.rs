@@ -2148,10 +2148,28 @@ fn hover_for_expression<'a>(
         ExpressionPosition::UpdatedRecord { .. } => "",
     };
 
-    let description = [documentation, unchanged_record_update_fields, &link_section]
-        .iter()
-        .filter(|string| !string.is_empty())
-        .join("\n\n");
+    // If the expression is a `?` that converts the error, say which `@from`
+    // variant it wraps the error in.
+    let error_conversion = match expression {
+        TypedExpr::Try {
+            error_conversion: Some(conversion),
+            ..
+        } => &format!(
+            "On `Error`, `?` returns the error wrapped in the `@from` variant `{}`.",
+            conversion.name
+        ),
+        _ => "",
+    };
+
+    let description = [
+        documentation,
+        unchanged_record_update_fields,
+        error_conversion,
+        &link_section,
+    ]
+    .iter()
+    .filter(|string| !string.is_empty())
+    .join("\n\n");
 
     let contents = format!(
         "{CODE_FENCE}
