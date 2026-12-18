@@ -166,6 +166,29 @@ project's own package.json, if it has one, so editors resolve them. Importing
 `../gleam.mjs` still works, but the number of `../` depends on where the file
 is.
 
+## Bundling for the browser or a Worker
+
+`gild build` writes one JavaScript module for each source module, at
+`_gild/dev/javascript/<package>/<module>.mjs`. Gild has no bundle command, so
+use a JavaScript bundler such as [esbuild](https://esbuild.github.io).
+
+The compiled module exports `main` but doesn't call it. Bundle a small file that
+does, such as this `main.mjs` next to `gild.toml`:
+
+```js
+import { main } from "./_gild/dev/javascript/my_project/my_project.mjs";
+
+main();
+```
+
+```sh
+gild build
+npx esbuild main.mjs --bundle --minify --format=esm --outfile=dist/my_project.js
+```
+
+A Cloudflare Worker exports its handlers instead of calling `main`, so import
+the functions you need and export them in the form the Worker expects.
+
 ## Building
 
 Requires a stable Rust toolchain and Node.js.
