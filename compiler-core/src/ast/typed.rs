@@ -11,6 +11,17 @@ use crate::{
     type_::{HasType, Type, ValueConstructorVariant, bool},
 };
 
+/// A `@from` variant that `?` wraps an error in, converting it to the error
+/// type of the enclosing function.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ErrorConversion {
+    /// The package and module that define the variant.
+    pub package: EcoString,
+    pub module: EcoString,
+    /// The name of the variant.
+    pub name: EcoString,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TypedExpr {
     Int {
@@ -84,6 +95,10 @@ pub enum TypedExpr {
         location: SrcSpan,
         type_: Arc<Type>,
         value: Box<Self>,
+        /// The `@from` variant the error is wrapped in before it is
+        /// returned, when the error type of `value` isn't the error type of
+        /// the enclosing function.
+        error_conversion: Option<ErrorConversion>,
     },
 
     List {

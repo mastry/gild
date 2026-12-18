@@ -1128,6 +1128,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                      arguments,
                      documentation,
                      deprecation: constructor_deprecation,
+                     from_attribute,
                  }| {
                     self.check_name_case(name_location, &name, Named::CustomTypeVariant);
                     if constructor_deprecation.is_deprecated() {
@@ -1172,10 +1173,12 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                         arguments,
                         documentation,
                         deprecation: constructor_deprecation,
+                        from_attribute,
                     }
                 },
             )
             .collect();
+        self.check_from_variants(&constructors);
         let typed_parameters = environment
             .get_type_constructor(&None, &name)
             .expect("Could not find preregistered type constructor")
@@ -1236,6 +1239,42 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
             external_erlang,
             external_javascript,
         })
+    }
+
+    /// Check the `@from` variants of a custom type. Each one must have a
+    /// single field with a named type, and no two of them can have the same
+    /// field type: `?` picks the variant by the type of the error it wraps.
+    fn check_from_variants(&mut self, constructors: &[RecordConstructor<Arc<Type>>]) {
+        let mut seen: HashMap<(EcoString, EcoString), SrcSpan> = HashMap::new();
+        for constructor in constructors {
+            let Some(location) = constructor.from_attribute else {
+                continue;
+            };
+            let [field] = constructor.arguments.as_slice() else {
+                self.problems.error(Error::FromVariantFieldCount {
+                    location,
+                    variant_location: constructor.location,
+                    count: constructor.arguments.len(),
+                });
+                continue;
+            };
+            let Some(type_name) = field.type_.named_type_name() else {
+                self.problems.error(Error::FromVariantFieldNotNamedType {
+                    location: field.location,
+                    type_: field.type_.clone(),
+                });
+                continue;
+            };
+            if let Some(previous_location) = seen.get(&type_name) {
+                self.problems.error(Error::DuplicateFromVariant {
+                    location: constructor.location,
+                    previous_location: *previous_location,
+                    type_: field.type_.clone(),
+                });
+            } else {
+                let _ = seen.insert(type_name, constructor.location);
+            }
+        }
     }
 
     fn register_values_from_custom_type(
@@ -1406,6 +1445,7 @@ impl<'a, A> ModuleAnalyzer<'a, A> {
                     .as_ref()
                     .map(|(_, documentation)| documentation.clone()),
                 deprecation: constructor.deprecation.clone(),
+                from: constructor.from_attribute.is_some(),
             });
             environment.insert_variable(
                 constructor.name.clone(),

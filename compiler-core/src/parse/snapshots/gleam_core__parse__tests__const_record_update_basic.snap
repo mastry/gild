@@ -105,6 +105,7 @@ Parsed {
                                 ],
                                 documentation: None,
                                 deprecation: NotDeprecated,
+                                from_attribute: None,
                             },
                         ],
                         documentation: None,

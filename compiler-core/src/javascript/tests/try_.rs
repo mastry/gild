@@ -232,3 +232,117 @@ pub fn count(n: Int, r: Result(Int, Nil)) -> Result(Int, Nil) {
 "
     );
 }
+
+// `@from`: the error is wrapped in the variant before it is returned.
+
+#[test]
+fn try_with_a_from_variant_returns_early() {
+    assert_js!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+  Other
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  let x = r?
+  Ok(x + 1)
+}
+"
+    );
+}
+
+#[test]
+fn try_with_a_from_variant_throws() {
+    assert_js!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+fn add(a: Int, b: Int) -> Int { a + b }
+
+fn log(x: Int) -> Int { x }
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(add(log(1), r?))
+}
+"
+    );
+}
+
+#[test]
+fn try_with_a_from_variant_and_await() {
+    assert_js!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+async fn get() -> Result(Int, Nil) { Ok(1) }
+
+pub async fn main() -> Result(Int, AppError) {
+  Ok(get().await? + 1)
+}
+"
+    );
+}
+
+#[test]
+fn try_with_a_from_variant_of_an_imported_module() {
+    assert_js!(
+        (
+            "app/errors",
+            "
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Message(String)
+}
+"
+        ),
+        "
+import app/errors.{type AppError}
+
+pub fn main(a: Result(Int, Nil), b: Result(Int, String)) -> Result(Int, AppError) {
+  Ok(a? + b?)
+}
+"
+    );
+}
+
+#[test]
+fn try_with_a_from_variant_of_a_module_that_is_not_imported() {
+    assert_js!(
+        (
+            "app/errors",
+            "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+"
+        ),
+        (
+            "app/store",
+            "
+import app/errors.{type AppError}
+
+pub fn load() -> Result(Int, AppError) { Ok(1) }
+"
+        ),
+        "
+import app/store
+
+pub fn main(r: Result(Int, Nil)) {
+  let x = store.load()?
+  let y = r?
+  Ok(x + y)
+}
+"
+    );
+}

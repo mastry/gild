@@ -602,6 +602,28 @@ pub enum Error {
         given: Arc<Type>,
     },
 
+    /// `@from` on a variant that doesn't have exactly one field.
+    FromVariantFieldCount {
+        /// The location of the attribute.
+        location: SrcSpan,
+        variant_location: SrcSpan,
+        count: usize,
+    },
+
+    /// `@from` on a variant whose field isn't a named type, such as a type
+    /// variable, a tuple or a function.
+    FromVariantFieldNotNamedType {
+        location: SrcSpan,
+        type_: Arc<Type>,
+    },
+
+    /// Two `@from` variants of one type with the same field type.
+    DuplicateFromVariant {
+        location: SrcSpan,
+        previous_location: SrcSpan,
+        type_: Arc<Type>,
+    },
+
     /// When the function to the right hand side of `<-` in a `use` expression
     /// is called with the wrong number of arguments (given already takes into
     /// account the use callback passed to the function).
@@ -1572,6 +1594,9 @@ impl Error {
             | Error::TryNonResult { location, .. }
             | Error::TryInNonResultFunction { location, .. }
             | Error::TryErrorTypeMismatch { location, .. }
+            | Error::FromVariantFieldCount { location, .. }
+            | Error::FromVariantFieldNotNamedType { location, .. }
+            | Error::DuplicateFromVariant { location, .. }
             | Error::UseCallbackIncorrectArity {
                 pattern_location: location,
                 ..

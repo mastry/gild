@@ -43,3 +43,49 @@ fn try_after_a_pipe_step() {
 fn try_without_a_value() {
     assert_error!("?");
 }
+
+#[test]
+fn from_attribute_on_a_variant() {
+    assert_parse_module!(
+        "
+type AppError {
+  @from
+  Parse(ParseError)
+  Other
+}
+"
+    );
+}
+
+#[test]
+fn from_attribute_on_a_function() {
+    assert_module_error!(
+        "
+@from
+fn main() { 1 }
+"
+    );
+}
+
+#[test]
+fn from_attribute_on_a_type() {
+    assert_module_error!(
+        "
+@from
+type AppError { Parse(ParseError) }
+"
+    );
+}
+
+#[test]
+fn from_attribute_twice() {
+    assert_module_error!(
+        "
+type AppError {
+  @from
+  @from
+  Parse(ParseError)
+}
+"
+    );
+}

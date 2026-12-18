@@ -1165,6 +1165,9 @@ pub struct TypeValueConstructor {
     pub parameters: Vec<TypeValueConstructorField>,
     pub documentation: Option<EcoString>,
     pub deprecation: Deprecation,
+    /// Whether the variant has the `@from` attribute, so `?` wraps an error
+    /// of its field's type in it.
+    pub from: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

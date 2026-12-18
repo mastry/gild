@@ -215,3 +215,260 @@ pub fn main(r: Result(Int, Nil)) {
 "
     );
 }
+
+// `@from`: when the function's error type has a `@from` variant for the
+// value's error type, `?` wraps the error in it.
+
+#[test]
+fn try_converts_the_error_with_a_from_variant() {
+    assert_js_module_infer!(
+        "
+pub type ParseError { ParseError }
+
+pub type AppError {
+  @from
+  Parse(ParseError)
+  Other
+}
+
+fn parse(s: String) -> Result(Int, ParseError) { Ok(1) }
+
+pub fn main(s) -> Result(Int, AppError) {
+  Ok(parse(s)? + 1)
+}
+",
+        vec![
+            ("Other", "AppError"),
+            ("Parse", "fn(ParseError) -> AppError"),
+            ("ParseError", "ParseError"),
+            ("main", "fn(String) -> Result(Int, AppError)"),
+        ],
+    );
+}
+
+#[test]
+fn try_converts_errors_of_several_types() {
+    assert_js_module_infer!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Message(reason: String)
+}
+
+pub fn main(a: Result(Int, Nil), b: Result(Int, String)) -> Result(Int, AppError) {
+  Ok(a? + b?)
+}
+",
+        vec![
+            ("Message", "fn(String) -> AppError"),
+            ("Missing", "fn(Nil) -> AppError"),
+            (
+                "main",
+                "fn(Result(Int, Nil), Result(Int, String)) -> Result(Int, AppError)"
+            ),
+        ],
+    );
+}
+
+#[test]
+fn try_converts_to_a_generic_error_type() {
+    assert_js_module_infer!(
+        "
+pub type Inner(a) { Inner(a) }
+
+pub type Outer(a) {
+  @from
+  Wrapped(Inner(a))
+}
+
+pub fn main(r: Result(Int, Inner(String))) -> Result(Int, Outer(String)) {
+  Ok(r? + 1)
+}
+",
+        vec![
+            ("Inner", "fn(a) -> Inner(a)"),
+            ("Wrapped", "fn(Inner(a)) -> Outer(a)"),
+            (
+                "main",
+                "fn(Result(Int, Inner(String))) -> Result(Int, Outer(String))"
+            ),
+        ],
+    );
+}
+
+#[test]
+fn try_with_the_function_error_type_is_not_converted() {
+    assert_js_module_infer!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+pub fn main(a: Result(Int, AppError), b: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(a? + b?)
+}
+",
+        vec![
+            ("Missing", "fn(Nil) -> AppError"),
+            (
+                "main",
+                "fn(Result(Int, AppError), Result(Int, Nil)) -> Result(Int, AppError)"
+            ),
+        ],
+    );
+}
+
+#[test]
+fn from_variant_makes_a_private_variant_used() {
+    crate::assert_js_no_warnings!(
+        "
+type AppError {
+  @from
+  Missing(Nil)
+}
+
+fn get(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+
+pub fn main(r) -> Bool {
+  get(r) == get(r)
+}
+"
+    );
+}
+
+#[test]
+fn try_does_not_convert_with_a_variant_without_from() {
+    assert_js_module_error!(
+        "
+pub type AppError {
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+"
+    );
+}
+
+#[test]
+fn try_does_not_convert_when_the_from_variant_has_other_type_arguments() {
+    assert_js_module_error!(
+        "
+pub type Inner(a) { Inner(a) }
+
+pub type AppError {
+  @from
+  Wrapped(Inner(Int))
+}
+
+pub fn main(r: Result(Int, Inner(String))) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+"
+    );
+}
+
+#[test]
+fn try_does_not_convert_in_two_steps() {
+    assert_js_module_error!(
+        "
+pub type Low { Low }
+
+pub type Middle {
+  @from
+  Middle(Low)
+}
+
+pub type High {
+  @from
+  High(Middle)
+}
+
+pub fn main(r: Result(Int, Low)) -> Result(Int, High) {
+  Ok(r? + 1)
+}
+"
+    );
+}
+
+#[test]
+fn from_variant_without_a_field() {
+    assert_js_module_error!(
+        "
+pub type AppError {
+  @from
+  Missing
+}
+"
+    );
+}
+
+#[test]
+fn from_variant_with_two_fields() {
+    assert_js_module_error!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil, String)
+}
+"
+    );
+}
+
+#[test]
+fn from_variant_with_a_type_variable_field() {
+    assert_js_module_error!(
+        "
+pub type AppError(a) {
+  @from
+  Wrapped(a)
+}
+"
+    );
+}
+
+#[test]
+fn two_from_variants_for_one_type() {
+    assert_js_module_error!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Unknown(reason: Nil)
+}
+"
+    );
+}
+
+#[test]
+fn try_does_not_convert_with_a_from_variant_of_an_opaque_type_of_another_module() {
+    let src = "
+import errors.{type AppError}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+";
+    let error = crate::type_::tests::module_error_with_target(
+        src,
+        vec![(
+            "thepackage",
+            "errors",
+            "
+pub opaque type AppError {
+  @from
+  Missing(Nil)
+}
+",
+        )],
+        crate::build::Target::JavaScript,
+    );
+    assert!(error.contains("Error type mismatch"), "{error}");
+}

@@ -1,0 +1,29 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil)\n  @from\n  Unknown(reason: Nil)\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Unknown(reason: Nil)
+}
+
+
+----- ERROR
+error: Duplicate `@from` variant
+  ┌─ /src/one/two.gleam:6:3
+  │
+4 │   Missing(Nil)
+  │   ------------ as this one
+5 │   @from
+6 │   Unknown(reason: Nil)
+  │   ^^^^^^^^^^^^^^^^^^^^ This variant converts from the same type
+
+Two variants of this type are marked `@from` for the error type `Nil`, so
+`?` can't tell which one to wrap that error in.
+
+Hint: Remove `@from` from one of them and convert to it with
+`result.map_error`.

@@ -1,0 +1,24 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil, String)\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError {
+  @from
+  Missing(Nil, String)
+}
+
+
+----- ERROR
+error: Invalid `@from` variant
+  ┌─ /src/one/two.gleam:3:3
+  │
+3 │   @from
+  │   ^^^^^
+4 │   Missing(Nil, String)
+  │   -------------------- This variant has 2 fields
+
+`?` wraps an error in a `@from` variant by passing the error as the
+variant's only field, so a `@from` variant must have exactly one field.
+This one has 2.

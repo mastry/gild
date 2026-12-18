@@ -350,6 +350,18 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "sizedFloat", None);
         }
 
+        // The variants `?` wraps errors in don't appear in the source code, so
+        // they are imported under names of their own.
+        for ((package, module, name), alias) in self.tracker.error_conversions_used.iter().sorted()
+        {
+            let path = self.import_path(package, module);
+            let member = Member {
+                name: name.clone(),
+                alias: Some(alias.clone().to_doc(arena)),
+            };
+            imports.register_module(path, [], [member]);
+        }
+
         // Sorted so that the imports we generate are the same on every
         // compilation.
         let variant_constants = self.tracker.variant_constants_used.iter().sorted();
@@ -1661,6 +1673,10 @@ pub(crate) struct UsageTracker {
     pub promise_layer_used: bool,
     pub async_depth_used: bool,
     pub try_return_used: bool,
+    /// The `@from` variants of other modules that `?` wraps errors in, keyed
+    /// by package, module and variant name, with the name each is imported
+    /// under.
+    pub error_conversions_used: HashMap<(EcoString, EcoString, EcoString), EcoString>,
     /// Keeps track of each time a fieldless variant is constructed, so we can
     /// import the singleton constant. Optionally contains an alias, if the variant
     /// was imported unqualified and aliased.

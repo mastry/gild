@@ -1,0 +1,49 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil)\n}\n\nasync fn get() -> Result(Int, Nil) { Ok(1) }\n\npub async fn main() -> Result(Int, AppError) {\n  Ok(get().await? + 1)\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+async fn get() -> Result(Int, Nil) { Ok(1) }
+
+pub async fn main() -> Result(Int, AppError) {
+  Ok(get().await? + 1)
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  Ok,
+  Error,
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncYield as $asyncYield,
+  CustomType as $CustomType,
+} from "../gleam.mjs";
+
+export class Missing extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const AppError$Missing = ($0) => new Missing($0);
+export const AppError$isMissing = (value) => value instanceof Missing;
+export const AppError$Missing$0 = (value) => value[0];
+
+async function get() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => get());
+  return $PromiseLayer.wrap(new Ok(1));
+}
+
+export async function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+  let _try = $PromiseLayer.unwrap(await get());
+  if (!_try.isOk()) return $PromiseLayer.wrap(new Error(new Missing(_try[0])));
+  return $PromiseLayer.wrap(new Ok(_try[0] + 1));
+}

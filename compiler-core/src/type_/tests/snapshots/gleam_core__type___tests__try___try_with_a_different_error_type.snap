@@ -29,4 +29,6 @@ This value's error type:
 
     String
 
-Hint: Convert the error first, for example with `result.map_error`.
+Hint: Convert the error first, for example with `result.map_error`, or mark
+the variant of the function's error type that wraps this error with
+`@from`.

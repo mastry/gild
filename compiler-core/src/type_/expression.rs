@@ -7,8 +7,8 @@ use crate::{
     analyse::{infer_bit_array_option, name::check_argument_names},
     ast::{
         Arg, Assert, Assignment, AssignmentKind, BinOp, BitArrayOption, BitArraySegment,
-        CAPTURE_VARIABLE, CallArg, Clause, Constant, FunctionLiteralKind, HasLocation,
-        ImplicitCallArgOrigin, InvalidExpression, Layer, RECORD_UPDATE_VARIABLE,
+        CAPTURE_VARIABLE, CallArg, Clause, Constant, ErrorConversion, FunctionLiteralKind,
+        HasLocation, ImplicitCallArgOrigin, InvalidExpression, Layer, RECORD_UPDATE_VARIABLE,
         RecordBeingUpdated, Statement, TodoKind, TypeAst, TypedArg, TypedAssert, TypedAssignment,
         TypedClause, TypedClauseGuard, TypedConstant, TypedExpr, TypedMultiPattern, TypedStatement,
         USE_ASSIGNMENT_VARIABLE, UntypedArg, UntypedAssert, UntypedAssignment, UntypedClause,
@@ -4625,6 +4625,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 location,
                 type_: ok_type,
                 value: Box::new(value),
+                error_conversion: None,
             };
         }
 
@@ -4641,6 +4642,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         };
         let function_ok_type = self.new_unbound_var();
         let function_error_type = self.new_unbound_var();
+        let mut error_conversion = None;
         if unify(
             result(function_ok_type, function_error_type.clone()),
             return_type.clone(),
@@ -4651,6 +4653,10 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                 location,
                 return_type,
             });
+        } else if let Some(conversion) =
+            self.try_error_conversion(&function_error_type, &error_type)
+        {
+            error_conversion = Some(conversion);
         } else if unify(function_error_type.clone(), error_type.clone()).is_err() {
             self.problems.error(Error::TryErrorTypeMismatch {
                 location,
@@ -4663,7 +4669,80 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
             location,
             type_: ok_type,
             value: Box::new(value),
+            error_conversion,
         }
+    }
+
+    /// Find the `@from` variant of the function's error type that wraps the
+    /// error type of a value `?` is used on.
+    ///
+    /// Both types have to be known named types at this point, and different
+    /// ones. If either is still unknown they are unified instead, as they
+    /// are when there is no `@from` variant for the value's error type.
+    fn try_error_conversion(
+        &mut self,
+        function_error_type: &Arc<Type>,
+        error_type: &Arc<Type>,
+    ) -> Option<ErrorConversion> {
+        let (package, module, type_name) = function_error_type.named_type_name_and_package()?;
+        let given = error_type.named_type_name()?;
+        if given == (module.clone(), type_name.clone()) {
+            return None;
+        }
+
+        let name = self
+            .environment
+            .get_constructors_for_type(&module, &type_name)
+            .ok()?
+            .variants
+            .iter()
+            .find(|variant| {
+                variant.from
+                    && matches!(
+                        variant.parameters.as_slice(),
+                        [field] if field.type_.named_type_name().as_ref() == Some(&given)
+                    )
+            })?
+            .name
+            .clone();
+
+        // The variant can't be used if this module can't construct it, as
+        // with an opaque type from another module.
+        let in_this_module = module == self.environment.current_module;
+        let constructor = if in_this_module {
+            self.environment.module_values.get(&name)
+        } else {
+            self.environment
+                .importable_modules
+                .get(&module)
+                .and_then(|module| module.get_importable_value(&name))
+        }?
+        .clone();
+
+        // Check the type arguments: the variant makes the function's error
+        // type from the value's error type.
+        let constructor_type = self.instantiate(constructor.type_, &mut hashmap![]);
+        let (arguments, return_type) = constructor_type.fn_types()?;
+        let [field_type] = arguments.as_slice() else {
+            return None;
+        };
+        if unify(function_error_type.clone(), return_type).is_err()
+            || unify(field_type.clone(), error_type.clone()).is_err()
+        {
+            return None;
+        }
+
+        if in_this_module {
+            self.environment
+                .references
+                .register_implicit_value_usage(name.clone());
+        }
+
+        Some(ErrorConversion {
+            package,
+            module,
+            name,
+        })
     }
 
     fn infer_block(&mut self, statements: Vec1<UntypedStatement>, location: SrcSpan) -> TypedExpr {

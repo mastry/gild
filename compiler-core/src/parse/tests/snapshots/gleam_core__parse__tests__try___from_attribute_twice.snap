@@ -1,0 +1,21 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: "\ntype AppError {\n  @from\n  @from\n  Parse(ParseError)\n}\n"
+---
+----- SOURCE CODE
+
+type AppError {
+  @from
+  @from
+  Parse(ParseError)
+}
+
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:4:3
+  │
+4 │   @from
+  │   ^^^^^ Duplicate attribute
+
+This attribute has already been given.

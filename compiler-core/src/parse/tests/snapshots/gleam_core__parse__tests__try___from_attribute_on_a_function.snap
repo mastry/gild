@@ -1,0 +1,18 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: "\n@from\nfn main() { 1 }\n"
+---
+----- SOURCE CODE
+
+@from
+fn main() { 1 }
+
+
+----- ERROR
+error: Syntax error
+  ┌─ /src/parse/error.gleam:2:1
+  │
+2 │ @from
+  │ ^^^^^ This attribute can only be used on a variant.
+
+`@from` marks the variant of an error type that `?` wraps another error type in, so it can only be used on a variant of a custom type.

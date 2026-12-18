@@ -217,3 +217,70 @@ pub fn try_in_a_tail_call_argument_test() {
   assert sum_parsed(["1", "2", "1"], 0) == Ok(4)
   assert sum_parsed(["1", "z", "2"], 0) == Error("bad: z")
 }
+
+// `@from`: `?` wraps the error in the variant of the function's error type.
+
+type Problem {
+  @from
+  Unparsed(reason: String)
+  @from
+  Missing(Nil)
+  TooBig
+}
+
+fn first(items: List(Int)) -> Result(Int, Nil) {
+  case items {
+    [item, ..] -> Ok(item)
+    [] -> Error(Nil)
+  }
+}
+
+fn parse_small(s: String) -> Result(Int, Problem) {
+  let n = parse(s)?
+  case n > 1 {
+    True -> Error(TooBig)
+    False -> Ok(n)
+  }
+}
+
+pub fn try_wraps_the_error_in_a_from_variant_test() {
+  assert parse_small("1") == Ok(1)
+  assert parse_small("2") == Error(TooBig)
+  assert parse_small("z") == Error(Unparsed("bad: z"))
+}
+
+fn parse_and_first(s: String, items: List(Int)) -> Result(Int, Problem) {
+  let a = parse(s)?
+  let b = first(items)?
+  let c = parse_small(s)?
+  Ok(a + b + c)
+}
+
+pub fn try_wraps_errors_of_several_types_test() {
+  assert parse_and_first("1", [5]) == Ok(7)
+  assert parse_and_first("z", [5]) == Error(Unparsed("bad: z"))
+  assert parse_and_first("1", []) == Error(Missing(Nil))
+  assert parse_and_first("2", [5]) == Error(TooBig)
+}
+
+fn wrap_after_side_effect(s: String, items: List(Int)) -> Result(Int, Problem) {
+  Ok(side("left", 10) + parse(s)? + first(items)?)
+}
+
+pub fn try_wraps_the_error_when_it_throws_test() {
+  let _ = take_log()
+  assert wrap_after_side_effect("1", [5]) == Ok(16)
+  assert wrap_after_side_effect("z", [5]) == Error(Unparsed("bad: z"))
+  assert wrap_after_side_effect("1", []) == Error(Missing(Nil))
+  assert take_log() == "left,left,left"
+}
+
+fn wrap_in_anonymous_function(s: String) -> Result(Int, Problem) {
+  let convert = fn(s) -> Result(Int, Problem) { Ok(parse(s)? + 1) }
+  convert(s)
+}
+
+pub fn try_wraps_the_error_in_an_anonymous_function_test() {
+  assert wrap_in_anonymous_function("1") == Ok(2)
+  assert wrap_in_anonymous_function("z") == Error(Unparsed("bad: z"))
+}

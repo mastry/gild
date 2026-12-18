@@ -45,6 +45,36 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   working, and `x.await` is an await only when `x` is a `Promise` or its type is
   not yet known.
 
+- `?` now converts errors. A variant of an error type can be marked `@from`,
+  and in a function that returns that error type, `?` wraps an error of the
+  variant's field type in the variant:
+
+  ```gleam
+  pub type AppError {
+    @from
+    Parse(ParseError)
+    @from
+    Network(reason: JsError)
+    NotFound
+  }
+
+  pub async fn load(url: String) -> Result(Int, AppError) {
+    let text = get(url).await?   // Error(e) returns Error(Network(e))
+    Ok(parse(text)?)             // Error(e) returns Error(Parse(e))
+  }
+  ```
+
+  A `@from` variant has exactly one field, whose type is a custom type or a
+  built in type such as `String`, and a type can't have two `@from` variants
+  for the same field type. `?` converts in one step only, and only when both
+  error types are known where the `?` is: give the function a return
+  annotation. A `Result` returned without `?` is not converted, and neither
+  is an error whose type already is the function's error type. An opaque
+  type's `@from` variants only apply inside its own module. `@from` on
+  anything but a variant is a syntax error.
+
+  `gild/http/fetch.FetchError`'s variants are `@from` variants.
+
 - The `native` endianness option is now supported in bit arrays. JavaScript
   engines are little-endian, so it is the same as `little`.
 

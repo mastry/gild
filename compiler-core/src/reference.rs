@@ -642,6 +642,13 @@ impl ReferenceTracker {
         }
     }
 
+    /// Record that the definition being checked uses a value of this module
+    /// without naming it in the source, as `?` does with a `@from` variant.
+    /// The value counts as used, but there is no reference to rename.
+    pub fn register_implicit_value_usage(&mut self, name: EcoString) {
+        self.add_reference_edge(name, EntityLayer::Value);
+    }
+
     pub fn register_value_reference(
         &mut self,
         module: EcoString,

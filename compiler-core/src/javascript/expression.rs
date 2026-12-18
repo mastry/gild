@@ -778,7 +778,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
             TypedExpr::Await { value, .. } => self.await_(arena, value),
 
-            TypedExpr::Try { value, .. } => self.try_(arena, value),
+            TypedExpr::Try {
+                value,
+                error_conversion,
+                ..
+            } => self.try_(arena, value, error_conversion.as_ref()),
 
             TypedExpr::NegateInt { value, .. } => {
                 self.negate_with(arena, MINUS_SPACE_DOCUMENT, value)
@@ -873,11 +877,19 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     /// an IIFE `return` would only leave the IIFE. There `?` calls
     /// `$tryOrThrow(value)`, which throws on `Error`, and the function body
     /// gets a `try`/`catch` that returns it.
+    ///
+    /// With an error conversion the error is wrapped in the `@from` variant
+    /// first: `return new Error(new Variant(_try[0]));` when returning early
+    /// and `$tryOrThrow(value, Variant)` when throwing.
     fn try_(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         value: &'a TypedExpr,
+        error_conversion: Option<&'a ErrorConversion>,
     ) -> Document<'a, 'doc> {
+        let variant =
+            error_conversion.map(|conversion| self.error_conversion_variant(arena, conversion));
+
         let can_return_early = self.iife_depth == 0
             && !matches!(self.scope_position, Position::Expression(Ordering::Strict));
 
@@ -885,12 +897,22 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             self.try_throw_used = true;
             self.tracker.try_return_used = true;
             let value = self.not_in_tail_position(None, |this| this.wrap_expression(arena, value));
-            let document = docvec![
-                arena,
-                "$tryOrThrow(".to_doc(arena),
-                value,
-                CLOSE_PAREN_DOCUMENT
-            ];
+            let document = match variant {
+                Some(variant) => docvec![
+                    arena,
+                    "$tryOrThrow(".to_doc(arena),
+                    value,
+                    COMMA_SPACE_DOCUMENT,
+                    variant,
+                    CLOSE_PAREN_DOCUMENT
+                ],
+                None => docvec![
+                    arena,
+                    "$tryOrThrow(".to_doc(arena),
+                    value,
+                    CLOSE_PAREN_DOCUMENT
+                ],
+            };
             return self.wrap_return(arena, document);
         }
 
@@ -898,7 +920,21 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             this.wrap_expression(arena, value)
         });
         let variable = self.next_local_var(&TRY_VARIABLE.into());
-        let return_error = self.return_statement(arena, variable.clone().to_doc(arena));
+        let error = match variant {
+            Some(variant) => {
+                self.tracker.error_used = true;
+                docvec![
+                    arena,
+                    "new Error(new ".to_doc(arena),
+                    variant,
+                    OPEN_PAREN_DOCUMENT,
+                    variable.clone(),
+                    "[0]))".to_doc(arena)
+                ]
+            }
+            None => variable.clone().to_doc(arena),
+        };
+        let return_error = self.return_statement(arena, error);
         self.statement_level.push(docvec![
             arena,
             LET_SPACE_DOCUMENT,
@@ -916,6 +952,34 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         ]);
         let document = docvec![arena, variable, "[0]".to_doc(arena)];
         self.wrap_return(arena, document)
+    }
+
+    /// The JavaScript class of the `@from` variant that `?` wraps an error
+    /// in. A variant of another module is imported under a name of its own,
+    /// as the module might not be imported in the source code, or might be
+    /// imported without the variant.
+    fn error_conversion_variant(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        conversion: &'a ErrorConversion,
+    ) -> Document<'a, 'doc> {
+        if conversion.module == self.module_name {
+            return conversion.name.as_str().to_doc(arena);
+        }
+        let alias = eco_format!(
+            "$from${}${}",
+            conversion.module.replace("/", "$"),
+            conversion.name
+        );
+        let _ = self.tracker.error_conversions_used.insert(
+            (
+                conversion.package.clone(),
+                conversion.module.clone(),
+                conversion.name.clone(),
+            ),
+            alias.clone(),
+        );
+        alias.to_doc(arena)
     }
 
     fn negate_with(

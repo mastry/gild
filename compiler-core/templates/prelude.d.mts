@@ -129,7 +129,10 @@ export class TryReturn {
   constructor(result: Result<unknown, unknown>);
 }
 
-export function tryOrThrow<T, E>(result: Result<T, E>): T;
+export function tryOrThrow<T, E>(
+  result: Result<T, E>,
+  Variant?: new (error: E) => unknown,
+): T;
 
 export class PromiseLayer {
   promise: Promise<unknown>;

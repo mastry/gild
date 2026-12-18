@@ -1,0 +1,125 @@
+---
+source: compiler-core/src/parse/tests/try_.rs
+expression: "\ntype AppError {\n  @from\n  Parse(ParseError)\n  Other\n}\n"
+---
+Parsed {
+    module: Module {
+        name: "",
+        documentation: [],
+        type_info: (),
+        definitions: [
+            TargetedDefinition {
+                definition: CustomType(
+                    CustomType {
+                        location: SrcSpan {
+                            start: 1,
+                            end: 14,
+                        },
+                        end_position: 54,
+                        name: "AppError",
+                        name_location: SrcSpan {
+                            start: 6,
+                            end: 14,
+                        },
+                        publicity: Private,
+                        constructors: [
+                            RecordConstructor {
+                                location: SrcSpan {
+                                    start: 27,
+                                    end: 44,
+                                },
+                                name_location: SrcSpan {
+                                    start: 27,
+                                    end: 32,
+                                },
+                                name: "Parse",
+                                arguments: [
+                                    RecordConstructorArg {
+                                        label: None,
+                                        ast: Constructor(
+                                            TypeAstConstructor {
+                                                location: SrcSpan {
+                                                    start: 33,
+                                                    end: 43,
+                                                },
+                                                name: Unqualified {
+                                                    name: "ParseError",
+                                                    location: SrcSpan {
+                                                        start: 33,
+                                                        end: 43,
+                                                    },
+                                                },
+                                                arguments: [],
+                                                start_parentheses: None,
+                                            },
+                                        ),
+                                        location: SrcSpan {
+                                            start: 33,
+                                            end: 43,
+                                        },
+                                        type_: (),
+                                        doc: None,
+                                    },
+                                ],
+                                documentation: None,
+                                deprecation: NotDeprecated,
+                                from_attribute: Some(
+                                    SrcSpan {
+                                        start: 19,
+                                        end: 24,
+                                    },
+                                ),
+                            },
+                            RecordConstructor {
+                                location: SrcSpan {
+                                    start: 47,
+                                    end: 52,
+                                },
+                                name_location: SrcSpan {
+                                    start: 47,
+                                    end: 52,
+                                },
+                                name: "Other",
+                                arguments: [],
+                                documentation: None,
+                                deprecation: NotDeprecated,
+                                from_attribute: None,
+                            },
+                        ],
+                        documentation: None,
+                        deprecation: NotDeprecated,
+                        opaque: false,
+                        parameters: [],
+                        typed_parameters: [],
+                        external_erlang: None,
+                        external_javascript: None,
+                    },
+                ),
+                target: None,
+            },
+        ],
+        names: Names {
+            local_types: {},
+            imported_modules: {},
+            type_variables: {},
+            local_value_constructors: {},
+            reexport_aliases: {},
+        },
+        unused_definition_positions: {},
+    },
+    extra: ModuleExtra {
+        module_comments: [],
+        doc_comments: [],
+        comments: [],
+        empty_lines: [],
+        new_lines: [
+            0,
+            16,
+            24,
+            44,
+            52,
+            54,
+        ],
+        trailing_commas: [],
+    },
+}

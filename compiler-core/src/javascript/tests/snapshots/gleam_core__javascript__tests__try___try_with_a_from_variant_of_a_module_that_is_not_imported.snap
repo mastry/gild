@@ -1,0 +1,45 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nimport app/store\n\npub fn main(r: Result(Int, Nil)) {\n  let x = store.load()?\n  let y = r?\n  Ok(x + y)\n}\n"
+---
+----- SOURCE CODE
+-- app/errors.gleam
+
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+
+-- app/store.gleam
+
+import app/errors.{type AppError}
+
+pub fn load() -> Result(Int, AppError) { Ok(1) }
+
+
+-- main.gleam
+
+import app/store
+
+pub fn main(r: Result(Int, Nil)) {
+  let x = store.load()?
+  let y = r?
+  Ok(x + y)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { Missing as $from$app$errors$Missing } from "../app/errors.mjs";
+import * as $store from "../app/store.mjs";
+import { Ok, Error } from "../gleam.mjs";
+
+export function main(r) {
+  let _try = $store.load();
+  if (!_try.isOk()) return _try;
+  let x = _try[0];
+  let _try$1 = r;
+  if (!_try$1.isOk()) return new Error(new $from$app$errors$Missing(_try$1[0]));
+  let y = _try$1[0];
+  return new Ok(x + y);
+}

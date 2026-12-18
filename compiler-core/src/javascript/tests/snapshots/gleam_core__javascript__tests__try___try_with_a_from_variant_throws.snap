@@ -1,0 +1,54 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil)\n}\n\nfn add(a: Int, b: Int) -> Int { a + b }\n\nfn log(x: Int) -> Int { x }\n\npub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {\n  Ok(add(log(1), r?))\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError {
+  @from
+  Missing(Nil)
+}
+
+fn add(a: Int, b: Int) -> Int { a + b }
+
+fn log(x: Int) -> Int { x }
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(add(log(1), r?))
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  Ok,
+  TryReturn as $TryReturn,
+  tryOrThrow as $tryOrThrow,
+  CustomType as $CustomType,
+} from "../gleam.mjs";
+
+export class Missing extends $CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+}
+export const AppError$Missing = ($0) => new Missing($0);
+export const AppError$isMissing = (value) => value instanceof Missing;
+export const AppError$Missing$0 = (value) => value[0];
+
+function add(a, b) {
+  return a + b;
+}
+
+function log(x) {
+  return x;
+}
+
+export function main(r) {
+  try {
+    return new Ok(add(log(1), $tryOrThrow(r, Missing)));
+  } catch ($error) {
+    if ($error instanceof $TryReturn) return $error.result;
+    throw $error;
+  }
+}

@@ -9,7 +9,7 @@ mod untyped;
 mod tests;
 pub mod visit;
 
-pub use self::typed::{InvalidExpression, TypedExpr};
+pub use self::typed::{ErrorConversion, InvalidExpression, TypedExpr};
 pub use self::untyped::{FunctionLiteralKind, UntypedExpr};
 
 pub use self::constant::{Constant, TypedConstant, UntypedConstant};
@@ -373,6 +373,10 @@ pub struct RecordConstructor<T> {
     pub arguments: Vec<RecordConstructorArg<T>>,
     pub documentation: Option<(u32, EcoString)>,
     pub deprecation: Deprecation,
+    /// The location of the variant's `@from` attribute, if it has one. `?`
+    /// wraps an error of the variant's field type in a `@from` variant when
+    /// the enclosing function returns the variant's type as its error.
+    pub from_attribute: Option<SrcSpan>,
 }
 
 impl<A> RecordConstructor<A> {

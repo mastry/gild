@@ -1487,6 +1487,7 @@ where
             location,
             type_,
             value,
+            error_conversion: _,
         } => {
             v.visit_typed_expr_try(location, type_, value);
         }

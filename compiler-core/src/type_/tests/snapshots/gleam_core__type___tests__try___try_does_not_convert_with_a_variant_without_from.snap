@@ -1,0 +1,36 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type AppError {\n  Missing(Nil)\n}\n\npub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {\n  Ok(r? + 1)\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError {
+  Missing(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+
+
+----- ERROR
+error: Error type mismatch
+  ┌─ /src/one/two.gleam:7:6
+  │
+7 │   Ok(r? + 1)
+  │      ^^
+
+The error type of this `Result` doesn't match the error type of the
+enclosing function.
+
+The function's error type:
+
+    AppError
+
+This value's error type:
+
+    Nil
+
+Hint: Convert the error first, for example with `result.map_error`, or mark
+the variant of the function's error type that wraps this error with
+`@from`.

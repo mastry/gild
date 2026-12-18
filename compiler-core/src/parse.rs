@@ -134,6 +134,8 @@ struct Attributes {
     external_javascript: Option<(EcoString, EcoString, SrcSpan)>,
     javascript_binding: Option<(JsBinding, SrcSpan)>,
     internal: InternalAttribute,
+    /// The location of `@from`, which is only allowed on a variant.
+    from: Option<SrcSpan>,
 }
 
 impl Attributes {
@@ -336,6 +338,9 @@ where
     fn parse_definition(&mut self) -> Result<Option<TargetedDefinition>, ParseError> {
         let mut attributes = Attributes::default();
         let location = self.parse_attributes(&mut attributes)?;
+        if let Some(location) = attributes.from {
+            return parse_error(ParseErrorType::FromAttributeNotOnVariant, location);
+        }
 
         let def = match (self.token0.take(), self.token1.as_ref()) {
             // Imports
@@ -347,6 +352,7 @@ where
                     external_javascript,
                     javascript_binding,
                     internal,
+                    from: _,
                 } = &attributes;
                 if let Some(attr_span) = location
                     && (deprecated.is_deprecated()
@@ -2806,12 +2812,12 @@ where
     }
 
     fn parse_record_constructor(&mut self) -> Result<Option<RecordConstructor<()>>, ParseError> {
-        // The only attribute supported on constructors is @deprecated
+        // The attributes supported on constructors are @deprecated and @from
         let mut attributes = Attributes::default();
         let attr_loc = self.parse_attributes(&mut attributes)?;
 
         if let Some(attr_span) = attr_loc {
-            // Expecting all but the deprecated attributes to be default
+            // Expecting all but the deprecated and from attributes to be default
             if attributes.external_erlang.is_some()
                 || attributes.external_javascript.is_some()
                 || attributes.javascript_binding.is_some()
@@ -2840,6 +2846,7 @@ where
                     arguments,
                     documentation,
                     deprecation: attributes.deprecated,
+                    from_attribute: attributes.from,
                 }))
             }
             _ => Ok(None),
@@ -5004,6 +5011,13 @@ functions are declared separately from types.";
             "target" => self.parse_target_attribute(start, end, attributes),
             "deprecated" => self.parse_deprecated_attribute(start, end, attributes),
             "internal" => self.parse_internal_attribute(start, end, attributes),
+            "from" => {
+                if attributes.from.is_some() {
+                    return parse_error(ParseErrorType::DuplicateAttribute, SrcSpan { start, end });
+                }
+                attributes.from = Some(SrcSpan { start, end });
+                Ok(end)
+            }
             _ => parse_error(ParseErrorType::UnknownAttribute, SrcSpan { start, end }),
         }?;
 

@@ -64,3 +64,34 @@ fn space_before_try_is_removed() {
 "
     );
 }
+
+#[test]
+fn from_variants() {
+    assert_format!(
+        r#"pub type AppError {
+  /// The input couldn't be parsed.
+  @from
+  Parse(ParseError)
+  @deprecated("Use Parse")
+  @from
+  Message(reason: String)
+  Other
+}
+"#
+    );
+}
+
+#[test]
+fn from_attribute_goes_on_its_own_line() {
+    assert_format_rewrite!(
+        "pub type AppError {
+  @from Parse(ParseError)
+}
+",
+        "pub type AppError {
+  @from
+  Parse(ParseError)
+}
+"
+    );
+}

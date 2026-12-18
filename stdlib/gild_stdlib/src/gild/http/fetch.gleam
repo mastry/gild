@@ -22,17 +22,22 @@ import gleam/dynamic.{type Dynamic}
 import gleam/http
 import gleam/http/request.{type Request}
 import gleam/http/response.{type Response, Response}
-import gleam/result
 import gleam/uri
 
 /// Why a request failed.
+///
+/// Both variants are `@from` variants, so in a function that returns a
+/// `FetchError`, `?` wraps a `JsError` in `NetworkError` and a
+/// `body.BodyError` in `BodyError`.
 pub type FetchError {
   /// The request couldn't be sent or no response came back: the network
   /// failed, the server refused the connection, or the request was invalid
   /// (for example a `GET` with a body). `reason` is what JavaScript threw;
   /// read it with `gild/js_error`, for example `js_error.message(reason)`.
+  @from
   NetworkError(reason: JsError)
   /// The response's body couldn't be read or isn't valid JSON.
+  @from
   BodyError(reason: body.BodyError)
 }
 
@@ -59,16 +64,14 @@ pub async fn send_bits(
 pub async fn text(
   response: Response(Body),
 ) -> Result(Response(String), FetchError) {
-  let text = body.text(response.body).await |> result.map_error(BodyError)
-  Ok(response.set_body(response, text?))
+  Ok(response.set_body(response, body.text(response.body).await?))
 }
 
 /// Read a response's body as bytes.
 pub async fn bits(
   response: Response(Body),
 ) -> Result(Response(BitArray), FetchError) {
-  let bits = body.bits(response.body).await |> result.map_error(BodyError)
-  Ok(response.set_body(response, bits?))
+  Ok(response.set_body(response, body.bits(response.body).await?))
 }
 
 /// Read a response's body as JSON. Decode the result with
@@ -76,8 +79,7 @@ pub async fn bits(
 pub async fn json(
   response: Response(Body),
 ) -> Result(Response(Dynamic), FetchError) {
-  let json = body.json(response.body).await |> result.map_error(BodyError)
-  Ok(response.set_body(response, json?))
+  Ok(response.set_body(response, body.json(response.body).await?))
 }
 
 async fn send_raw(
@@ -90,9 +92,7 @@ async fn send_raw(
   let raw =
     promise.try_js(fn() {
       fetch_raw(url, method, request.headers, body, has_body)
-    }).await
-    |> result.map_error(NetworkError)
-  let raw = raw?
+    }).await?
   Ok(Response(status: status(raw), headers: headers(raw), body: raw))
 }
 

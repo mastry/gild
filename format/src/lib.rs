@@ -2242,6 +2242,7 @@ impl<'a, 'doc> Formatter<'a> {
         let doc_comments = self.doc_comments(arena, constructor.location.start);
         let attributes = AttributesPrinter::new()
             .set_deprecation(&constructor.deprecation)
+            .set_from(constructor.from_attribute.is_some())
             .to_doc(arena);
 
         let doc = if constructor.arguments.is_empty() {
@@ -4372,6 +4373,7 @@ struct AttributesPrinter<'a> {
     javascript_binding: &'a Option<(JsBinding, SrcSpan)>,
     deprecation: &'a Deprecation,
     internal: bool,
+    from: bool,
 }
 
 impl<'a> AttributesPrinter<'a> {
@@ -4382,6 +4384,7 @@ impl<'a> AttributesPrinter<'a> {
             javascript_binding: &None,
             deprecation: &Deprecation::NotDeprecated,
             internal: false,
+            from: false,
         }
     }
 
@@ -4408,6 +4411,11 @@ impl<'a> AttributesPrinter<'a> {
 
     pub fn set_internal(mut self, publicity: Publicity) -> Self {
         self.internal = publicity.is_internal();
+        self
+    }
+
+    pub fn set_from(mut self, from: bool) -> Self {
+        self.from = from;
         self
     }
 
@@ -4475,6 +4483,11 @@ impl<'a, 'doc> AttributesPrinter<'a> {
         // @internal attribute
         if self.internal {
             attributes.push(INTERNAL_ATTRIBUTE_DOCUMENT);
+        };
+
+        // @from attribute
+        if self.from {
+            attributes.push("@from".to_doc(arena));
         };
 
         if attributes.is_empty() {

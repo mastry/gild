@@ -1,0 +1,44 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type Low { Low }\n\npub type Middle {\n  @from\n  Middle(Low)\n}\n\npub type High {\n  @from\n  High(Middle)\n}\n\npub fn main(r: Result(Int, Low)) -> Result(Int, High) {\n  Ok(r? + 1)\n}\n"
+---
+----- SOURCE CODE
+
+pub type Low { Low }
+
+pub type Middle {
+  @from
+  Middle(Low)
+}
+
+pub type High {
+  @from
+  High(Middle)
+}
+
+pub fn main(r: Result(Int, Low)) -> Result(Int, High) {
+  Ok(r? + 1)
+}
+
+
+----- ERROR
+error: Error type mismatch
+   ┌─ /src/one/two.gleam:15:6
+   │
+15 │   Ok(r? + 1)
+   │      ^^
+
+The error type of this `Result` doesn't match the error type of the
+enclosing function.
+
+The function's error type:
+
+    High
+
+This value's error type:
+
+    Low
+
+Hint: Convert the error first, for example with `result.map_error`, or mark
+the variant of the function's error type that wraps this error with
+`@from`.

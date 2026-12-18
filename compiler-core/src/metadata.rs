@@ -170,6 +170,7 @@ impl RemapIds {
             parameters,
             documentation,
             deprecation,
+            from,
         } = variant;
 
         let parameters = parameters
@@ -192,6 +193,7 @@ impl RemapIds {
             parameters,
             documentation,
             deprecation,
+            from,
         }
     }
 

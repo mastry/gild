@@ -5059,7 +5059,9 @@ of the enclosing function."
                 title: "Error type mismatch".into(),
                 text,
                 hint: Some(
-                    "Convert the error first, for example with `result.map_error`.".into(),
+                    "Convert the error first, for example with `result.map_error`, or \
+mark the variant of the function's error type that wraps this error with `@from`."
+                        .into(),
                 ),
                 level: Level::Error,
                 location: Some(Location {
@@ -5070,6 +5072,94 @@ of the enclosing function."
                     path: path.clone(),
                     src: src.clone(),
                     extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::FromVariantFieldCount {
+            location,
+            variant_location,
+            count,
+        } => Diagnostic {
+            title: "Invalid `@from` variant".into(),
+            text: wrap_format!(
+                "`?` wraps an error in a `@from` variant by passing the error as the \
+variant's only field, so a `@from` variant must have exactly one field. This one has {count}."
+            ),
+            hint: None,
+            level: Level::Error,
+            location: Some(Location {
+                label: Label {
+                    text: None,
+                    span: *location,
+                },
+                path: path.clone(),
+                src: src.clone(),
+                extra_labels: vec![ExtraLabel {
+                    src_info: None,
+                    label: Label {
+                        text: Some(format!("This variant has {count} fields")),
+                        span: *variant_location,
+                    },
+                }],
+            }),
+        },
+
+        TypeError::FromVariantFieldNotNamedType { location, type_ } => {
+            let mut printer = Printer::new(names);
+            Diagnostic {
+                title: "Invalid `@from` variant".into(),
+                text: wrap_format!(
+                    "`?` picks a `@from` variant by the name of its field's type, so the \
+field must be a custom type or a built in type such as `String`. This field has the type `{}`.",
+                    printer.print_type(type_)
+                ),
+                hint: None,
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: None,
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![],
+                }),
+            }
+        }
+
+        TypeError::DuplicateFromVariant {
+            location,
+            previous_location,
+            type_,
+        } => {
+            let mut printer = Printer::new(names);
+            Diagnostic {
+                title: "Duplicate `@from` variant".into(),
+                text: wrap_format!(
+                    "Two variants of this type are marked `@from` for the error type `{}`, \
+so `?` can't tell which one to wrap that error in.",
+                    printer.print_type(type_)
+                ),
+                hint: Some(
+                    "Remove `@from` from one of them and convert to it with `result.map_error`."
+                        .into(),
+                ),
+                level: Level::Error,
+                location: Some(Location {
+                    label: Label {
+                        text: Some("This variant converts from the same type".into()),
+                        span: *location,
+                    },
+                    path: path.clone(),
+                    src: src.clone(),
+                    extra_labels: vec![ExtraLabel {
+                        src_info: None,
+                        label: Label {
+                            text: Some("as this one".into()),
+                            span: *previous_location,
+                        },
+                    }],
                 }),
             }
         }

@@ -886,12 +886,14 @@ fn infer_module_type_retention_test() {
                                 parameters: vec![],
                                 documentation: None,
                                 deprecation: Deprecation::NotDeprecated,
+                                from: false,
                             },
                             TypeValueConstructor {
                                 name: "False".into(),
                                 parameters: vec![],
                                 documentation: None,
                                 deprecation: Deprecation::NotDeprecated,
+                                from: false,
                             }
                         ],
                         opaque: Opaque::NotOpaque,
@@ -919,6 +921,7 @@ fn infer_module_type_retention_test() {
                                 }],
                                 documentation: None,
                                 deprecation: Deprecation::NotDeprecated,
+                                from: false,
                             },
                             TypeValueConstructor {
                                 name: "Error".into(),
@@ -929,6 +932,7 @@ fn infer_module_type_retention_test() {
                                 }],
                                 documentation: None,
                                 deprecation: Deprecation::NotDeprecated,
+                                from: false,
                             }
                         ],
                         opaque: Opaque::NotOpaque,
@@ -943,6 +947,7 @@ fn infer_module_type_retention_test() {
                             parameters: vec![],
                             documentation: None,
                             deprecation: Deprecation::NotDeprecated,
+                            from: false,
                         }],
                         opaque: Opaque::NotOpaque,
                     }

@@ -1,0 +1,39 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type Inner(a) { Inner(a) }\n\npub type AppError {\n  @from\n  Wrapped(Inner(Int))\n}\n\npub fn main(r: Result(Int, Inner(String))) -> Result(Int, AppError) {\n  Ok(r? + 1)\n}\n"
+---
+----- SOURCE CODE
+
+pub type Inner(a) { Inner(a) }
+
+pub type AppError {
+  @from
+  Wrapped(Inner(Int))
+}
+
+pub fn main(r: Result(Int, Inner(String))) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+
+
+----- ERROR
+error: Error type mismatch
+   ┌─ /src/one/two.gleam:10:6
+   │
+10 │   Ok(r? + 1)
+   │      ^^
+
+The error type of this `Result` doesn't match the error type of the
+enclosing function.
+
+The function's error type:
+
+    AppError
+
+This value's error type:
+
+    Inner(String)
+
+Hint: Convert the error first, for example with `result.map_error`, or mark
+the variant of the function's error type that wraps this error with
+`@from`.

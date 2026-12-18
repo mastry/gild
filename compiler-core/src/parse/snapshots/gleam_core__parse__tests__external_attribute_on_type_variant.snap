@@ -17,4 +17,4 @@ error: Syntax error
 3 │     @external(erlang, "one", "two")
   │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ This attribute cannot be used on a variant.
 
-Hint: Did you mean `@deprecated`?
+Hint: Did you mean `@deprecated` or `@from`?

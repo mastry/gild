@@ -1,0 +1,22 @@
+---
+source: compiler-core/src/type_/tests/try_.rs
+expression: "\npub type AppError(a) {\n  @from\n  Wrapped(a)\n}\n"
+---
+----- SOURCE CODE
+
+pub type AppError(a) {
+  @from
+  Wrapped(a)
+}
+
+
+----- ERROR
+error: Invalid `@from` variant
+  ┌─ /src/one/two.gleam:4:11
+  │
+4 │   Wrapped(a)
+  │           ^
+
+`?` picks a `@from` variant by the name of its field's type, so the field
+must be a custom type or a built in type such as `String`. This field has
+the type `a`.

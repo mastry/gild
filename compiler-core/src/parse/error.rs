@@ -192,6 +192,7 @@ pub enum ParseErrorType {
     TypeDefinitionNoArguments,     // pub type Wibble() { ... }
     UnknownAttributeRecordVariant, // an attribute was used that is not know for a custom type variant
     UnknownAttributeImport,        // an attribute was used that is not valid on an import
+    FromAttributeNotOnVariant,     // `@from` on something that is not a custom type variant
     // a Python-like import was written, such as `import gleam.io`, instead of `import gleam/io`
     IncorrectImportModuleSeparator {
         module: EcoString,
@@ -838,8 +839,17 @@ See: https://tour.gleam.run/flow-control/case-expressions/"
 
             ParseErrorType::UnknownAttributeRecordVariant => ParseErrorDetails {
                 text: "".into(),
-                hint: Some("Did you mean `@deprecated`?".into()),
+                hint: Some("Did you mean `@deprecated` or `@from`?".into()),
                 label_text: "This attribute cannot be used on a variant.".into(),
+                extra_labels: vec![],
+            },
+
+            ParseErrorType::FromAttributeNotOnVariant => ParseErrorDetails {
+                text: "`@from` marks the variant of an error type that `?` wraps another \
+error type in, so it can only be used on a variant of a custom type."
+                    .into(),
+                hint: None,
+                label_text: "This attribute can only be used on a variant.".into(),
                 extra_labels: vec![],
             },
 

@@ -1,0 +1,42 @@
+---
+source: compiler-core/src/javascript/tests/try_.rs
+expression: "\nimport app/errors.{type AppError}\n\npub fn main(a: Result(Int, Nil), b: Result(Int, String)) -> Result(Int, AppError) {\n  Ok(a? + b?)\n}\n"
+---
+----- SOURCE CODE
+-- app/errors.gleam
+
+pub type AppError {
+  @from
+  Missing(Nil)
+  @from
+  Message(String)
+}
+
+
+-- main.gleam
+
+import app/errors.{type AppError}
+
+pub fn main(a: Result(Int, Nil), b: Result(Int, String)) -> Result(Int, AppError) {
+  Ok(a? + b?)
+}
+
+
+----- COMPILED JAVASCRIPT
+import * as $errors from "../app/errors.mjs";
+import {
+  Message as $from$app$errors$Message,
+  Missing as $from$app$errors$Missing,
+} from "../app/errors.mjs";
+import { Ok, Error, TryReturn as $TryReturn, tryOrThrow as $tryOrThrow } from "../gleam.mjs";
+
+export function main(a, b) {
+  try {
+    let _try = a;
+    if (!_try.isOk()) return new Error(new $from$app$errors$Missing(_try[0]));
+    return new Ok(_try[0] + $tryOrThrow(b, $from$app$errors$Message));
+  } catch ($error) {
+    if ($error instanceof $TryReturn) return $error.result;
+    throw $error;
+  }
+}

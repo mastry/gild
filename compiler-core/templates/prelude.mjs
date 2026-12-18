@@ -1544,8 +1544,11 @@ export class TryReturn {
   }
 }
 
-export function tryOrThrow(result) {
+// `Variant` is given when the error is converted with a `@from` variant: the
+// function returns the error wrapped in it.
+export function tryOrThrow(result, Variant) {
   if (result.isOk()) return result[0];
+  if (Variant) result = new Error(new Variant(result[0]));
   throw new TryReturn(result);
 }
 

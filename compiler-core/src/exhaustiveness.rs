@@ -3551,6 +3551,7 @@ impl ConstructorSpecialiser {
             parameters,
             documentation,
             deprecation,
+            from,
         } = v;
         let parameters = parameters
             .iter()
@@ -3565,6 +3566,7 @@ impl ConstructorSpecialiser {
             parameters,
             documentation: documentation.clone(),
             deprecation: deprecation.clone(),
+            from: *from,
         }
     }
 
