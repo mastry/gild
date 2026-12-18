@@ -317,7 +317,8 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
 - Quick fixes for an unused promise: "Await unused promise" adds `.await`,
   offered in an async function for a `Promise`, and "Assign unused promise to
-  `_`".
+  `_`". The first is offered for a pipeline too when its last step is a
+  function, turning `user |> save` into `user |> save.await`.
 
 - Code blocks in hover text are now labelled `gild` instead of `gleam`, so
   editors highlight them with the Gild grammar. This includes `gleam` code

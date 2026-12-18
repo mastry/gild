@@ -2741,6 +2741,54 @@ pub async fn main() {
 }
 
 #[test]
+fn await_unused_promise_from_a_pipeline() {
+    assert_code_action!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+async fn save(x: Int) { x }
+
+pub async fn main() {
+  1 |> save
+  Nil
+}
+"#,
+        find_position_of("1 |>").to_selection(),
+    );
+}
+
+#[test]
+fn await_unused_promise_from_a_pipeline_into_a_capture() {
+    assert_code_action!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+async fn save(x: Int, y: Int) { x + y }
+
+pub async fn main() {
+  1 |> save(_, 2)
+  Nil
+}
+"#,
+        find_position_of("1 |>").to_selection(),
+    );
+}
+
+#[test]
+fn no_await_for_unused_promise_from_a_pipeline_into_a_call() {
+    assert_no_code_actions!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+async fn save(x: Int, y: Int) { x + y }
+
+pub async fn main() {
+  1 |> save(2)
+  Nil
+}
+"#,
+        find_position_of("1 |>").to_selection(),
+    );
+}
+
+#[test]
 fn assign_unused_promise_in_async_function() {
     assert_code_action!(
         ASSIGN_UNUSED_PROMISE,

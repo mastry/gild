@@ -806,3 +806,34 @@ pub async fn main() {
         vec![("main", "fn() -> Promise(Int)")]
     );
 }
+
+// `.await` can follow the last step of a pipeline when the step is a
+// function, so the hint offers it there.
+
+#[test]
+fn unused_promise_from_a_pipeline_into_a_function() {
+    assert_warning!(
+        "
+pub async fn save(x: Int) { x }
+
+pub async fn main() {
+  1 |> save
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_promise_from_a_pipeline_into_a_call_cannot_take_await() {
+    assert_warning!(
+        "
+pub async fn save(x: Int, y: Int) { x + y }
+
+pub async fn main() {
+  1 |> save(2)
+  Nil
+}
+"
+    );
+}

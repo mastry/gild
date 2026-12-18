@@ -1,0 +1,23 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\nasync fn save(x: Int) { x }\n\npub async fn main() {\n  1 |> save\n  Nil\n}\n"
+---
+----- BEFORE ACTION
+
+async fn save(x: Int) { x }
+
+pub async fn main() {
+  1 |> save
+  ↑        
+  Nil
+}
+
+
+----- AFTER ACTION
+
+async fn save(x: Int) { x }
+
+pub async fn main() {
+  1 |> save.await
+  Nil
+}

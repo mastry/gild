@@ -1,0 +1,23 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\nasync fn save(x: Int, y: Int) { x + y }\n\npub async fn main() {\n  1 |> save(_, 2)\n  Nil\n}\n"
+---
+----- BEFORE ACTION
+
+async fn save(x: Int, y: Int) { x + y }
+
+pub async fn main() {
+  1 |> save(_, 2)
+  ↑              
+  Nil
+}
+
+
+----- AFTER ACTION
+
+async fn save(x: Int, y: Int) { x + y }
+
+pub async fn main() {
+  1 |> save(_, 2).await
+  Nil
+}

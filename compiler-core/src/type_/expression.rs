@@ -8,13 +8,13 @@ use crate::{
     ast::{
         Arg, Assert, Assignment, AssignmentKind, BinOp, BitArrayOption, BitArraySegment,
         CAPTURE_VARIABLE, CallArg, Clause, Constant, ErrorConversion, FunctionLiteralKind,
-        HasLocation, ImplicitCallArgOrigin, InvalidExpression, Layer, RECORD_UPDATE_VARIABLE,
-        RecordBeingUpdated, Statement, TodoKind, TypeAst, TypedArg, TypedAssert, TypedAssignment,
-        TypedClause, TypedClauseGuard, TypedConstant, TypedExpr, TypedMultiPattern, TypedStatement,
-        USE_ASSIGNMENT_VARIABLE, UntypedArg, UntypedAssert, UntypedAssignment, UntypedClause,
-        UntypedClauseGuard, UntypedConstant, UntypedExpr, UntypedExprBitArraySegment,
-        UntypedMultiPattern, UntypedStatement, UntypedUse, UntypedUseAssignment, Use,
-        UseAssignment,
+        HasLocation, ImplicitCallArgOrigin, InvalidExpression, Layer, PipelineAssignmentKind,
+        RECORD_UPDATE_VARIABLE, RecordBeingUpdated, Statement, TodoKind, TypeAst, TypedArg,
+        TypedAssert, TypedAssignment, TypedClause, TypedClauseGuard, TypedConstant, TypedExpr,
+        TypedMultiPattern, TypedStatement, USE_ASSIGNMENT_VARIABLE, UntypedArg, UntypedAssert,
+        UntypedAssignment, UntypedClause, UntypedClauseGuard, UntypedConstant, UntypedExpr,
+        UntypedExprBitArraySegment, UntypedMultiPattern, UntypedStatement, UntypedUse,
+        UntypedUseAssignment, Use, UseAssignment,
     },
     exhaustiveness::{self, CompileCaseResult, CompiledCase, Reachability},
     parse::{LiteralFloatValue, PatternPosition},
@@ -704,7 +704,8 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         } else if let Some(js_promise) = discarded_promise(&discarded.type_()) {
             // `value.await` is offered where it can be written: on a
             // `Promise`, in an async function, after an expression that
-            // `.await` can follow without brackets.
+            // `.await` can follow without brackets, or after a pipeline
+            // whose last step it can follow.
             let can_await = !js_promise
                 && self.await_context == AwaitContext::Async
                 && match discarded {
@@ -714,11 +715,20 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
                     | TypedExpr::RecordAccess { .. }
                     | TypedExpr::TupleIndex { .. }
                     | TypedExpr::Await { .. } => true,
+                    // `.await` after the last step of a pipeline awaits what
+                    // the step returns when the step is a function, as in
+                    // `x |> save.await`. After `x |> save(y)` it would await
+                    // `save(y)`, before `x` is passed to it.
+                    TypedExpr::Pipeline { finally_kind, .. } => match finally_kind {
+                        PipelineAssignmentKind::FunctionCall
+                        | PipelineAssignmentKind::Hole { .. } => true,
+                        PipelineAssignmentKind::FirstArgument { .. }
+                        | PipelineAssignmentKind::Echo => false,
+                    },
                     TypedExpr::Int { .. }
                     | TypedExpr::Float { .. }
                     | TypedExpr::String { .. }
                     | TypedExpr::Block { .. }
-                    | TypedExpr::Pipeline { .. }
                     | TypedExpr::Fn { .. }
                     | TypedExpr::Try { .. }
                     | TypedExpr::List { .. }
