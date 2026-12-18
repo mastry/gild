@@ -167,7 +167,9 @@ Cut the bundling entry down to what remains: several entrypoints in one project,
 
 ### Task 4: Final check
 
-- [ ] `RUSTFLAGS="-D warnings" cargo test --workspace`
-- [ ] `cargo clippy` and `cargo fmt --check`
-- [ ] `make test`
+- [x] `cargo test --workspace`, with no compiler warnings. Use `CARGO_BUILD_JOBS=2` in the
+  development container: a full rebuild with `RUSTFLAGS` set and no job limit
+  made it unresponsive.
+- [x] `cargo clippy` and `cargo fmt --check`
+- [x] `make test`
 - [ ] Ask before merging into `main`.
