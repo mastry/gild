@@ -6,6 +6,9 @@
 
 set -eu
 
+# dev can write to some folders on the image's usual PATH, and this runs as root.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
 fail() {
   echo "gild-dev: $1" >&2
   exit 1
@@ -24,11 +27,14 @@ for file in /etc/skel/.[!.]*; do
   [ -e "$target" ] || [ -L "$target" ] || setpriv --reuid dev --regid dev --init-groups cp "$file" "$target"
 done
 
-# The dev user owns the volume, so don't follow a link it may have put here.
-[ ! -L "$key_dir" ] || fail "$key_dir is a symbolic link"
-mkdir -p "$key_dir"
-chown root:root "$key_dir"
-chmod 700 "$key_dir"
+# dev owns the volume, so it could replace this folder with its own or a link.
+# It can't make one that root owns.
+if [ -e "$key_dir" ] || [ -L "$key_dir" ]; then
+  [ "$(stat -c '%F %u %a' "$key_dir")" = "directory 0 700" ] ||
+    fail "$key_dir is not a private folder owned by root. Something replaced it"
+else
+  mkdir -m 700 "$key_dir"
+fi
 [ -f "$host_key" ] || ssh-keygen -q -t ed25519 -N '' -C gild-dev -f "$host_key"
 
 printf '%s\n' "$GILD_DEV_PUBLIC_KEY" > /etc/ssh/gild_authorized_keys

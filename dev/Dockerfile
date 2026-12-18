@@ -40,10 +40,11 @@ COPY sshd_config /etc/ssh/sshd_config
 COPY profile.sh /etc/profile.d/gild-dev.sh
 COPY --chmod=755 entrypoint.sh /usr/local/sbin/gild-dev-entrypoint
 
-# Keep these in step with sshd_config and profile.sh.
+# Keep these in step with sshd_config and profile.sh, which also put dev's own
+# folders on PATH. They are left out here because the entrypoint runs as root.
 ENV RUSTUP_HOME=/usr/local/rustup \
   CARGO_HOME=/home/dev/.cargo \
-  PATH=/home/dev/.local/bin:/home/dev/.cargo/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+  PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 EXPOSE 22
 ENTRYPOINT ["/usr/local/sbin/gild-dev-entrypoint"]

@@ -108,12 +108,37 @@ done
 
 remote gild-dev-test 'echo kept > ~/marker'
 host_key=$(cat "$tmp/keys/known_hosts")
+# Programs in dev's own folders must not run as root when the container starts.
+# The stand-ins record who ran them, then run the real program.
+# shellcheck disable=SC2016 # Expanded in the container.
+remote gild-dev-test 'mkdir -p ~/.local/bin ~/.cargo/bin
+for folder in ~/.local/bin ~/.cargo/bin; do
+  for program in chown chmod mkdir ssh-keygen setpriv cp sshd; do
+    printf "#!/bin/sh\necho ran >> /home/dev/ran-as-\$(/usr/bin/id -u)\nPATH=/usr/sbin:/usr/bin exec %s \"\$@\"\n" "$program" > "$folder/$program"
+    chmod +x "$folder/$program"
+  done
+done'
+remote gild-dev-test 'chown --version > /dev/null'
+check "the stand-in programs work" remote gild-dev-test 'test -e ~/ran-as-1000'
 "$dev_sh" stop
 "$dev_sh" build
 "$dev_sh" start
 wait_for_ssh
 check "files survive a rebuild" [ "$(remote gild-dev-test 'cat ~/marker')" = kept ]
 check "the host key survives a rebuild" [ "$host_key" = "$(cat "$tmp/keys/known_hosts")" ]
+check "dev's programs don't run as root" refused remote gild-dev-test 'test -e ~/ran-as-0'
+
+# dev owns the home directory, so it can swap the host key folder for its own.
+remote gild-dev-test 'mv ~/.sshd ~/old-sshd && mkdir -m 700 ~/.sshd'
+"$dev_sh" stop
+"$dev_sh" start
+tries=0
+while [ "$("$dev_sh" status)" = running ] && [ "$tries" -lt 10 ]; do
+  tries=$((tries + 1))
+  sleep 1
+done
+check "a replaced host key folder is refused" [ "$("$dev_sh" status)" = stopped ]
+check "the refusal is explained" sh -c '"$1" logs gild-dev-test 2>&1 | grep -q "/home/dev/.sshd"' sh "$engine"
 
 echo
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }
