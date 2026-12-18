@@ -72,10 +72,12 @@ profile can have its own settings:
 ```
 
 Otherwise VS Code answers Git's login prompts in the container with your own
-GitHub login, which can usually reach all your repositories. The settings stop
-that happening automatically. Code that takes over VS Code's server in the
-container might still be able to ask for the login, so it is safer to stay signed
-out of GitHub in the VS Code you use here.
+GitHub login, which can usually reach all your repositories.
+
+Don't rely on the same settings in VS Code's Remote or Workspace tabs. Those are
+saved in the container, where any code can change them, and they override your
+User settings. For the same reason, the User settings only stop accidental
+sharing. The reliable protection is to stay signed out of GitHub in VS Code.
 
 - **VS Code:** install the Remote - SSH extension, run "Remote-SSH: Connect to
   Host", choose `gild-dev` and open `/home/dev/gild`. Install extensions such as
