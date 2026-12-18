@@ -24,7 +24,7 @@ test: ## Run the compiler unit tests
 	cd test/default_executable && ./test.sh
 	cd test/project_deno && cargo run clean && cargo run check && cargo run test
 	cd test/typescript_declarations && make test
-	cd test/running_modules && make test
+	cd test/running_modules && make test-all
 	cd test/subdir_ffi && make
 
 .PHONY: language-test
