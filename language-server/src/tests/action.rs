@@ -170,6 +170,8 @@ const CONVERT_TO_CASE: &str = "Convert to case";
 const USE_LABEL_SHORTHAND_SYNTAX: &str = "Use label shorthand syntax";
 const FILL_LABELS: &str = "Fill labels";
 const ASSIGN_UNUSED_RESULT: &str = "Assign unused Result value to `_`";
+const AWAIT_UNUSED_PROMISE: &str = "Await unused promise";
+const ASSIGN_UNUSED_PROMISE: &str = "Assign unused promise to `_`";
 const ADD_MISSING_PATTERNS: &str = "Add missing patterns";
 const ADD_ANNOTATION: &str = "Add type annotation";
 const ADD_ANNOTATIONS: &str = "Add type annotations";
@@ -2719,6 +2721,87 @@ pub fn main() {
 }
  "#,
         find_position_of("main").select_until(find_position_of("todo")),
+    );
+}
+
+#[test]
+fn await_unused_promise() {
+    assert_code_action!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+async fn save() { Nil }
+
+pub async fn main() {
+  save()
+  Nil
+}
+"#,
+        find_position_of("save()").nth_occurrence(2).to_selection(),
+    );
+}
+
+#[test]
+fn assign_unused_promise_in_async_function() {
+    assert_code_action!(
+        ASSIGN_UNUSED_PROMISE,
+        r#"
+async fn save() { Nil }
+
+pub async fn main() {
+  save()
+  Nil
+}
+"#,
+        find_position_of("save()").nth_occurrence(2).to_selection(),
+    );
+}
+
+#[test]
+fn assign_unused_promise_in_plain_function() {
+    assert_code_action!(
+        ASSIGN_UNUSED_PROMISE,
+        r#"
+async fn save() { Nil }
+
+pub fn main() {
+  save()
+  Nil
+}
+"#,
+        find_position_of("save()").nth_occurrence(2).to_selection(),
+    );
+}
+
+#[test]
+fn no_await_for_unused_promise_in_plain_function() {
+    assert_no_code_actions!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+async fn save() { Nil }
+
+pub fn main() {
+  save()
+  Nil
+}
+"#,
+        find_position_of("save()").nth_occurrence(2).to_selection(),
+    );
+}
+
+#[test]
+fn no_await_for_unused_js_promise() {
+    assert_no_code_actions!(
+        AWAIT_UNUSED_PROMISE,
+        r#"
+@external(javascript, "./ffi.mjs", "save")
+fn save() -> JsPromise(Nil)
+
+pub async fn main() {
+  save()
+  Nil
+}
+"#,
+        find_position_of("save()").nth_occurrence(2).to_selection(),
     );
 }
 

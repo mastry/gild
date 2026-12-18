@@ -2362,7 +2362,8 @@ pub fn position_within(position: Position, range: Range) -> bool {
     position >= range.start && position <= range.end
 }
 
-/// Builds the code action to assign an unused value to `_`.
+/// Builds the code actions for an unused `Result` or promise: assign it to
+/// `_`, and for a promise that can be awaited where it is, add `.await`.
 ///
 fn code_action_unused_values(
     module: &Module,
@@ -2370,18 +2371,32 @@ fn code_action_unused_values(
     params: &lsp::CodeActionParams,
     actions: &mut Vec<CodeAction>,
 ) {
+    enum Unused {
+        Result,
+        Promise { can_await: bool },
+    }
+
     let uri = &params.text_document.uri;
-    let mut unused_values: Vec<&SrcSpan> = module
+    let mut unused_values: Vec<(&SrcSpan, Unused)> = module
         .ast
         .type_info
         .warnings
         .iter()
-        .filter_map(|warning| {
-            if let type_::Warning::ImplicitlyDiscardedResult { location } = warning {
-                Some(location)
-            } else {
-                None
+        .filter_map(|warning| match warning {
+            type_::Warning::ImplicitlyDiscardedResult { location } => {
+                Some((location, Unused::Result))
             }
+            type_::Warning::ImplicitlyDiscardedPromise {
+                location,
+                can_await,
+                ..
+            } => Some((
+                location,
+                Unused::Promise {
+                    can_await: *can_await,
+                },
+            )),
+            _ => None,
         })
         .collect();
 
@@ -2390,11 +2405,11 @@ fn code_action_unused_values(
     }
 
     // Sort spans by start position, with longer spans coming first
-    unused_values.sort_by_key(|span| (span.start, -(span.len() as i64)));
+    unused_values.sort_by_key(|(span, _)| (span.start, -(span.len() as i64)));
 
     let mut processed_lsp_range = Vec::new();
 
-    for unused in unused_values {
+    for (unused, kind) in unused_values {
         let SrcSpan { start, end } = *unused;
         let hover_range = src_span_to_lsp_range(SrcSpan::new(start, end), line_numbers);
 
@@ -2411,16 +2426,40 @@ fn code_action_unused_values(
             continue;
         }
 
-        let edit = TextEdit {
+        let assign = TextEdit {
             range: src_span_to_lsp_range(SrcSpan::new(start, start), line_numbers),
             new_text: "let _ = ".into(),
         };
 
-        CodeActionBuilder::new("Assign unused Result value to `_`")
-            .kind(lsp_types::CodeActionKind::QuickFix)
-            .changes(uri.clone(), vec![edit])
-            .preferred(true)
-            .push_to(actions);
+        match kind {
+            Unused::Result => {
+                CodeActionBuilder::new("Assign unused Result value to `_`")
+                    .kind(lsp_types::CodeActionKind::QuickFix)
+                    .changes(uri.clone(), vec![assign])
+                    .preferred(true)
+                    .push_to(actions);
+            }
+            Unused::Promise { can_await } => {
+                // Awaiting is what a forgotten `.await` needs, so it is the
+                // preferred fix where it can be written.
+                if can_await {
+                    let await_ = TextEdit {
+                        range: src_span_to_lsp_range(SrcSpan::new(end, end), line_numbers),
+                        new_text: ".await".into(),
+                    };
+                    CodeActionBuilder::new("Await unused promise")
+                        .kind(lsp_types::CodeActionKind::QuickFix)
+                        .changes(uri.clone(), vec![await_])
+                        .preferred(true)
+                        .push_to(actions);
+                }
+                CodeActionBuilder::new("Assign unused promise to `_`")
+                    .kind(lsp_types::CodeActionKind::QuickFix)
+                    .changes(uri.clone(), vec![assign])
+                    .preferred(!can_await)
+                    .push_to(actions);
+            }
+        }
 
         processed_lsp_range.push(hover_range);
     }

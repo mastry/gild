@@ -691,6 +691,7 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
     /// Emit a warning if the given expressions should not be discarded.
     /// e.g. because it's a literal (why was it made in the first place?)
     /// e.g. because it's of the `Result` type (errors should be handled)
+    /// e.g. because it's a promise (nothing waits for it)
     fn expression_discarded(&mut self, discarded: &TypedExpr) {
         if discarded.is_literal() {
             self.problems.warning(Warning::UnusedLiteral {
@@ -699,6 +700,45 @@ impl<'a, 'b> ExprTyper<'a, 'b> {
         } else if discarded.type_().is_result() {
             self.problems.warning(Warning::ImplicitlyDiscardedResult {
                 location: discarded.location(),
+            });
+        } else if let Some(js_promise) = discarded_promise(&discarded.type_()) {
+            // `value.await` is offered where it can be written: on a
+            // `Promise`, in an async function, after an expression that
+            // `.await` can follow without brackets.
+            let can_await = !js_promise
+                && self.await_context == AwaitContext::Async
+                && match discarded {
+                    TypedExpr::Var { .. }
+                    | TypedExpr::Call { .. }
+                    | TypedExpr::ModuleSelect { .. }
+                    | TypedExpr::RecordAccess { .. }
+                    | TypedExpr::TupleIndex { .. }
+                    | TypedExpr::Await { .. } => true,
+                    TypedExpr::Int { .. }
+                    | TypedExpr::Float { .. }
+                    | TypedExpr::String { .. }
+                    | TypedExpr::Block { .. }
+                    | TypedExpr::Pipeline { .. }
+                    | TypedExpr::Fn { .. }
+                    | TypedExpr::Try { .. }
+                    | TypedExpr::List { .. }
+                    | TypedExpr::BinOp { .. }
+                    | TypedExpr::Case { .. }
+                    | TypedExpr::PositionalAccess { .. }
+                    | TypedExpr::Tuple { .. }
+                    | TypedExpr::Todo { .. }
+                    | TypedExpr::Panic { .. }
+                    | TypedExpr::Echo { .. }
+                    | TypedExpr::BitArray { .. }
+                    | TypedExpr::RecordUpdate { .. }
+                    | TypedExpr::NegateBool { .. }
+                    | TypedExpr::NegateInt { .. }
+                    | TypedExpr::Invalid { .. } => false,
+                };
+            self.problems.warning(Warning::ImplicitlyDiscardedPromise {
+                location: discarded.location(),
+                js_promise,
+                can_await,
             });
         } else if discarded.is_pure_value_constructor() {
             self.problems.warning(Warning::UnusedValue {
@@ -5876,6 +5916,18 @@ pub(crate) fn async_return_type(is_async: bool, body_type: Arc<Type>) -> Arc<Typ
         promise(body_type)
     } else {
         body_type
+    }
+}
+
+/// Whether a discarded value of this type is a promise that nothing waits
+/// for: `Some(false)` for a `Promise` and `Some(true)` for a `JsPromise`.
+fn discarded_promise(type_: &Type) -> Option<bool> {
+    if type_.is_js_promise() {
+        Some(true)
+    } else if type_.promise_value_type().is_some() {
+        Some(false)
+    } else {
+        None
     }
 }
 

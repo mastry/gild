@@ -1,0 +1,26 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\n@external(javascript, \"./ffi.mjs\", \"save\")\npub fn save() -> JsPromise(Nil)\n\npub async fn main() {\n  save()\n  Nil\n}\n"
+---
+----- SOURCE CODE
+
+@external(javascript, "./ffi.mjs", "save")
+pub fn save() -> JsPromise(Nil)
+
+pub async fn main() {
+  save()
+  Nil
+}
+
+
+----- WARNING
+warning: Unused promise
+  ┌─ /src/warning/wrn.gleam:6:3
+  │
+6 │   save()
+  │   ^^^^^^ The JsPromise created here is unused
+
+Nothing waits for this promise, and if it rejects nothing handles the
+error.
+
+Hint: If you are sure you don't need it you can assign it to `_`.

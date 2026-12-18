@@ -45,6 +45,19 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   working, and `x.await` is an await only when `x` is a `Promise` or its type is
   not yet known.
 
+- A `Promise` or `JsPromise` used as a statement now gets an "Unused promise"
+  warning, as an unused `Result` does. Nothing waits for such a promise, so a
+  forgotten `.await` let the code after it run too early and lost the value,
+  including an `Error`. Awaiting it or assigning it to `_` removes the warning.
+
+  ```gleam
+  pub async fn main() {
+    save(user)         // warning: Unused promise
+    save(user).await   // waits
+    let _ = save(user) // starts it without waiting
+  }
+  ```
+
 - `?` now converts errors. A variant of an error type can be marked `@from`,
   and in a function that returns that error type, `?` wraps an error of the
   variant's field type in the variant:
@@ -282,6 +295,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
 - A quick fix rewrites a prefix `await value` to `value.await`, and completion
   after `.` on a `Promise` offers `await`.
+
+- Quick fixes for an unused promise: "Await unused promise" adds `.await`,
+  offered in an async function for a `Promise`, and "Assign unused promise to
+  `_`".
 
 - Code blocks in hover text are now labelled `gild` instead of `gleam`, so
   editors highlight them with the Gild grammar. This includes `gleam` code

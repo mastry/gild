@@ -1,0 +1,24 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\npub async fn main(promise: Promise(Int)) {\n  promise\n  Nil\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn main(promise: Promise(Int)) {
+  promise
+  Nil
+}
+
+
+----- WARNING
+warning: Unused promise
+  ┌─ /src/warning/wrn.gleam:3:3
+  │
+3 │   promise
+  │   ^^^^^^^ The Promise created here is unused
+
+Nothing waits for this promise: the code after it runs before its work is
+done, and its value is lost.
+
+Hint: Add `.await` to wait for it. If you are sure you don't need to wait
+for it you can assign it to `_`.

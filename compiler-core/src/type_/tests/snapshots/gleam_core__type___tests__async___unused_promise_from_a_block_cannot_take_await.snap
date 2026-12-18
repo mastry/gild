@@ -1,0 +1,25 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\npub async fn save() { Nil }\n\npub async fn main() {\n  { save() }\n  Nil\n}\n"
+---
+----- SOURCE CODE
+
+pub async fn save() { Nil }
+
+pub async fn main() {
+  { save() }
+  Nil
+}
+
+
+----- WARNING
+warning: Unused promise
+  ┌─ /src/warning/wrn.gleam:5:3
+  │
+5 │   { save() }
+  │   ^^^^^^^^^^ The Promise created here is unused
+
+Nothing waits for this promise: the code after it runs before its work is
+done, and its value is lost.
+
+Hint: If you are sure you don't need it you can assign it to `_`.

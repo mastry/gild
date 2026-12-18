@@ -6,7 +6,10 @@
 //! An async function's return annotation is the type of its body. Calling it
 //! gives a `Promise` of that type, and `await` takes the value back out.
 
-use crate::{assert_js_module_error, assert_js_module_infer, assert_module_infer};
+use crate::{
+    assert_js_module_error, assert_js_module_infer, assert_module_infer, assert_no_warnings,
+    assert_warning,
+};
 
 #[test]
 fn async_function_returns_a_promise_of_its_body() {
@@ -477,6 +480,149 @@ pub type T {
 }
 
 pub fn main(t: T) { t.await }
+"
+    );
+}
+
+// A promise used as a statement: nothing waits for it.
+
+#[test]
+fn unused_promise_in_async_function() {
+    assert_warning!(
+        "
+pub async fn save() { Nil }
+
+pub async fn main() {
+  save()
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_promise_in_plain_function() {
+    assert_warning!(
+        "
+pub async fn save() { Nil }
+
+pub fn main() {
+  save()
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_promise_of_a_result() {
+    assert_warning!(
+        "
+pub async fn save() { Ok(Nil) }
+
+pub async fn main() {
+  save()
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_js_promise() {
+    assert_warning!(
+        r#"
+@external(javascript, "./ffi.mjs", "save")
+pub fn save() -> JsPromise(Nil)
+
+pub async fn main() {
+  save()
+  Nil
+}
+"#
+    );
+}
+
+#[test]
+fn unused_promise_from_a_block_cannot_take_await() {
+    assert_warning!(
+        "
+pub async fn save() { Nil }
+
+pub async fn main() {
+  { save() }
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_promise_in_use_callback_cannot_take_await() {
+    assert_warning!(
+        "
+pub async fn save() { Nil }
+
+fn run(f: fn() -> a) -> a { f() }
+
+pub async fn main() {
+  use <- run
+  save()
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn unused_promise_variable() {
+    assert_warning!(
+        "
+pub async fn main(promise: Promise(Int)) {
+  promise
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn promise_assigned_to_discard_is_not_unused() {
+    assert_no_warnings!(
+        "
+pub async fn save() { Nil }
+
+pub async fn main() {
+  let _ = save()
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn awaited_promise_is_not_unused() {
+    assert_no_warnings!(
+        "
+pub async fn save() { Nil }
+
+pub async fn main() {
+  save().await
+  Nil
+}
+"
+    );
+}
+
+#[test]
+fn returned_promise_is_not_unused() {
+    assert_no_warnings!(
+        "
+pub async fn save() { Nil }
+
+pub fn main() {
+  save()
+}
 "
     );
 }

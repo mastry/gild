@@ -1077,6 +1077,23 @@ pub enum Warning {
         location: SrcSpan,
     },
 
+    /// A `Promise` or `JsPromise` used as a statement, so nothing waits for
+    /// it:
+    ///
+    /// ```gleam
+    /// async fn main() {
+    ///   save(user)
+    ///   io.println("Saved")
+    /// }
+    /// ```
+    ImplicitlyDiscardedPromise {
+        location: SrcSpan,
+        /// Whether it is a `JsPromise`, which may reject.
+        js_promise: bool,
+        /// Whether `.await` can be added straight after the expression.
+        can_await: bool,
+    },
+
     UnusedLiteral {
         location: SrcSpan,
     },
@@ -1654,6 +1671,7 @@ impl Warning {
             Warning::Todo { location, .. }
             | Warning::NilPatternInCaseUsedLikeAnIf { location }
             | Warning::ImplicitlyDiscardedResult { location, .. }
+            | Warning::ImplicitlyDiscardedPromise { location, .. }
             | Warning::UnusedLiteral { location, .. }
             | Warning::UnusedValue { location, .. }
             | Warning::NoFieldsRecordUpdate { location, .. }

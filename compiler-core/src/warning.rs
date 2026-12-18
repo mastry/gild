@@ -1042,6 +1042,47 @@ can already tell which branch is going to match with this value.",
                     }),
                 },
 
+                type_::Warning::ImplicitlyDiscardedPromise {
+                    location,
+                    js_promise,
+                    can_await,
+                } => {
+                    let (name, text) = if *js_promise {
+                        (
+                            "JsPromise",
+                            "Nothing waits for this promise, and if it rejects \
+nothing handles the error.",
+                        )
+                    } else {
+                        (
+                            "Promise",
+                            "Nothing waits for this promise: the code after it \
+runs before its work is done, and its value is lost.",
+                        )
+                    };
+                    let hint = if *can_await {
+                        "Add `.await` to wait for it. If you are sure you don't \
+need to wait for it you can assign it to `_`."
+                    } else {
+                        "If you are sure you don't need it you can assign it to `_`."
+                    };
+                    Diagnostic {
+                        title: "Unused promise".into(),
+                        text: wrap(text),
+                        hint: Some(hint.into()),
+                        level: diagnostic::Level::Warning,
+                        location: Some(Location {
+                            path: path.to_path_buf(),
+                            src: src.clone(),
+                            label: diagnostic::Label {
+                                text: Some(format!("The {name} created here is unused")),
+                                span: *location,
+                            },
+                            extra_labels: Vec::new(),
+                        }),
+                    }
+                }
+
                 type_::Warning::UnusedValue { location } => Diagnostic {
                     title: "Unused value".into(),
                     text: wrap(

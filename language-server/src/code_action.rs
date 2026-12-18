@@ -9637,6 +9637,7 @@ impl<'a> RemoveUnusedImports<'a> {
                 }
                 type_::Warning::Todo { .. }
                 | type_::Warning::ImplicitlyDiscardedResult { .. }
+                | type_::Warning::ImplicitlyDiscardedPromise { .. }
                 | type_::Warning::UnusedLiteral { .. }
                 | type_::Warning::UnusedValue { .. }
                 | type_::Warning::NoFieldsRecordUpdate { .. }
