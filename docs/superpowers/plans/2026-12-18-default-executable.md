@@ -161,7 +161,7 @@ Cut the bundling entry down to what remains: several entrypoints in one project,
 
 "`gild build` now writes `_gild/bin/<package>.mjs`, which runs the package's `main` function. Run it directly or give it to a JavaScript bundler. Packages without a suitable `main` don't get one."
 
-- [ ] **Step 4: Check the README commands** in a new project made with `gild new`, and confirm that the bundle prints the greeting. This downloads esbuild, so it may need the user's approval.
+- [x] **Step 4: Check the README commands** in a new project made with `gild new`, and confirm that the bundle prints the greeting. This downloads esbuild, so it may need the user's approval.
 
 - [x] **Step 5: Commit** with the message `Document the default executable`
 
