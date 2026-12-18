@@ -62,7 +62,9 @@ passphrase and opens nothing else.
 
 ## Editors
 
-**Before you connect VS Code,** add these to its User settings on your computer:
+**Before you connect VS Code,** add these to its User settings on your computer.
+If you use a VS Code profile for the container, switch to it first, because each
+profile can have its own settings:
 
 ```json
 "github.gitAuthentication": false,
