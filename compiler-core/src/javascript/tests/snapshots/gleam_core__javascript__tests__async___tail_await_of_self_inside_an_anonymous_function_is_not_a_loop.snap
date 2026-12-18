@@ -21,6 +21,7 @@ import {
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
+  asyncCall as $asyncCall,
 } from "../gleam.mjs";
 
 export function main(n) {
@@ -32,9 +33,9 @@ async function main$async(n) {
   if (n === 0) {
     return $PromiseLayer.wrap(n);
   } else {
-    let f = async () => {
+    let f = () => $asyncCall(async () => {
       return $PromiseLayer.wrap($PromiseLayer.unwrap(await main(n - 1)));
-    };
+    });
     return $PromiseLayer.wrap($PromiseLayer.unwrap(await f()));
   }
 }

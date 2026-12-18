@@ -2485,10 +2485,19 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         if let FunctionLiteralKind::Use { location } = kind {
             docs = docs.append(arena, self.source_map_tracker(arena, location.start));
         }
-        if is_async {
-            docs = docs.append(arena, ASYNC_SPACE_DOCUMENT);
-        }
         docs = docs.append(arena, fun_arguments(arena, arguments, None));
+        // An async function is a plain function that counts the call and
+        // runs the body, which is an async function with no parameters of
+        // its own, so that deep async recursion through it doesn't overflow
+        // the stack. See `asyncCall` in the prelude.
+        //
+        // ```javascript
+        // (x) => $asyncCall(async () => { ... })
+        // ```
+        if is_async {
+            self.tracker.async_call_used = true;
+            docs = docs.append(arena, " => $asyncCall(async ()");
+        }
         docs = docs.append(arena, SPACE_EQUAL_ARROW_SPACE_OPEN_CURLY_DOCUMENT);
         docs = docs.append(arena, BREAKABLE_SPACE_DOCUMENT);
         docs = docs.append(arena, result);
@@ -2499,6 +2508,11 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 .append(arena, BREAKABLE_SPACE_DOCUMENT)
                 .group(arena),
             CLOSE_CURLY_DOCUMENT,
+            if is_async {
+                CLOSE_PAREN_DOCUMENT
+            } else {
+                EMPTY_DOCUMENT
+            },
         ]
     }
 

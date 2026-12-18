@@ -1522,12 +1522,12 @@ export class PromiseLayer {
 // every entry before it was matched by an exit, so calls that are made one
 // after another never add up to the limit.
 //
-// Each counted call holds two frames, the plain function and the body, and
-// a frame grows with the number of parameters, so the limit is far below
-// the depth a stack holds for an ordinary function. V8 overflows at a depth
-// of about 480 for a function with 61 parameters and about 120 for one with
-// 255. Yielding costs little: a lower limit doesn't make deep recursion
-// measurably slower.
+// Each counted call holds two frames, the plain function and the body, or
+// three for an anonymous function, and a frame grows with the number of
+// parameters, so the limit is far below the depth a stack holds for an
+// ordinary function. V8 overflows at a depth of about 480 for a module
+// function with 61 parameters and about 120 for one with 255. Yielding
+// costs little: a lower limit doesn't make deep recursion measurably slower.
 const ASYNC_DEPTH_LIMIT = 100;
 let asyncDepth = 0;
 
@@ -1540,6 +1540,19 @@ export function asyncCallTooDeep() {
 }
 
 export function asyncReturn(promise) {
+  asyncDepth--;
+  return promise;
+}
+
+// An anonymous async function is counted in the same way. It can't call
+// itself, but it can be one step of a recursion, and that recursion needn't
+// go through an async module function. Its body is a closure over its
+// arguments, so this one function does the work of the plain function that
+// a module function has.
+export function asyncCall(body) {
+  if (asyncDepth >= ASYNC_DEPTH_LIMIT) return asyncYield().then(body);
+  asyncDepth++;
+  const promise = body();
   asyncDepth--;
   return promise;
 }

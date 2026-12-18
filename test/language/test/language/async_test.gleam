@@ -145,6 +145,36 @@ pub async fn deep_recursion_through_an_anonymous_function_test() {
   assert count_through_closure(100_000).await == 100_000
 }
 
+fn count_in_closure(n: Int) -> Promise(Int) {
+  let count = async fn() {
+    case n {
+      0 -> 0
+      _ -> 1 + count_in_closure(n - 1).await
+    }
+  }
+  count()
+}
+
+// The only async function in this recursion is anonymous, so its calls have
+// to be counted too.
+pub async fn deep_recursion_through_only_an_anonymous_function_test() {
+  assert count_in_closure(100_000).await == 100_000
+}
+
+async fn wide_closure_sum(n: Int) -> Int {
+  let add = async fn(a, b, c, d, e, f, g, h) {
+    case n {
+      0 -> 0
+      _ -> a + b + c + d + e + f + g + h + wide_closure_sum(n - 1).await
+    }
+  }
+  add(n, 0, 0, 0, 0, 0, 0, 0).await
+}
+
+pub async fn deep_recursion_through_an_anonymous_function_with_arguments_test() {
+  assert wide_closure_sum(10_000).await == 50_005_000
+}
+
 async fn shadowed(shadowed: Int) -> Int {
   case shadowed {
     0 -> 0

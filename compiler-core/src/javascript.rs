@@ -248,6 +248,10 @@ impl<'a, 'doc> Generator<'a> {
             self.register_prelude_usage(arena, &mut imports, "asyncYield", Some("$asyncYield"));
         }
 
+        if self.tracker.async_call_used {
+            self.register_prelude_usage(arena, &mut imports, "asyncCall", Some("$asyncCall"));
+        }
+
         if self.tracker.list_empty_class_used || self.tracker.echo_used {
             self.register_prelude_usage(arena, &mut imports, "Empty", Some("$Empty"));
         }
@@ -1346,9 +1350,8 @@ impl<'a, 'doc> Generator<'a> {
     /// body runs on a fresh stack instead. See `asyncCallTooDeep` in the
     /// prelude.
     ///
-    /// Anonymous functions don't need the check: they can't call themselves,
-    /// so recursion that goes through an async module function is counted
-    /// there.
+    /// An anonymous async function is counted too, by `asyncCall`. It has
+    /// no name to call the body by, so its body is a closure instead.
     fn async_module_function(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
@@ -1749,6 +1752,7 @@ pub(crate) struct UsageTracker {
     pub echo_used: bool,
     pub promise_layer_used: bool,
     pub async_depth_used: bool,
+    pub async_call_used: bool,
     pub try_return_used: bool,
     /// The `@from` variants of other modules that `?` wraps errors in, keyed
     /// by package, module and variant name, with the name each is imported

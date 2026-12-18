@@ -17,6 +17,7 @@ import {
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
+  asyncCall as $asyncCall,
 } from "../gleam.mjs";
 
 function one() {
@@ -29,7 +30,7 @@ async function one$async() {
 }
 
 export function make() {
-  return async (x) => {
+  return (x) => $asyncCall(async () => {
     return $PromiseLayer.wrap($PromiseLayer.unwrap(await one()) + x);
-  };
+  });
 }
