@@ -300,6 +300,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 - A quick fix rewrites a prefix `await value` to `value.await`, and completion
   after `.` on a `Promise` offers `await`.
 
+- Hovering the definition of an async function shows it as it is written,
+  `async fn(Int) -> Int`, instead of `async fn(Int) -> Promise(Int)`. A
+  reference to the function still shows its type, `fn(Int) -> Promise(Int)`.
+
 - Quick fixes for an unused promise: "Await unused promise" adds `.await`,
   offered in an async function for a `Promise`, and "Assign unused promise to
   `_`".

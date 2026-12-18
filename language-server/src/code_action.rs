@@ -1729,7 +1729,7 @@ impl<'ast> ast::visit::Visit<'ast> for AddAnnotations<'_> {
 
 /// The type a function's return annotation states. An async function is
 /// annotated with its body's type, not the `Promise` it returns.
-fn annotated_return_type(return_type: &Arc<Type>, is_async: bool) -> Arc<Type> {
+pub(crate) fn annotated_return_type(return_type: &Arc<Type>, is_async: bool) -> Arc<Type> {
     if is_async {
         return_type
             .promise_value_type()

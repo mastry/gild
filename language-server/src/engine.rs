@@ -41,9 +41,9 @@ use std::{
 use crate::{
     code_action::{
         ConvertIntToDifferentBase, DiscardUnusedVariable, RemoveRedundantListPrepend,
-        RemoveRedundantRecordUpdate, ReplaceUnderscoreWithType, code_action_fix_deprecated_pipe,
-        code_action_prefix_await, code_action_undiscard_value, extract_record,
-        type_errors_for_module,
+        RemoveRedundantRecordUpdate, ReplaceUnderscoreWithType, annotated_return_type,
+        code_action_fix_deprecated_pipe, code_action_prefix_await, code_action_undiscard_value,
+        extract_record, type_errors_for_module,
     },
     reference::{
         find_echo_references, find_echo_references_in_module, find_module_references_in_module,
@@ -1974,7 +1974,13 @@ fn hover_for_function_head(
         .as_ref()
         .map(|(_, doc)| doc)
         .unwrap_or(&empty_str);
-    let function_type = get_function_type(fun);
+    let function_type = match get_function_type(fun) {
+        Type::Fn { arguments, return_ } => Type::Fn {
+            arguments,
+            return_: annotated_return_type(&return_, fun.is_async),
+        },
+        type_ @ (Type::Named { .. } | Type::Var { .. } | Type::Tuple { .. }) => type_,
+    };
     let formatted_type = Printer::new(&module.ast.names).print_type(&function_type);
     let async_ = async_prefix(fun.is_async);
     let contents = format!(
@@ -1989,8 +1995,10 @@ fn hover_for_function_head(
     }
 }
 
-/// Hovers over an async function's definition show `async` before its type.
-/// The type alone shows only that it returns a `Promise`.
+/// Hovers over an async function's definition show it as it is written:
+/// `async` before a function type that returns the body's type, such as
+/// `async fn(Int) -> Int`. A reference to the function shows its type,
+/// `fn(Int) -> Promise(Int)`.
 fn async_prefix(is_async: bool) -> &'static str {
     if is_async { "async " } else { "" }
 }
@@ -2129,8 +2137,14 @@ fn hover_for_expression<'a>(
 
     // Show the type of the hovered node to the user
     let mut printer = Printer::new(&module.ast.names);
-    let type_ = printer.print_type(expression.type_().as_ref());
     let is_async_fn = matches!(expression, TypedExpr::Fn { is_async: true, .. });
+    let expression_type = match expression.type_().fn_types() {
+        Some((arguments, return_)) if is_async_fn => {
+            type_::fn_(arguments, annotated_return_type(&return_, true))
+        }
+        Some(_) | None => expression.type_(),
+    };
+    let type_ = printer.print_type(expression_type.as_ref());
     let async_ = async_prefix(is_async_fn);
 
     // If the expression is a record update and there's record fields that are

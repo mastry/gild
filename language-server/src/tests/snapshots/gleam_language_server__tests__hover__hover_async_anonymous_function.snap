@@ -11,5 +11,5 @@ pub fn main() {
 
 ----- Hover content (markdown) -----
 ```gild
-async fn(Int) -> Promise(Int)
+async fn(Int) -> Int
 ```
