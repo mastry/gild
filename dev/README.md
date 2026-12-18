@@ -82,6 +82,8 @@ git config --global credential.helper store
 This saves the token as plain text in the volume.
 
 **Push often.** The volume holds the only copy of anything you haven't pushed.
+While the container is stopped, `container volume prune` and
+`docker volume prune --all` count the volume as unused and delete it.
 
 ## Claude Code
 
@@ -136,6 +138,17 @@ standard Docker, the daemon runs as root, so escaping the container could give
 full control of the computer. Both kinds share the computer's kernel with the
 container. Apple's tool uses a separate virtual machine instead.
 
+Rootless Docker can limit CPUs only if systemd allows it, which versions before
+252 don't do by default (check with `systemctl --version`). If `start` fails with
+an error about CPUs, run this, then log out and in again:
+
+```sh
+sudo mkdir -p /etc/systemd/system/user@.service.d
+printf '[Service]\nDelegate=cpu cpuset io memory pids\n' |
+  sudo tee /etc/systemd/system/user@.service.d/delegate.conf
+sudo systemctl daemon-reload
+```
+
 ## Backup and reset
 
 To save a copy of the repository folder, including work you haven't pushed:
@@ -147,12 +160,22 @@ ssh gild-dev 'tar -cz --exclude=gild/target gild' > gild-backup.tar.gz
 Treat the backup as untrusted: don't run code from it outside a container.
 
 To start again from nothing, stop the container and delete its volume. **This
-destroys everything in it that you haven't pushed or backed up.**
+destroys everything in it that you haven't pushed or backed up.** The new
+container has a new SSH host key, so remove the old one too.
 
 ```sh
 dev/dev.sh stop
 container volume rm gild-dev-home   # On Linux: docker volume rm gild-dev-home
+rm ~/.config/gild-dev/known_hosts
 ```
+
+## If SSH says the host key changed
+
+If you didn't reset the container, something in it replaced the SSH server's key
+folder. The container moves the replacement to `~/.sshd-replaced.*`, makes a new
+key and keeps your files. Find out what happened before you trust the container
+again. `dev/dev.sh shell` works without SSH. To accept the new key, remove
+`~/.config/gild-dev/known_hosts`.
 
 ## Tests
 

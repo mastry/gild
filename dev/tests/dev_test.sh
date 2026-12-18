@@ -16,7 +16,12 @@ cat > "$tmp/bin/engine" <<'STUB'
 #!/bin/sh
 engine=${0##*/}
 echo "$engine $*" >> "$STUB_LOG"
+# Running a container changes the state that later queries report.
+[ ! -f "$STUB_LOG.state" ] || STUB_STATE=$(cat "$STUB_LOG.state")
 case "$1 ${2:-}" in
+  "run "*) echo "$STUB_AFTER_RUN" > "$STUB_LOG.state" ;;
+  "exec "*) [ "$STUB_SSHD" = yes ] ;;
+  "logs "*) echo "message from the container" ;;
   "system status" | "info "*) [ "$STUB_DOWN" = no ] || { echo "cannot connect" >&2; exit 1; } ;;
   "image inspect") [ "$STUB_IMAGE" = yes ] ;;
   "volume inspect") [ "$STUB_VOLUME" = yes ] ;;
@@ -33,6 +38,7 @@ printf '#!/bin/sh\necho "$STUB_OS"\n' > "$tmp/bin/uname"
 # shellcheck disable=SC2016
 printf '#!/bin/sh\necho "$STUB_CPUS"\n' > "$tmp/bin/nproc"
 cp "$tmp/bin/nproc" "$tmp/bin/sysctl"
+printf '#!/bin/sh\n' > "$tmp/bin/sleep"
 cp "$tmp/bin/engine" "$tmp/bin/container"
 mv "$tmp/bin/engine" "$tmp/bin/docker"
 chmod +x "$tmp"/bin/*
@@ -44,7 +50,9 @@ setup() {
   rm -rf "${tmp:?}/home"
   mkdir "$tmp/home"
   : > "$STUB_LOG"
+  rm -f "$STUB_LOG.state"
   export HOME="$tmp/home" STUB_OS=Darwin STUB_CPUS=12 STUB_DOWN=no STUB_IMAGE=yes STUB_VOLUME=yes STUB_STATE=none
+  export STUB_AFTER_RUN=running STUB_SSHD=yes
   export GILD_DEV_NAME=gild-dev-test GILD_DEV_PORT=2223 GILD_DEV_KEY_DIR="$tmp/home/keys"
   unset GILD_DEV_ENGINE GILD_DEV_MEMORY GILD_DEV_CPUS
 }
@@ -166,6 +174,17 @@ check "the public key is passed in" logged "GILD_DEV_PUBLIC_KEY=$(cat "$key.pub"
 check "the private key isn't passed in" not_logged "PRIVATE KEY"
 before=$(cat "$key" 2>/dev/null || true); run start
 check "a second start keeps the key" [ "$before" = "$(cat "$key" 2>/dev/null || true)" ]
+
+rm "$key.pub"; rm -f "$STUB_LOG.state"; : > "$STUB_LOG"; run start
+check "a missing public key is made again" logged "GILD_DEV_PUBLIC_KEY=ssh-ed25519 "
+
+# start_failure
+setup; STUB_AFTER_RUN=stopped; run start
+check "a container that exits is an error" [ "$status" -ne 0 ]
+check "a container that exits shows its log" output_has "message from the container"
+setup; STUB_SSHD=no; run start
+check "no SSH server is an error" [ "$status" -ne 0 ]
+check "no SSH server shows the log" output_has "message from the container"
 
 # stop
 setup; STUB_STATE=running; run stop

@@ -4,6 +4,9 @@
 HostKey /home/dev/.sshd/ssh_host_ed25519_key
 AuthorizedKeysFile /etc/ssh/gild_authorized_keys
 
+# dev.sh waits for this file.
+PidFile /run/sshd.pid
+
 AllowUsers dev
 PermitRootLogin no
 AuthenticationMethods publickey

@@ -28,13 +28,16 @@ for file in /etc/skel/.[!.]*; do
 done
 
 # dev owns the volume, so it could replace this folder with its own or a link.
-# It can't make one that root owns.
+# It can't make one that root owns. Move a replacement aside and make a new key,
+# so that the files in the volume stay reachable. SSH reports the changed key.
 if [ -e "$key_dir" ] || [ -L "$key_dir" ]; then
-  [ "$(stat -c '%F %u %a' "$key_dir")" = "directory 0 700" ] ||
-    fail "$key_dir is not a private folder owned by root. Something replaced it"
-else
-  mkdir -m 700 "$key_dir"
+  if [ "$(stat -c '%F %u %a' "$key_dir")" != "directory 0 700" ]; then
+    aside=$(mktemp -d "$home/.sshd-replaced.XXXXXX")
+    mv -T "$key_dir" "$aside/sshd"
+    echo "gild-dev: $key_dir had been replaced. Moved it to $aside" >&2
+  fi
 fi
+[ -d "$key_dir" ] || mkdir -m 700 "$key_dir"
 [ -f "$host_key" ] || ssh-keygen -q -t ed25519 -N '' -C gild-dev -f "$host_key"
 
 printf '%s\n' "$GILD_DEV_PUBLIC_KEY" > /etc/ssh/gild_authorized_keys

@@ -128,17 +128,23 @@ check "files survive a rebuild" [ "$(remote gild-dev-test 'cat ~/marker')" = kep
 check "the host key survives a rebuild" [ "$host_key" = "$(cat "$tmp/keys/known_hosts")" ]
 check "dev's programs don't run as root" refused remote gild-dev-test 'test -e ~/ran-as-0'
 
+# shellcheck disable=SC2016 # Expanded in the container.
+check "dev can't write to folders on root's PATH" refused "$engine" exec --user dev gild-dev-test \
+  sh -c 'IFS=:; for folder in $PATH; do [ ! -w "$folder" ] || exit 0; done; exit 1'
+
 # dev owns the home directory, so it can swap the host key folder for its own.
-remote gild-dev-test 'mv ~/.sshd ~/old-sshd && mkdir -m 700 ~/.sshd'
+remote gild-dev-test 'mv ~/.sshd ~/old-sshd && mkdir -m 700 ~/.sshd &&
+  ssh-keygen -q -t ed25519 -N "" -f ~/.sshd/ssh_host_ed25519_key'
+planted=$(remote gild-dev-test 'cut -d" " -f2 ~/.sshd/ssh_host_ed25519_key.pub')
 "$dev_sh" stop
 "$dev_sh" start
-tries=0
-while [ "$("$dev_sh" status)" = running ] && [ "$tries" -lt 10 ]; do
-  tries=$((tries + 1))
-  sleep 1
-done
-check "a replaced host key folder is refused" [ "$("$dev_sh" status)" = stopped ]
-check "the refusal is explained" sh -c '"$1" logs gild-dev-test 2>&1 | grep -q "/home/dev/.sshd"' sh "$engine"
+check "the container starts after a key folder swap" [ "$("$dev_sh" status)" = running ]
+check "SSH reports the changed host key" refused remote gild-dev-test true
+rm "$tmp/keys/known_hosts"
+check "SSH works once the old host key is removed" remote gild-dev-test true
+check "the planted host key isn't used" refused grep -qF "$planted" "$tmp/keys/known_hosts"
+check "the new host key folder is private" [ "$(remote gild-dev-test 'stat -c "%u %a" ~/.sshd')" = "0 700" ]
+check "files survive a key folder swap" [ "$(remote gild-dev-test 'cat ~/marker')" = kept ]
 
 echo
 [ "$failures" -eq 0 ] || { echo "$failures failed"; exit 1; }

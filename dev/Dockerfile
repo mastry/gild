@@ -19,8 +19,10 @@ RUN apt-get update \
     git less make openssh-server procps \
   && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*
 
+# The base image lets every user write to Cargo's folder, which is on root's PATH.
 RUN rustup component add clippy rustfmt rust-analyzer \
-  && rustup target add wasm32-unknown-unknown
+  && rustup target add wasm32-unknown-unknown \
+  && chmod -R go-w /usr/local/cargo
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
@@ -38,7 +40,7 @@ RUN useradd --create-home --uid 1000 --shell /bin/bash dev \
 
 COPY sshd_config /etc/ssh/sshd_config
 COPY profile.sh /etc/profile.d/gild-dev.sh
-COPY --chmod=755 entrypoint.sh /usr/local/sbin/gild-dev-entrypoint
+COPY entrypoint.sh /usr/local/sbin/gild-dev-entrypoint
 
 # Keep these in step with sshd_config and profile.sh, which also put dev's own
 # folders on PATH. They are left out here because the entrypoint runs as root.

@@ -110,6 +110,7 @@ start() {
     chmod 700 "$key_dir"
     ssh-keygen -q -t ed25519 -N '' -C "$name" -f "$key"
   fi
+  [ -s "$key.pub" ] || ssh-keygen -y -f "$key" > "$key.pub"
   "$engine" volume inspect "$volume" > /dev/null 2>&1 ||
     "$engine" volume create "$volume" > /dev/null
   # A stopped container would still use the image it was created from.
@@ -121,7 +122,20 @@ start() {
     --memory "$memory" --cpus "$cpus" \
     --env "GILD_DEV_PUBLIC_KEY=$(cat "$key.pub")" \
     "$name" > /dev/null
+  wait_for_sshd
   echo "$name is running"
+}
+
+# The engine reports success once the container starts, even if it then exits.
+wait_for_sshd() {
+  tries=0
+  while [ "$(state)" = running ] && [ "$tries" -lt 30 ]; do
+    if "$engine" exec "$name" test -e /run/sshd.pid 2> /dev/null; then return; fi
+    tries=$((tries + 1))
+    sleep 1
+  done
+  "$engine" logs "$name" >&2 || true
+  fail "$name did not start its SSH server. Its log is above"
 }
 
 stop() {
