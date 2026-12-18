@@ -11,13 +11,14 @@ future. Some are inherited from Gleam.
 
 ## Bundling compiled JavaScript is non-obvious
 
-There is no bundle command. You have to know where the compiled modules are, and
-that the entry module exports `main` without calling it, so bundling that module
-directly gives a program that does nothing. `gild run` avoids this by writing a
-file that calls `main`.
+`gild build` writes a launcher for the package's `main` function, which can be
+given to a bundler. These are still awkward:
 
-The README describes how to bundle by hand. A `gild export` target that writes
-the entrypoint could remove the manual step.
+- A project with several entrypoints, such as a browser client and a server, gets
+  one launcher. The others need JavaScript files written by hand.
+- A Cloudflare Worker exports handlers instead of calling `main`, so it also
+  needs a JavaScript file written by hand.
+- Getting a single file needs a separate bundler.
 
 ## Cannot shift repeated work to compile or initialise time
 

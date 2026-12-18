@@ -203,6 +203,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
 ### Build tool
 
+- `gild build` now writes `_gild/bin/<package>.mjs`, which runs the package's
+  `main` function. Run it directly or give it to a JavaScript bundler. Packages
+  without a suitable `main` don't get one.
+
 - Build output now goes in `_gild/` instead of `build/`, and lock files are
   named `gild-*.lock`, so Gild and Gleam tooling can work in the same folder
   without sharing build state. Add `/_gild` to your `.gitignore`. Gild no

@@ -142,7 +142,7 @@ CI tests the launcher with Node. Bundling isn't in CI, because it would download
 - Modify: `docs/annoyances.md` (the bundling entry)
 - Modify: `CHANGELOG.md` (Unreleased → Build tool)
 
-- [ ] **Step 1: README**
+- [x] **Step 1: README**
 
 Replace the handwritten `main.mjs` with:
 
@@ -153,17 +153,17 @@ npx esbuild _gild/bin/my_project.mjs --bundle --minify --format=esm --outfile=di
 
 Say when the launcher is written, that `_gild/bin` is managed by the build, and that a package without a suitable `main` is a library. Keep the Worker paragraph: Workers still need their own entry file.
 
-- [ ] **Step 2: Annoyances**
+- [x] **Step 2: Annoyances**
 
 Cut the bundling entry down to what remains: several entrypoints in one project, Workers, and the need for a separate bundler.
 
-- [ ] **Step 3: Changelog**
+- [x] **Step 3: Changelog**
 
 "`gild build` now writes `_gild/bin/<package>.mjs`, which runs the package's `main` function. Run it directly or give it to a JavaScript bundler. Packages without a suitable `main` don't get one."
 
 - [ ] **Step 4: Check the README commands** in a new project made with `gild new`, and confirm that the bundle prints the greeting. This downloads esbuild, so it may need the user's approval.
 
-- [ ] **Step 5: Commit** with the message `Document the default executable`
+- [x] **Step 5: Commit** with the message `Document the default executable`
 
 ### Task 4: Final check
 

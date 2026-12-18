@@ -168,26 +168,26 @@ is.
 
 ## Bundling for the browser or a Worker
 
-`gild build` writes one JavaScript module for each source module, at
-`_gild/dev/javascript/<package>/<module>.mjs`. Gild has no bundle command, so
-use a JavaScript bundler such as [esbuild](https://esbuild.github.io).
-
-The compiled module exports `main` but doesn't call it. Bundle a small file that
-does, such as this `main.mjs` next to `gild.toml`:
-
-```js
-import { main } from "./_gild/dev/javascript/my_project/my_project.mjs";
-
-main();
-```
+`gild build` writes `_gild/bin/<package>.mjs`, a launcher that calls the `main`
+function in the module named after the package. Run it with a JavaScript
+runtime, or give it to a bundler such as [esbuild](https://esbuild.github.io) to
+get a single file:
 
 ```sh
 gild build
-npx esbuild main.mjs --bundle --minify --format=esm --outfile=dist/my_project.js
+npx esbuild _gild/bin/my_project.mjs --bundle --minify --format=esm --outfile=dist/my_project.js
 ```
 
-A Cloudflare Worker exports its handlers instead of calling `main`, so import
-the functions you need and export them in the form the Worker expects.
+- The launcher imports other files in `_gild`, so bundle it before copying it
+  anywhere else.
+- `main` must be public, have no parameters and be in `src`. A package without
+  such a `main` is a library, and has no launcher.
+- The build manages `_gild/bin` and deletes other files in it.
+
+A Cloudflare Worker exports its handlers instead of calling `main`, so it needs
+its own JavaScript entry file. Import the functions you need from
+`_gild/dev/javascript/<package>/<module>.mjs` and export them in the form the
+Worker expects.
 
 ## Building
 
