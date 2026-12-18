@@ -43,8 +43,6 @@ In addition to the Rust code there are these components:
   compiler.
 - `deny.toml`: Configuration for the `cargo-deny` tool which is used to ensure
   that the Rust libraries the compiler depends on adhere to our expectations.
-- `containers`: A collection of docker-files used to produce OCI containers for
-  each Gleam release.
 - `.github/workflows`: GitHub Actions workflow definitions, used to build, test,
   and release new versions of the project.
 - `docs`: You're looking at it pal.

@@ -145,7 +145,6 @@ fn all_files_have_copyright_notice() {
                 "gz" => return None,
                 "tar" => return None,
                 "exs" => return None,
-                "dockerfile" => return None,
                 "woff2" => return None,
                 "png" => return None,
                 "css" if file_name.ends_with(".min.css") => return None,
