@@ -199,6 +199,13 @@ jobs:
         working-directory: ./test/project_gild
         if: ${{ matrix.run-integration-tests }}
 
+      - name: test/default_executable
+        run: ./test.sh
+        working-directory: ./test/default_executable
+        if: ${{ matrix.run-integration-tests }}
+        env:
+          GILD_COMMAND: gild
+
       - name: test/project_path_deps
         run: |
           gild update

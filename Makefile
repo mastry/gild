@@ -21,6 +21,7 @@ test: ## Run the compiler unit tests
 	cd test/language && make
 	cd test/javascript_prelude && make test
 	cd test/project_javascript && cargo run clean && cargo run check && cargo run test
+	cd test/default_executable && ./test.sh
 	cd test/project_deno && cargo run clean && cargo run check && cargo run test
 	cd test/typescript_declarations && make test
 	cd test/running_modules && make test

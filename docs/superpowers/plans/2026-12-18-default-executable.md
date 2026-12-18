@@ -122,18 +122,18 @@ Run: `cargo test -p gleam-cli`, `cargo clippy`, `cargo fmt --check`.
 
 `main` prints a fixed line. Follow `test/external_only_javascript/test.sh` for the command setup.
 
-- [ ] **Step 1: Write `test.sh`**
+- [x] **Step 1: Write `test.sh`**
 
 1. Delete `_gild`, run `gild build`, then check that `node _gild/bin/default_executable.mjs` prints the line exactly once.
 2. Run `gild check` and check that the launcher still runs.
 3. Run `gild run --module` with a dependency's module and check that the launcher still exists.
 4. Run the launcher from another directory, to show that its import doesn't depend on the working directory.
 
-- [ ] **Step 2: Add it to CI and `make test`, and run it locally**
+- [x] **Step 2: Add it to CI and `make test`, and run it locally**
 
 CI tests the launcher with Node. Bundling isn't in CI, because it would download esbuild.
 
-- [ ] **Step 3: Commit** with the message `Test the default executable`
+- [x] **Step 3: Commit** with the message `Test the default executable`
 
 ### Task 3: Documentation
 

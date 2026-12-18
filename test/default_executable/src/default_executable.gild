@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+@external(javascript, global: "console.log")
+fn log(message: String) -> Nil
+
+pub fn main() -> Nil {
+  log("Hello from the default executable")
+}
