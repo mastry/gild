@@ -68,7 +68,7 @@ main();
 - `ProjectPaths::build_executables_directory(&self) -> Utf8PathBuf` returns `_gild/bin`.
 - `executable::update(paths: &ProjectPaths, built: &Built, mode: Mode, target: Target) -> Result<()>`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 In `executable.rs`, build real projects in a `tempfile::tempdir()` through `build::main`, with no dependencies, an empty manifest and `no_print_progress: true`. Cover:
 
@@ -84,11 +84,11 @@ In `executable.rs`, build real projects in a `tempfile::tempdir()` through `buil
 - `check_keeps_the_launcher`: build with `Codegen::DepsOnly` after a full build.
 - `async_main_gets_a_launcher`
 
-- [ ] **Step 2: Run them and confirm they fail**
+- [x] **Step 2: Run them and confirm they fail**
 
 Run: `cargo test -p gleam-cli executable`
 
-- [ ] **Step 3: Implement `executable::update`**
+- [x] **Step 3: Implement `executable::update`**
 
 1. Take the package name from `built.root_package.config.name`.
 2. The package is executable if `built.get_main_function(&name, target)` is `Ok`, the returned `package` is the root package, and `built.module_interfaces[&name].origin.is_src()`.
@@ -97,7 +97,7 @@ Run: `cargo test -p gleam-cli executable`
 
 Build the import path from the mode, as `../{mode}/javascript/{name}/{name}.mjs`, with `/` on every platform.
 
-- [ ] **Step 4: Call it from the build**
+- [x] **Step 4: Call it from the build**
 
 In `main_with_warnings`, inside the block that holds `_guard`, after `compiler.compile()?`. `options` is moved into `ProjectCompiler::new`, so copy what is needed first (`Options` is `Copy`). Call `update` only when all of these hold:
 
@@ -107,11 +107,11 @@ In `main_with_warnings`, inside the block that holds `_guard`, after `compiler.c
 
 The current code binds the result with `let _guard = lock.lock(telemetry);`, which keeps the `Result` and its guard alive to the end of the block. Keep the call inside that block.
 
-- [ ] **Step 5: Run the tests, clippy and rustfmt**
+- [x] **Step 5: Run the tests, clippy and rustfmt**
 
 Run: `cargo test -p gleam-cli`, `cargo clippy`, `cargo fmt --check`.
 
-- [ ] **Step 6: Commit** with the message `Write a launcher for the package's main function`
+- [x] **Step 6: Commit** with the message `Write a launcher for the package's main function`
 
 ### Task 2: Test the real command
 

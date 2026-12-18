@@ -107,6 +107,12 @@ impl ProjectPaths {
         self.root.join(BUILD_DIRECTORY_NAME)
     }
 
+    /// Where the launcher that calls the package's `main` function is written.
+    /// Users give this path to bundlers, so it must not change.
+    pub fn build_executables_directory(&self) -> Utf8PathBuf {
+        self.build_directory().join("bin")
+    }
+
     pub fn build_packages_directory(&self) -> Utf8PathBuf {
         self.build_directory().join("packages")
     }

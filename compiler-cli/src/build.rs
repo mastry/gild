@@ -5,7 +5,7 @@ use std::{rc::Rc, time::Instant};
 
 use gleam_core::{
     Result,
-    build::{Built, Codegen, NullTelemetry, Options, ProjectCompiler, Telemetry},
+    build::{Built, Codegen, Compile, Mode, NullTelemetry, Options, ProjectCompiler, Telemetry},
     manifest::Manifest,
     paths::ProjectPaths,
     warning::WarningEmitterIO,
@@ -13,7 +13,7 @@ use gleam_core::{
 
 use crate::{
     build_lock::BuildLock,
-    cli, dependencies,
+    cli, dependencies, executable,
     fs::{self, ConsoleWarningEmitter},
 };
 
@@ -67,7 +67,16 @@ pub(crate) fn main_with_warnings(
             paths.clone(),
             io,
         );
-        compiler.compile()?
+        let built = compiler.compile()?;
+
+        // Other builds don't write the root package's JavaScript to the
+        // directory the launcher imports from.
+        if let (Codegen::All, Compile::All, Mode::Dev) =
+            (options.codegen, options.compile, options.mode)
+        {
+            executable::update(paths, &built, options.mode, target)?;
+        }
+        built
     };
 
     // Editors resolve `#gild/...` imports in FFI files through the

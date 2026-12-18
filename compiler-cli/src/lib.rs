@@ -68,6 +68,7 @@ mod compile_package;
 mod config;
 mod dependencies;
 mod docs;
+mod executable;
 mod export;
 mod fix;
 mod format;
