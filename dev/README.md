@@ -111,6 +111,28 @@ It should print `github_pat_`. If it prints anything else, delete
 While the container is stopped, `container volume prune` and
 `docker volume prune --all` count the volume as unused and delete it.
 
+### The `gh` command
+
+The GitHub command line tool, `gh`, is installed too. It can use the same
+fine-grained token. For pull requests and issues, the token also needs read and
+write access to those. Run this in the container, paste the token at the blank
+prompt, where it won't show, and press Enter:
+
+```sh
+read -rs T && printf '%s\n' "$T" | gh auth login --with-token; unset T
+gh auth status
+```
+
+The status should show a token that starts with `github_pat_`.
+
+`gh` says that a token needs the `repo` and `read:org` scopes. That applies only
+to classic tokens, which can reach all your repositories. Fine-grained tokens
+don't have scopes, and `gh` doesn't check them for any. Don't log in through the
+browser either, because that token can also reach all your repositories.
+
+`gh` saves its token in the volume, as plain text. `gh auth logout` removes it
+from the container, but the token works until you delete it on GitHub.
+
 ## Claude Code
 
 Install it inside the container, and log in there:

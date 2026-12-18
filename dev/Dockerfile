@@ -14,13 +14,19 @@ RUN cargo install --locked --root /tools cargo-deny --version 0.18.6
 
 FROM rust:1-trixie
 
-RUN apt-get update \
+# gh comes from GitHub's own package repository, because Debian's version is old.
+RUN curl -fsSL -o /etc/apt/keyrings/githubcli.gpg \
+    https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+  && chmod 644 /etc/apt/keyrings/githubcli.gpg \
+  && echo "deb [signed-by=/etc/apt/keyrings/githubcli.gpg] https://cli.github.com/packages stable main" \
+    > /etc/apt/sources.list.d/githubcli.list \
+  && apt-get update \
   && apt-get install -y --no-install-recommends \
-    git less make openssh-server procps \
+    gh git less make openssh-server procps \
   && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*
 
 # The base image lets every user write to Cargo's folder, which is on root's PATH.
-RUN rustup component add clippy rustfmt rust-analyzer \
+RUN rustup component add clippy rustfmt rust-analyzer rust-src \
   && rustup target add wasm32-unknown-unknown \
   && chmod -R go-w /usr/local/cargo
 

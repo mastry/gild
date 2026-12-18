@@ -77,9 +77,11 @@ wait_for_ssh
 
 check "logs in as dev" [ "$(remote gild-dev-test id -un)" = dev ]
 
-tools='cargo --version && rust-analyzer --version && node --version && npm --version && deno --version && bun --version'
+tools='cargo --version && rust-analyzer --version && node --version && npm --version && deno --version && bun --version && gh --version'
 check "tools work in a non-interactive session" remote gild-dev-test "$tools"
 check "tools work in a login shell" remote gild-dev-test "bash -lc '$tools'"
+# shellcheck disable=SC2016 # Expanded in the container.
+check "the Rust source is installed" remote gild-dev-test 'test -d "$(rustc --print sysroot)/lib/rustlib/src/rust/library"'
 # shellcheck disable=SC2016 # Expanded in the container.
 check "Cargo's cache is in the volume" [ "$(remote gild-dev-test 'echo $CARGO_HOME')" = /home/dev/.cargo ]
 check "dev can write to its home" remote gild-dev-test 'touch ~/write-test'
