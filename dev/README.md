@@ -1,0 +1,162 @@
+<!--
+  SPDX-License-Identifier: Apache-2.0
+  SPDX-FileCopyrightText: 2026 The Gild contributors
+-->
+
+# Development container
+
+Runs Gild development in a container, so that dependencies, build scripts, tests
+and AI agents can't read the files and passwords on your computer. It works with
+Apple's `container` tool on a Mac and with Docker on Linux.
+
+The source lives in a container volume, not in a folder on your computer.
+Editors connect over SSH.
+
+## What it protects
+
+Code in the container can't see your home directory, keychain or SSH agent.
+Nothing from your computer is mounted.
+
+It does not protect against everything:
+
+- **Your editor connection.** A compromised container may be able to run code on
+  your computer through the VS Code connection.
+- **Secrets you put in the container.** Any code there can read them, including
+  the Git token.
+- **The network.** The container can reach the internet, and possibly services on
+  your computer and local network.
+- **Anything you run outside it.** That includes editor extensions installed on
+  your computer.
+
+## Setup
+
+1. On a Mac, run `container system start` if the service isn't running. On Linux,
+   see [Linux](#linux) first.
+
+2. Build the image and start the container. The first build takes a while,
+   because it compiles some Rust tools.
+
+   ```sh
+   dev/dev.sh build
+   dev/dev.sh start
+   ```
+
+3. Print the SSH settings and add them to the **top** of `~/.ssh/config`. SSH uses
+   the first value it finds, so a `Host *` block above them could turn on agent
+   forwarding.
+
+   ```sh
+   dev/dev.sh ssh-config
+   ```
+
+4. Connect, and clone the repository:
+
+   ```sh
+   ssh gild-dev
+   git clone https://github.com/mastry/gild.git
+   cd gild && make test
+   ```
+
+`start` creates a key for this container in `~/.config/gild-dev`. It has no
+passphrase and opens nothing else.
+
+## Editors
+
+- **VS Code:** install the Remote - SSH extension, run "Remote-SSH: Connect to
+  Host", choose `gild-dev` and open `/home/dev/gild`. Install extensions such as
+  rust-analyzer on the `gild-dev` side when VS Code offers the choice.
+- **Zed:** open the remote projects dialog, connect to `gild-dev` and open
+  `/home/dev/gild`.
+
+## Git
+
+Set your name and email in the container with `git config --global`. To push,
+create a fine-grained GitHub token that can access only this repository, with
+read and write access to contents and an expiry date. Then run this in the
+container and give the token as the password on the next push:
+
+```sh
+git config --global credential.helper store
+```
+
+This saves the token as plain text in the volume.
+
+**Push often.** The volume holds the only copy of anything you haven't pushed.
+
+## Claude Code
+
+Install it inside the container, and log in there:
+
+```sh
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+It is saved in the volume, so it survives image rebuilds. Its login is another
+secret that code in the container can read.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `dev/dev.sh build` | Builds the image, with the latest stable Rust |
+| `dev/dev.sh start` | Starts the container |
+| `dev/dev.sh stop` | Stops it and keeps its files |
+| `dev/dev.sh shell` | Opens a shell without SSH |
+| `dev/dev.sh status` | Prints `running`, `stopped` or `not created` |
+| `dev/dev.sh ssh-config` | Prints the SSH settings |
+
+Set these variables to change the defaults:
+
+| Variable | Default |
+|---|---|
+| `GILD_DEV_ENGINE` | `container` on a Mac, otherwise `docker` |
+| `GILD_DEV_MEMORY` | `8g` |
+| `GILD_DEV_CPUS` | 6, or all of them if there are fewer |
+| `GILD_DEV_PORT` | `2222` |
+| `GILD_DEV_NAME` | `gild-dev` |
+| `GILD_DEV_KEY_DIR` | `~/.config/gild-dev` |
+
+## Updating
+
+To get the latest stable Rust, or after changing the Dockerfile:
+
+```sh
+dev/dev.sh build
+dev/dev.sh stop
+dev/dev.sh start
+```
+
+The versions of Node, Deno, Bun and cargo-deny are set in `Dockerfile`. `dev` has
+no root access, so add system packages there too.
+
+## Linux
+
+Use [rootless Docker](https://docs.docker.com/engine/security/rootless/). With
+standard Docker, the daemon runs as root, so escaping the container could give
+full control of the computer. Both kinds share the computer's kernel with the
+container. Apple's tool uses a separate virtual machine instead.
+
+## Backup and reset
+
+To save a copy of the repository folder, including work you haven't pushed:
+
+```sh
+ssh gild-dev 'tar -cz --exclude=gild/target gild' > gild-backup.tar.gz
+```
+
+Treat the backup as untrusted: don't run code from it outside a container.
+
+To start again from nothing, stop the container and delete its volume. **This
+destroys everything in it that you haven't pushed or backed up.**
+
+```sh
+dev/dev.sh stop
+container volume rm gild-dev-home   # On Linux: docker volume rm gild-dev-home
+```
+
+## Tests
+
+```sh
+sh dev/tests/dev_test.sh        # Fast, with stand-ins for the engines
+sh dev/tests/container_test.sh  # Builds the image and tests a real container
+```
