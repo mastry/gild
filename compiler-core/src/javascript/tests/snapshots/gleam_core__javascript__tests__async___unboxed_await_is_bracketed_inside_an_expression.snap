@@ -1,0 +1,83 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub type User {\n  User(name: String)\n}\n\nasync fn user() -> User { User(\"a\") }\n\nasync fn pair() -> #(Int, Int) { #(1, 2) }\n\nasync fn adder() -> fn(Int) -> Int { fn(x) { x + 1 } }\n\npub async fn main() {\n  let name = user().await.name\n  let first = pair().await.0\n  let two = adder().await(1)\n  let sum = pair().await.1 + -pair().await.0\n  #(name, first, two, sum)\n}\n"
+---
+----- SOURCE CODE
+
+pub type User {
+  User(name: String)
+}
+
+async fn user() -> User { User("a") }
+
+async fn pair() -> #(Int, Int) { #(1, 2) }
+
+async fn adder() -> fn(Int) -> Int { fn(x) { x + 1 } }
+
+pub async fn main() {
+  let name = user().await.name
+  let first = pair().await.0
+  let two = adder().await(1)
+  let sum = pair().await.1 + -pair().await.0
+  #(name, first, two, sum)
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
+  asyncYield as $asyncYield,
+  CustomType as $CustomType,
+} from "../gleam.mjs";
+
+export class User extends $CustomType {
+  constructor(name) {
+    super();
+    this.name = name;
+  }
+}
+export const User$User = (name) => new User(name);
+export const User$isUser = (value) => value instanceof User;
+export const User$User$name = (value) => value.name;
+export const User$User$0 = (value) => value.name;
+
+function user() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => user$async());
+  return $asyncReturn(user$async());
+}
+
+async function user$async() {
+  return new User("a");
+}
+
+function pair() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => pair$async());
+  return $asyncReturn(pair$async());
+}
+
+async function pair$async() {
+  return [1, 2];
+}
+
+function adder() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => adder$async());
+  return $asyncReturn(adder$async());
+}
+
+async function adder$async() {
+  return (x) => { return x + 1; };
+}
+
+export function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async());
+  return $asyncReturn(main$async());
+}
+
+async function main$async() {
+  let name = (await user()).name;
+  let first = (await pair())[0];
+  let two = (await adder())(1);
+  let sum = (await pair())[1] + - (await pair())[0];
+  return [name, first, two, sum];
+}

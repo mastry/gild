@@ -20,7 +20,6 @@ pub async fn main() -> Result(Int, AppError) {
 import {
   Ok,
   Error,
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -43,7 +42,7 @@ function get() {
 }
 
 async function get$async() {
-  return $PromiseLayer.wrap(new Ok(1));
+  return new Ok(1);
 }
 
 export function main() {
@@ -52,7 +51,7 @@ export function main() {
 }
 
 async function main$async() {
-  let _try = $PromiseLayer.unwrap(await get());
-  if (!_try.isOk()) return $PromiseLayer.wrap(new Error(new Missing(_try[0])));
-  return $PromiseLayer.wrap(new Ok(_try[0] + 1));
+  let _try = (await get());
+  if (!_try.isOk()) return new Error(new Missing(_try[0]));
+  return new Ok(_try[0] + 1);
 }

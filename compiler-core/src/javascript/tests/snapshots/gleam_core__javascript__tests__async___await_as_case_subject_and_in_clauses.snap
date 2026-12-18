@@ -16,7 +16,6 @@ pub async fn main() {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -28,7 +27,7 @@ function one() {
 }
 
 async function one$async() {
-  return $PromiseLayer.wrap(1);
+  return 1;
 }
 
 export function main() {
@@ -37,10 +36,10 @@ export function main() {
 }
 
 async function main$async() {
-  let $ = $PromiseLayer.unwrap(await one());
+  let $ = (await one());
   if ($ === 1) {
-    return $PromiseLayer.wrap($PromiseLayer.unwrap(await one()));
+    return await one();
   } else {
-    return $PromiseLayer.wrap(0);
+    return 0;
   }
 }

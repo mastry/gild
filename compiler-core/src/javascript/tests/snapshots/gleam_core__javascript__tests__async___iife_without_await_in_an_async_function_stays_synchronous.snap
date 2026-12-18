@@ -13,7 +13,6 @@ pub async fn main() {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -29,12 +28,12 @@ export function main() {
 }
 
 async function main$async() {
-  return $PromiseLayer.wrap([
+  return [
     side(1),
     (() => {
       let y = 2;
       return y + 1;
     })(),
     side(3),
-  ]);
+  ];
 }

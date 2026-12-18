@@ -15,7 +15,6 @@ pub async fn main(s) {
 ----- COMPILED JAVASCRIPT
 import {
   Ok,
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -27,7 +26,7 @@ function fetch(s) {
 }
 
 async function fetch$async(s) {
-  return $PromiseLayer.wrap(new Ok(1));
+  return new Ok(1);
 }
 
 export function main(s) {
@@ -36,8 +35,8 @@ export function main(s) {
 }
 
 async function main$async(s) {
-  let _try = $PromiseLayer.unwrap(await fetch(s));
-  if (!_try.isOk()) return $PromiseLayer.wrap(_try);
+  let _try = (await fetch(s));
+  if (!_try.isOk()) return _try;
   let x = _try[0];
-  return $PromiseLayer.wrap(new Ok(x));
+  return new Ok(x);
 }

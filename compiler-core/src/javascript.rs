@@ -102,6 +102,9 @@ pub struct Generator<'a> {
     // Debug ignored since SourceMapBuilder doesn't implement debug
     source_map_builder: Option<Rc<RefCell<DebugIgnore<sourcemap::SourceMapBuilder>>>>,
     stdlib_package: StdlibPackage,
+    /// The custom types of this module that have constructors. Their values
+    /// are records, so they are never promises.
+    record_types: Rc<HashSet<EcoString>>,
     /// Relative path to the module, surrounded in `"`s to make it a string, and with `\`s escaped
     /// to `\\`.
     src_path: EcoString,
@@ -127,7 +130,15 @@ impl<'a, 'doc> Generator<'a> {
             .unwrap_or(src_path)
             .as_str();
         let src_path = eco_format!("\"{src_path}\"").replace("\\", "\\\\");
+        let record_types = module
+            .type_info
+            .types_value_constructors
+            .iter()
+            .filter(|(_, constructors)| !constructors.variants.is_empty())
+            .map(|(name, _)| name.clone())
+            .collect();
         Self {
+            record_types: Rc::new(record_types),
             current_module_name_segments_count,
             line_numbers,
             module,
@@ -1279,7 +1290,12 @@ impl<'a, 'doc> Generator<'a> {
             self.source_map_builder.clone(),
         );
 
+        generator.record_types = self.record_types.clone();
         generator.in_async_function = function.is_async;
+        generator.async_return_boxed = function
+            .return_type
+            .promise_value_type()
+            .is_none_or(|value| generator.may_be_promise(&value));
 
         let head = if function.publicity.is_private() {
             FUNCTION_SPACE_DOCUMENT

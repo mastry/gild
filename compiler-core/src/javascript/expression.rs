@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: 2021 The Gleam contributors
 
+use crate::type_::{JS_PROMISE, PROMISE, TypeVar, is_prelude_module};
 use num_bigint::BigInt;
 use num_traits::Signed;
 use vec1::Vec1;
@@ -447,6 +448,20 @@ pub(crate) struct Generator<'module, 'ast, 'doc> {
     /// the module function, anonymous functions and IIFEs.
     pub in_async_function: bool,
 
+    /// Whether the values the async function returns have to be boxed with
+    /// `PromiseLayer.wrap`: `false` when their type shows they can't be a
+    /// promise. See `may_be_promise`.
+    pub async_return_boxed: bool,
+
+    /// Set just before generating an `await` that stands alone, as the
+    /// whole value of a `let` or a whole argument, where it needs no
+    /// brackets. `await_` takes it.
+    standalone_await: bool,
+
+    /// The custom types of this module that have constructors, so their
+    /// values are records and never promises.
+    pub record_types: Rc<HashSet<EcoString>>,
+
     /// How many IIFEs deep the generator is inside the current function. A
     /// `return` inside an IIFE would only leave the IIFE, so `?` can't
     /// return early there.
@@ -499,6 +514,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             statement_level: Vec::new(),
             let_assert_always_panics: false,
             in_async_function: false,
+            async_return_boxed: true,
+            standalone_await: false,
+            record_types: Rc::new(HashSet::new()),
             iife_depth: 0,
             try_throw_used: false,
             source_map_builder,
@@ -672,8 +690,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 body,
                 kind,
                 is_async,
+                type_,
                 ..
-            } => self.fn_(arena, arguments, body, kind, *is_async),
+            } => self.fn_(arena, arguments, body, kind, *is_async, type_),
 
             TypedExpr::RecordAccess { record, label, .. } => {
                 self.record_access(arena, record, label)
@@ -738,7 +757,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                 self.negate_with(arena, EXCLAMATION_MARK_DOCUMENT, value)
             }
 
-            TypedExpr::Await { value, .. } => self.await_(arena, value),
+            TypedExpr::Await { value, type_, .. } => self.await_(arena, value, type_),
 
             TypedExpr::Try {
                 value,
@@ -796,7 +815,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     }
 
     /// `await value` becomes `$PromiseLayer.unwrap(await value)`, which
-    /// unboxes a promise that was returned from an async function.
+    /// unboxes a promise that was returned from an async function. A value
+    /// whose type shows it can't be a promise was never boxed, so that is
+    /// `await value` alone.
     ///
     /// `f(..).await` in tail position of the async function `f` returns the
     /// same value as running `f` again with the new arguments, so it becomes
@@ -807,6 +828,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         value: &'a TypedExpr,
+        type_: &Type,
     ) -> Document<'a, 'doc> {
         if let TypedExpr::Call { fun, arguments, .. } = value
             && self.in_async_function
@@ -815,15 +837,67 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
             return self.tail_call(arena, arguments);
         }
 
-        self.tracker.promise_layer_used = true;
+        // As a whole statement or a standalone value `await value` needs no
+        // brackets. Anywhere else it may be part of a larger expression,
+        // where `await` binds less tightly than the call it replaces.
+        let standalone = std::mem::take(&mut self.standalone_await);
+        let statement = match &self.scope_position {
+            Position::Tail | Position::Assign(_) | Position::Statement => true,
+            Position::Expression(_) => standalone,
+        };
         let awaited = self.negate_with(arena, AWAIT_SPACE_DOCUMENT, value);
-        let document = docvec![
-            arena,
-            "$PromiseLayer.unwrap(".to_doc(arena),
-            awaited,
-            CLOSE_PAREN_DOCUMENT
-        ];
+        let document = if self.may_be_promise(type_) {
+            self.tracker.promise_layer_used = true;
+            docvec![
+                arena,
+                "$PromiseLayer.unwrap(".to_doc(arena),
+                awaited,
+                CLOSE_PAREN_DOCUMENT
+            ]
+        } else if statement {
+            awaited
+        } else {
+            docvec![arena, OPEN_PAREN_DOCUMENT, awaited, CLOSE_PAREN_DOCUMENT]
+        };
         self.wrap_return(arena, document)
+    }
+
+    /// `wrap_expression` for an expression that is the whole of a value,
+    /// with nothing applied to it: the value of a `let` or an argument of a
+    /// call. An `await` there needs no brackets.
+    fn standalone_expression(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        expression: &'a TypedExpr,
+    ) -> Document<'a, 'doc> {
+        self.standalone_await = matches!(expression, TypedExpr::Await { .. });
+        let document = self.wrap_expression(arena, expression);
+        self.standalone_await = false;
+        document
+    }
+
+    /// Whether a value of this type may be a JavaScript promise, which has
+    /// to be boxed with `PromiseLayer` when it is what an async function
+    /// returns. Types known not to be one are functions, tuples, the
+    /// prelude's types other than the promises, and this module's custom
+    /// types that have constructors. Any other type may be: a type variable
+    /// stands for any type, and an external type, `Dynamic` included, is
+    /// whatever JavaScript made it. A custom type from another module is
+    /// taken to be one too, as only its name is known here.
+    pub fn may_be_promise(&self, type_: &Type) -> bool {
+        match type_ {
+            Type::Fn { .. } | Type::Tuple { .. } => false,
+            Type::Var { type_ } => match &*type_.borrow() {
+                TypeVar::Link { type_ } => self.may_be_promise(type_),
+                TypeVar::Unbound { .. } | TypeVar::Generic { .. } => true,
+            },
+            Type::Named { module, name, .. } if is_prelude_module(module) => {
+                name == PROMISE || name == JS_PROMISE
+            }
+            Type::Named { module, name, .. } => {
+                *module != self.module_name || !self.record_types.contains(name)
+            }
+        }
     }
 
     /// `value?`. Where statements can be added before the current one, the
@@ -1176,13 +1250,14 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
 
     /// `return value;`, boxing the value with `PromiseLayer.wrap` inside an
     /// async function so a returned promise isn't flattened into the
-    /// function's own promise.
+    /// function's own promise. There is no boxing when the type of the
+    /// function's value shows it can't be a promise.
     fn return_statement(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
         value: Document<'a, 'doc>,
     ) -> Document<'a, 'doc> {
-        if self.in_async_function {
+        if self.in_async_function && self.async_return_boxed {
             self.tracker.promise_layer_used = true;
             docvec![
                 arena,
@@ -1360,6 +1435,9 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
         let statement_level = std::mem::take(&mut self.statement_level);
         let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
+        // The value is boxed whatever its type: it is unboxed again as soon
+        // as the IIFE has been awaited.
+        let async_return_boxed = std::mem::replace(&mut self.async_return_boxed, true);
         self.iife_depth += 1;
 
         // Set state for in this iife
@@ -1375,6 +1453,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         self.scope_position = scope_position;
         self.statement_level = statement_level;
         self.in_async_function = in_async_function;
+        self.async_return_boxed = async_return_boxed;
         self.iife_depth -= 1;
 
         let doc = if is_async {
@@ -1657,7 +1736,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
     ) -> Document<'a, 'doc> {
         // Subject must be rendered before the variable for variable numbering
         let subject = self.not_in_tail_position(Some(Ordering::Loose), |this| {
-            this.wrap_expression(arena, value)
+            this.standalone_expression(arena, value)
         });
         let js_name = self.next_local_var(name);
         let assignment = docvec![
@@ -2308,7 +2387,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
                     .chain(arguments.iter().take(index).map(|argument| &argument.value));
                 let ordering = self.ordering_after(earlier);
                 self.not_in_tail_position(Some(ordering), |this| {
-                    this.wrap_expression(arena, &element.value)
+                    this.standalone_expression(arena, &element.value)
                 })
             })
             .collect_vec();
@@ -2439,6 +2518,15 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         }
     }
 
+    /// Whether the value of an async function with this type has to be
+    /// boxed when it is returned. The function returns a `Promise` of it.
+    pub fn async_value_boxed(&self, function_type: &Type) -> bool {
+        function_type
+            .fn_types()
+            .and_then(|(_, return_)| return_.promise_value_type())
+            .is_none_or(|value| self.may_be_promise(&value))
+    }
+
     fn fn_(
         &mut self,
         arena: &'doc DocumentArena<'a, 'doc>,
@@ -2446,11 +2534,14 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         body: &'a [TypedStatement],
         kind: &FunctionLiteralKind,
         is_async: bool,
+        type_: &Type,
     ) -> Document<'a, 'doc> {
         // New function, this is now the tail position
         let function_position = std::mem::replace(&mut self.function_position, Position::Tail);
         let scope_position = std::mem::replace(&mut self.scope_position, Position::Tail);
         let in_async_function = std::mem::replace(&mut self.in_async_function, is_async);
+        let boxed = self.async_value_boxed(type_);
+        let async_return_boxed = std::mem::replace(&mut self.async_return_boxed, boxed);
         let iife_depth = std::mem::replace(&mut self.iife_depth, 0);
         let try_throw_used = std::mem::replace(&mut self.try_throw_used, false);
 
@@ -2473,6 +2564,7 @@ impl<'module, 'a, 'doc> Generator<'module, 'a, 'doc> {
         self.function_position = function_position;
         self.scope_position = scope_position;
         self.in_async_function = in_async_function;
+        self.async_return_boxed = async_return_boxed;
         self.iife_depth = iife_depth;
         self.try_throw_used = try_throw_used;
         self.current_scope = scope;

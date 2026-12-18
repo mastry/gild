@@ -15,7 +15,6 @@ pub async fn main() {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -27,7 +26,7 @@ function one() {
 }
 
 async function one$async() {
-  return $PromiseLayer.wrap(1);
+  return 1;
 }
 
 function double(x) {
@@ -40,6 +39,6 @@ export function main() {
 }
 
 async function main$async() {
-  let _pipe = $PromiseLayer.unwrap(await one());
-  return $PromiseLayer.wrap(double(_pipe));
+  let _pipe = await one();
+  return double(_pipe);
 }

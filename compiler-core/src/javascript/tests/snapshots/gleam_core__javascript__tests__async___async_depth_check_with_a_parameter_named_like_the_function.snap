@@ -18,7 +18,6 @@ async fn count_again(n) {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -30,7 +29,7 @@ function count_again(n) {
 }
 
 async function count_again$async(n) {
-  return $PromiseLayer.wrap($PromiseLayer.unwrap(await count(n)));
+  return await count(n);
 }
 
 export function count(count) {
@@ -40,10 +39,8 @@ export function count(count) {
 
 async function count$async(count) {
   if (count === 0) {
-    return $PromiseLayer.wrap(count);
+    return count;
   } else {
-    return $PromiseLayer.wrap(1 + $PromiseLayer.unwrap(await count_again(
-      count - 1,
-    )));
+    return 1 + (await count_again(count - 1));
   }
 }

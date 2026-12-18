@@ -1,0 +1,153 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub type User {\n  User(name: String)\n}\n\npub async fn int() -> Int { 1 }\n\npub async fn nil() -> Nil { Nil }\n\npub async fn result() -> Result(Int, String) { Ok(1) }\n\npub async fn list() -> List(Int) { [1] }\n\npub async fn tuple() -> #(Int, Int) { #(1, 2) }\n\npub async fn function() -> fn() -> Int { fn() { 1 } }\n\npub async fn record() -> User { User(\"a\") }\n\npub async fn main() {\n  let a = int().await\n  nil().await\n  let assert Ok(b) = result().await\n  let c = list().await\n  let d = tuple().await\n  let e = function().await\n  let f = record().await\n  #(a, b, c, d, e, f)\n}\n"
+---
+----- SOURCE CODE
+
+pub type User {
+  User(name: String)
+}
+
+pub async fn int() -> Int { 1 }
+
+pub async fn nil() -> Nil { Nil }
+
+pub async fn result() -> Result(Int, String) { Ok(1) }
+
+pub async fn list() -> List(Int) { [1] }
+
+pub async fn tuple() -> #(Int, Int) { #(1, 2) }
+
+pub async fn function() -> fn() -> Int { fn() { 1 } }
+
+pub async fn record() -> User { User("a") }
+
+pub async fn main() {
+  let a = int().await
+  nil().await
+  let assert Ok(b) = result().await
+  let c = list().await
+  let d = tuple().await
+  let e = function().await
+  let f = record().await
+  #(a, b, c, d, e, f)
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  Ok,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
+  asyncYield as $asyncYield,
+  List$Empty$const as $List$Empty$const,
+  prepend as listPrepend,
+  CustomType as $CustomType,
+  makeError,
+} from "../gleam.mjs";
+
+const FILEPATH = "src/module.gleam";
+
+export class User extends $CustomType {
+  constructor(name) {
+    super();
+    this.name = name;
+  }
+}
+export const User$User = (name) => new User(name);
+export const User$isUser = (value) => value instanceof User;
+export const User$User$name = (value) => value.name;
+export const User$User$0 = (value) => value.name;
+
+export function int() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => int$async());
+  return $asyncReturn(int$async());
+}
+
+async function int$async() {
+  return 1;
+}
+
+export function nil() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => nil$async());
+  return $asyncReturn(nil$async());
+}
+
+async function nil$async() {
+  return undefined;
+}
+
+export function result() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => result$async());
+  return $asyncReturn(result$async());
+}
+
+async function result$async() {
+  return new Ok(1);
+}
+
+export function list() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => list$async());
+  return $asyncReturn(list$async());
+}
+
+async function list$async() {
+  return listPrepend(1, $List$Empty$const);
+}
+
+export function tuple() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => tuple$async());
+  return $asyncReturn(tuple$async());
+}
+
+async function tuple$async() {
+  return [1, 2];
+}
+
+export function function$() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => function$async());
+  return $asyncReturn(function$async());
+}
+
+async function function$async() {
+  return () => { return 1; };
+}
+
+export function record() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => record$async());
+  return $asyncReturn(record$async());
+}
+
+async function record$async() {
+  return new User("a");
+}
+
+export function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async());
+  return $asyncReturn(main$async());
+}
+
+async function main$async() {
+  let a = await int();
+  await nil();
+  let $ = (await result());
+  let b;
+  if ($ instanceof Ok) {
+    b = $[0];
+  } else {
+    throw makeError(
+      "let_assert",
+      FILEPATH,
+      "my/mod",
+      23,
+      "main",
+      "Pattern match failed, no pattern matched the value.",
+      { value: $, start: 416, end: 449, pattern_start: 427, pattern_end: 432 }
+    )
+  }
+  let c = await list();
+  let d = await tuple();
+  let e = await function$();
+  let f = await record();
+  return [a, b, c, d, e, f];
+}

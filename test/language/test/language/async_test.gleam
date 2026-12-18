@@ -145,6 +145,52 @@ pub async fn deep_recursion_through_an_anonymous_function_test() {
   assert count_through_closure(100_000).await == 100_000
 }
 
+/// A type from JavaScript whose values are promises.
+type Task
+
+@external(javascript, "./async_ffi.mjs", "makeTask")
+fn make_task(value: Int) -> Task
+
+@external(javascript, "./async_ffi.mjs", "taskValue")
+fn task_value(task: Task) -> Promise(Int)
+
+async fn give_task(value: Int) -> Task {
+  make_task(value)
+}
+
+// Nothing in the type `Task` says its values are promises, so a returned
+// `Task` is boxed like a `Promise`. Without the box the function's promise
+// would resolve to the task's value instead of the task.
+pub async fn external_type_holding_a_promise_is_not_flattened_test() {
+  let task = give_task(5).await
+  assert task_value(task).await == 5
+}
+
+pub type Point {
+  Point(x: Int, y: Int)
+}
+
+async fn point() -> Point {
+  Point(1, 2)
+}
+
+async fn offsets() -> #(Int, Int) {
+  #(10, 20)
+}
+
+async fn scale() -> fn(Int) -> Int {
+  fn(n) { n * 2 }
+}
+
+// Records, tuples and functions are returned without a box, and the
+// `await` that reads one is used directly in a larger expression.
+pub async fn await_of_an_unboxed_value_inside_an_expression_test() {
+  assert point().await.x + point().await.y == 3
+  assert offsets().await.1 - offsets().await.0 == 10
+  assert scale().await(4) == 8
+  assert -offsets().await.0 == -10
+}
+
 fn count_in_closure(n: Int) -> Promise(Int) {
   let count = async fn() {
     case n {

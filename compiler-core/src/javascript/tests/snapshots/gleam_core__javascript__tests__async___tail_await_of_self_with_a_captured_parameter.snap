@@ -14,7 +14,6 @@ pub async fn loop(n, read) {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -29,7 +28,7 @@ async function loop$async(loop$n, read) {
   while (true) {
     let n = loop$n;
     if (n === 0) {
-      return $PromiseLayer.wrap(read());
+      return read();
     } else {
       loop$n = n - 1;
       read = () => { return n; };

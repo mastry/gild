@@ -18,7 +18,6 @@ import {
   Ok,
   TryReturn as $TryReturn,
   tryOrThrow as $tryOrThrow,
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -30,7 +29,7 @@ function fetch(s) {
 }
 
 async function fetch$async(s) {
-  return $PromiseLayer.wrap(new Ok(1));
+  return new Ok(1);
 }
 
 function side(x) {
@@ -44,11 +43,9 @@ export function main(s) {
 
 async function main$async(s) {
   try {
-    return $PromiseLayer.wrap(new Ok(
-      [side(1), $tryOrThrow($PromiseLayer.unwrap(await fetch(s)))],
-    ));
+    return new Ok([side(1), $tryOrThrow((await fetch(s)))]);
   } catch ($error) {
-    if ($error instanceof $TryReturn) return $PromiseLayer.wrap($error.result);
+    if ($error instanceof $TryReturn) return $error.result;
     throw $error;
   }
 }

@@ -19,7 +19,6 @@ pub async fn count_down(n, total) {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -31,7 +30,7 @@ function tick() {
 }
 
 async function tick$async() {
-  return $PromiseLayer.wrap(undefined);
+  return undefined;
 }
 
 export function count_down(n, total) {
@@ -46,9 +45,9 @@ async function count_down$async(loop$n, total) {
   while (true) {
     let n = loop$n;
     if (n === 0) {
-      return $PromiseLayer.wrap(total);
+      return total;
     } else {
-      $PromiseLayer.unwrap(await tick());
+      await tick();
       loop$n = n - 1;
       total = total + n;
     }

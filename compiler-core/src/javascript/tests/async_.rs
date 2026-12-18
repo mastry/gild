@@ -314,3 +314,123 @@ pub async fn main() { 1 |> f.await }
 "
     );
 }
+
+// A value is boxed with `PromiseLayer` only when its type says it may be a
+// promise.
+
+#[test]
+fn no_boxing_for_types_that_are_never_promises() {
+    assert_js!(
+        r#"
+pub type User {
+  User(name: String)
+}
+
+pub async fn int() -> Int { 1 }
+
+pub async fn nil() -> Nil { Nil }
+
+pub async fn result() -> Result(Int, String) { Ok(1) }
+
+pub async fn list() -> List(Int) { [1] }
+
+pub async fn tuple() -> #(Int, Int) { #(1, 2) }
+
+pub async fn function() -> fn() -> Int { fn() { 1 } }
+
+pub async fn record() -> User { User("a") }
+
+pub async fn main() {
+  let a = int().await
+  nil().await
+  let assert Ok(b) = result().await
+  let c = list().await
+  let d = tuple().await
+  let e = function().await
+  let f = record().await
+  #(a, b, c, d, e, f)
+}
+"#
+    );
+}
+
+#[test]
+fn boxing_for_types_that_may_be_promises() {
+    assert_js!(
+        r#"
+pub type Task
+
+pub async fn promise(p: Promise(Int)) -> Promise(Int) { p }
+
+pub async fn js_promise(p: JsPromise(Int)) -> JsPromise(Int) { p }
+
+pub async fn generic(x: a) -> a { x }
+
+pub async fn external(task: Task) -> Task { task }
+
+pub async fn main(p: Promise(Int), j: JsPromise(Int), task: Task) {
+  let a = promise(p).await
+  let b = js_promise(j).await
+  let c = generic(p).await
+  let d = external(task).await
+  #(a, b, c, d)
+}
+"#
+    );
+}
+
+#[test]
+fn boxing_for_a_custom_type_from_another_module() {
+    assert_js!(
+        (
+            "thepackage",
+            "other",
+            "pub type User { User(name: String) }"
+        ),
+        r#"
+import other.{type User}
+
+pub async fn pass(user: User) -> User { user }
+
+pub async fn main(user: User) { pass(user).await }
+"#
+    );
+}
+
+#[test]
+fn unboxed_await_is_bracketed_inside_an_expression() {
+    assert_js!(
+        r#"
+pub type User {
+  User(name: String)
+}
+
+async fn user() -> User { User("a") }
+
+async fn pair() -> #(Int, Int) { #(1, 2) }
+
+async fn adder() -> fn(Int) -> Int { fn(x) { x + 1 } }
+
+pub async fn main() {
+  let name = user().await.name
+  let first = pair().await.0
+  let two = adder().await(1)
+  let sum = pair().await.1 + -pair().await.0
+  #(name, first, two, sum)
+}
+"#
+    );
+}
+
+#[test]
+fn no_boxing_in_an_anonymous_async_function() {
+    assert_js!(
+        "
+pub fn main() {
+  let one = async fn() { 1 }
+  let pass = async fn(x) { x }
+  #(one, pass)
+}
+"
+    );
+}

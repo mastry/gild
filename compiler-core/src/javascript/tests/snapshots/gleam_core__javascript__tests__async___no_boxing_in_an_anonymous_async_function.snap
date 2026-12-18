@@ -1,0 +1,21 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub fn main() {\n  let one = async fn() { 1 }\n  let pass = async fn(x) { x }\n  #(one, pass)\n}\n"
+---
+----- SOURCE CODE
+
+pub fn main() {
+  let one = async fn() { 1 }
+  let pass = async fn(x) { x }
+  #(one, pass)
+}
+
+
+----- COMPILED JAVASCRIPT
+import { PromiseLayer as $PromiseLayer, asyncCall as $asyncCall } from "../gleam.mjs";
+
+export function main() {
+  let one = () => $asyncCall(async () => { return 1; });
+  let pass = (x) => $asyncCall(async () => { return $PromiseLayer.wrap(x); });
+  return [one, pass];
+}

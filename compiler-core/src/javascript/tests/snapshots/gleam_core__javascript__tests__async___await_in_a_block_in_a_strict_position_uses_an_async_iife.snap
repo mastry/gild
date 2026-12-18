@@ -27,7 +27,7 @@ function one() {
 }
 
 async function one$async() {
-  return $PromiseLayer.wrap(1);
+  return 1;
 }
 
 function side(x) {
@@ -40,12 +40,12 @@ export function main() {
 }
 
 async function main$async() {
-  return $PromiseLayer.wrap([
+  return [
     side(1),
     $PromiseLayer.unwrap(await (async () => {
-      let y = $PromiseLayer.unwrap(await one());
+      let y = await one();
       return $PromiseLayer.wrap(y + 1);
     })()),
     side(3),
-  ]);
+  ];
 }

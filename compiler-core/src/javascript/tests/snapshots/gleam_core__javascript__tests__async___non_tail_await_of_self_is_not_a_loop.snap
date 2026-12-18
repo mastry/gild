@@ -14,7 +14,6 @@ pub async fn sum(n) {
 
 ----- COMPILED JAVASCRIPT
 import {
-  PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
   asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
@@ -27,8 +26,8 @@ export function sum(n) {
 
 async function sum$async(n) {
   if (n === 0) {
-    return $PromiseLayer.wrap(n);
+    return n;
   } else {
-    return $PromiseLayer.wrap(n + $PromiseLayer.unwrap(await sum(n - 1)));
+    return n + (await sum(n - 1));
   }
 }

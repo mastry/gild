@@ -1,0 +1,85 @@
+---
+source: compiler-core/src/javascript/tests/async_.rs
+expression: "\npub type Task\n\npub async fn promise(p: Promise(Int)) -> Promise(Int) { p }\n\npub async fn js_promise(p: JsPromise(Int)) -> JsPromise(Int) { p }\n\npub async fn generic(x: a) -> a { x }\n\npub async fn external(task: Task) -> Task { task }\n\npub async fn main(p: Promise(Int), j: JsPromise(Int), task: Task) {\n  let a = promise(p).await\n  let b = js_promise(j).await\n  let c = generic(p).await\n  let d = external(task).await\n  #(a, b, c, d)\n}\n"
+---
+----- SOURCE CODE
+
+pub type Task
+
+pub async fn promise(p: Promise(Int)) -> Promise(Int) { p }
+
+pub async fn js_promise(p: JsPromise(Int)) -> JsPromise(Int) { p }
+
+pub async fn generic(x: a) -> a { x }
+
+pub async fn external(task: Task) -> Task { task }
+
+pub async fn main(p: Promise(Int), j: JsPromise(Int), task: Task) {
+  let a = promise(p).await
+  let b = js_promise(j).await
+  let c = generic(p).await
+  let d = external(task).await
+  #(a, b, c, d)
+}
+
+
+----- COMPILED JAVASCRIPT
+import {
+  PromiseLayer as $PromiseLayer,
+  asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
+  asyncYield as $asyncYield,
+} from "../gleam.mjs";
+
+export function promise(p) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => promise$async(p));
+  return $asyncReturn(promise$async(p));
+}
+
+async function promise$async(p) {
+  return $PromiseLayer.wrap(p);
+}
+
+export function js_promise(p) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => js_promise$async(p));
+  return $asyncReturn(js_promise$async(p));
+}
+
+async function js_promise$async(p) {
+  return $PromiseLayer.wrap(p);
+}
+
+export function generic(x) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => generic$async(x));
+  return $asyncReturn(generic$async(x));
+}
+
+async function generic$async(x) {
+  return $PromiseLayer.wrap(x);
+}
+
+export function external(task) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => external$async(task));
+  return $asyncReturn(external$async(task));
+}
+
+async function external$async(task) {
+  return $PromiseLayer.wrap(task);
+}
+
+export function main(p, j, task) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async(
+    p,
+    j,
+    task
+  ));
+  return $asyncReturn(main$async(p, j, task));
+}
+
+async function main$async(p, j, task) {
+  let a = $PromiseLayer.unwrap(await promise(p));
+  let b = $PromiseLayer.unwrap(await js_promise(j));
+  let c = $PromiseLayer.unwrap(await generic(p));
+  let d = $PromiseLayer.unwrap(await external(task));
+  return [a, b, c, d];
+}
