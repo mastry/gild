@@ -15,6 +15,7 @@ pub async fn main() {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
@@ -22,8 +23,12 @@ function side(x) {
   return x;
 }
 
-export async function main() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+export function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async());
+  return $asyncReturn(main$async());
+}
+
+async function main$async() {
   return $PromiseLayer.wrap([
     side(1),
     (() => {

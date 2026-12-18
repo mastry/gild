@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 250
 expression: "\npub async fn count(count) {\n  case count {\n    0 -> 0\n    _ -> 1 + count_again(count - 1).await\n  }\n}\n\nasync fn count_again(n) {\n  count(n).await\n}\n"
 ---
 ----- SOURCE CODE
@@ -21,16 +20,25 @@ async fn count_again(n) {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-async function count_again(n) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => count_again(n));
+function count_again(n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => count_again$async(n));
+  return $asyncReturn(count_again$async(n));
+}
+
+async function count_again$async(n) {
   return $PromiseLayer.wrap($PromiseLayer.unwrap(await count(n)));
 }
 
-export async function count(count) {
-  if ($asyncCallTooDeep()) await $asyncYield();
+export function count(count) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => count$async(count));
+  return $asyncReturn(count$async(count));
+}
+
+async function count$async(count) {
   if (count === 0) {
     return $PromiseLayer.wrap(count);
   } else {

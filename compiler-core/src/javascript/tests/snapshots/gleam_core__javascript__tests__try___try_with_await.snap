@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/try_.rs
-assertion_line: 114
 expression: "\nasync fn fetch(s: String) -> Result(Int, Nil) { Ok(1) }\n\npub async fn main(s) {\n  let x = fetch(s).await?\n  Ok(x)\n}\n"
 ---
 ----- SOURCE CODE
@@ -18,16 +17,25 @@ import {
   Ok,
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-async function fetch(s) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => fetch(s));
+function fetch(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => fetch$async(s));
+  return $asyncReturn(fetch$async(s));
+}
+
+async function fetch$async(s) {
   return $PromiseLayer.wrap(new Ok(1));
 }
 
-export async function main(s) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(s));
+export function main(s) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async(s));
+  return $asyncReturn(main$async(s));
+}
+
+async function main$async(s) {
   let _try = $PromiseLayer.unwrap(await fetch(s));
   if (!_try.isOk()) return $PromiseLayer.wrap(_try);
   let x = _try[0];

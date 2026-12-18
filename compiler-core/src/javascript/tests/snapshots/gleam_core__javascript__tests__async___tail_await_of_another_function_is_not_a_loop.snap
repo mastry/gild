@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 217
 expression: "\nasync fn other(n) { n }\n\npub async fn main(n) {\n  other(n).await\n}\n"
 ---
 ----- SOURCE CODE
@@ -16,15 +15,24 @@ pub async fn main(n) {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-async function other(n) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => other(n));
+function other(n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => other$async(n));
+  return $asyncReturn(other$async(n));
+}
+
+async function other$async(n) {
   return $PromiseLayer.wrap(n);
 }
 
-export async function main(n) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(n));
+export function main(n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async(n));
+  return $asyncReturn(main$async(n));
+}
+
+async function main$async(n) {
   return $PromiseLayer.wrap($PromiseLayer.unwrap(await other(n)));
 }

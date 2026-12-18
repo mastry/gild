@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 56
 expression: "\nasync fn one() { 1 }\n\nfn side(x) { x }\n\npub async fn main() {\n  #(side(1), { let y = one().await y + 1 }, side(3))\n}\n"
 ---
 ----- SOURCE CODE
@@ -18,11 +17,16 @@ pub async fn main() {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-async function one() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => one());
+function one() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => one$async());
+  return $asyncReturn(one$async());
+}
+
+async function one$async() {
   return $PromiseLayer.wrap(1);
 }
 
@@ -30,8 +34,12 @@ function side(x) {
   return x;
 }
 
-export async function main() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+export function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async());
+  return $asyncReturn(main$async());
+}
+
+async function main$async() {
   return $PromiseLayer.wrap([
     side(1),
     $PromiseLayer.unwrap(await (async () => {

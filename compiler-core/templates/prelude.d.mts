@@ -142,6 +142,7 @@ export class PromiseLayer {
 }
 
 export function asyncCallTooDeep(): boolean;
+export function asyncReturn<T>(promise: T): T;
 export function asyncYield(): Promise<void>;
 
 export function promiseFromJs<T>(promise: Promise<T>): Promise<Result<T, unknown>>;

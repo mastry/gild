@@ -22,6 +22,7 @@ import {
   Error,
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
   CustomType as $CustomType,
 } from "../gleam.mjs";
@@ -36,13 +37,21 @@ export const AppError$Missing = ($0) => new Missing($0);
 export const AppError$isMissing = (value) => value instanceof Missing;
 export const AppError$Missing$0 = (value) => value[0];
 
-async function get() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => get());
+function get() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => get$async());
+  return $asyncReturn(get$async());
+}
+
+async function get$async() {
   return $PromiseLayer.wrap(new Ok(1));
 }
 
-export async function main() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main());
+export function main() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async());
+  return $asyncReturn(main$async());
+}
+
+async function main$async() {
   let _try = $PromiseLayer.unwrap(await get());
   if (!_try.isOk()) return $PromiseLayer.wrap(new Error(new Missing(_try[0])));
   return $PromiseLayer.wrap(new Ok(_try[0] + 1));

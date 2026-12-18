@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 170
 expression: "\nasync fn tick() { Nil }\n\npub async fn count_down(n, total) {\n  case n {\n    0 -> total\n    _ -> {\n      tick().await\n      count_down(n - 1, total + n).await\n    }\n  }\n}\n"
 ---
 ----- SOURCE CODE
@@ -22,19 +21,28 @@ pub async fn count_down(n, total) {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-async function tick() {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => tick());
+function tick() {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => tick$async());
+  return $asyncReturn(tick$async());
+}
+
+async function tick$async() {
   return $PromiseLayer.wrap(undefined);
 }
 
-export async function count_down(loop$n, total) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => count_down(
-    loop$n,
+export function count_down(n, total) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => count_down$async(
+    n,
     total
   ));
+  return $asyncReturn(count_down$async(n, total));
+}
+
+async function count_down$async(loop$n, total) {
   while (true) {
     let n = loop$n;
     if (n === 0) {

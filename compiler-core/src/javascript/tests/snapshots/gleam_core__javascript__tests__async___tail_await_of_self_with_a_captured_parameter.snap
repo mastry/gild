@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 189
 expression: "\npub async fn loop(n, read) {\n  case n {\n    0 -> read()\n    _ -> loop(n - 1, fn() { n }).await\n  }\n}\n"
 ---
 ----- SOURCE CODE
@@ -17,11 +16,16 @@ pub async fn loop(n, read) {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-export async function loop(loop$n, read) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => loop(loop$n, read));
+export function loop(n, read) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => loop$async(n, read));
+  return $asyncReturn(loop$async(n, read));
+}
+
+async function loop$async(loop$n, read) {
   while (true) {
     let n = loop$n;
     if (n === 0) {

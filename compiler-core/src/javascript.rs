@@ -244,6 +244,7 @@ impl<'a, 'doc> Generator<'a> {
                 "asyncCallTooDeep",
                 Some("$asyncCallTooDeep"),
             );
+            self.register_prelude_usage(arena, &mut imports, "asyncReturn", Some("$asyncReturn"));
             self.register_prelude_usage(arena, &mut imports, "asyncYield", Some("$asyncYield"));
         }
 
@@ -1276,11 +1277,10 @@ impl<'a, 'doc> Generator<'a> {
 
         generator.in_async_function = function.is_async;
 
-        let head = match (function.publicity.is_private(), function.is_async) {
-            (true, false) => FUNCTION_SPACE_DOCUMENT,
-            (false, false) => EXPORT_FUNCTION_SPACE_DOCUMENT,
-            (true, true) => "async function ".to_doc(arena),
-            (false, true) => "export async function ".to_doc(arena),
+        let head = if function.publicity.is_private() {
+            FUNCTION_SPACE_DOCUMENT
+        } else {
+            EXPORT_FUNCTION_SPACE_DOCUMENT
         };
 
         let body = generator.function_body(
@@ -1297,17 +1297,16 @@ impl<'a, 'doc> Generator<'a> {
                 .then_some(&generator.loop_variable_arguments),
         );
 
-        let body = if function.is_async {
-            generator.async_prologue(
+        if function.is_async {
+            return Some(self.async_module_function(
                 arena,
+                function,
                 name.as_str(),
-                function.arguments.as_slice(),
+                docvec![arena, function_doc, function_source_mapping, head],
                 arguments,
                 body,
-            )
-        } else {
-            body
-        };
+            ));
+        }
 
         Some(docvec![
             arena,
@@ -1324,6 +1323,84 @@ impl<'a, 'doc> Generator<'a> {
             CLOSE_CURLY_DOCUMENT,
             self.source_map_tracker(arena, function.end_position),
         ])
+    }
+
+    /// An async module function is two JavaScript functions. The one with
+    /// the function's name is what callers use. It counts how deeply async
+    /// calls are nested and calls the second, which is the `async function`
+    /// holding the body:
+    ///
+    /// ```javascript
+    /// export function load(url) {
+    ///   if ($asyncCallTooDeep()) return $asyncYield().then(() => load$async(url));
+    ///   return $asyncReturn(load$async(url));
+    /// }
+    ///
+    /// async function load$async(url) {
+    ///   ...
+    /// }
+    /// ```
+    ///
+    /// An async function runs synchronously until its first `await`, so deep
+    /// async recursion would overflow the stack. Past the depth limit the
+    /// body runs on a fresh stack instead. See `asyncCallTooDeep` in the
+    /// prelude.
+    ///
+    /// Anonymous functions don't need the check: they can't call themselves,
+    /// so recursion that goes through an async module function is counted
+    /// there.
+    fn async_module_function(
+        &mut self,
+        arena: &'doc DocumentArena<'a, 'doc>,
+        function: &'a TypedFunction,
+        name: &'a str,
+        head: Document<'a, 'doc>,
+        body_arguments: Document<'a, 'doc>,
+        body: Document<'a, 'doc>,
+    ) -> Document<'a, 'doc> {
+        self.tracker.async_depth_used = true;
+
+        // `$` can't appear in a name in the source, so this can't clash.
+        let body_name = eco_format!("{name}$async").to_doc(arena);
+        // The body's parameters may have been renamed for a tail call loop.
+        // These are passed on unchanged, so they keep their names.
+        let arguments = fun_arguments(arena, function.arguments.as_slice(), None);
+
+        let entry = docvec![
+            arena,
+            LINE_DOCUMENT,
+            "if ($asyncCallTooDeep()) return $asyncYield().then(() => ",
+            body_name,
+            arguments,
+            ");",
+            LINE_DOCUMENT,
+            "return $asyncReturn(",
+            body_name,
+            arguments,
+            ");",
+        ];
+
+        docvec![
+            arena,
+            head,
+            maybe_escape_identifier(name),
+            arguments,
+            SPACE_OPEN_CURLY_DOCUMENT,
+            entry.nest(arena, INDENT).group(arena),
+            LINE_DOCUMENT,
+            CLOSE_CURLY_DOCUMENT,
+            TWO_LINES_DOCUMENT,
+            "async function ",
+            body_name,
+            body_arguments,
+            SPACE_OPEN_CURLY_DOCUMENT,
+            docvec![arena, LINE_DOCUMENT, body]
+                .nest(arena, INDENT)
+                .group(arena),
+            LINE_DOCUMENT,
+            CLOSE_CURLY_DOCUMENT,
+            self.source_map_tracker(arena, function.end_position),
+        ]
     }
 
     fn register_module_definitions_in_scope(&mut self) {

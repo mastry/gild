@@ -1,6 +1,5 @@
 ---
 source: compiler-core/src/javascript/tests/async_.rs
-assertion_line: 230
 expression: "\npub async fn main(n) {\n  case n {\n    0 -> 0\n    _ -> {\n      let f = async fn() { main(n - 1).await }\n      f().await\n    }\n  }\n}\n"
 ---
 ----- SOURCE CODE
@@ -20,11 +19,16 @@ pub async fn main(n) {
 import {
   PromiseLayer as $PromiseLayer,
   asyncCallTooDeep as $asyncCallTooDeep,
+  asyncReturn as $asyncReturn,
   asyncYield as $asyncYield,
 } from "../gleam.mjs";
 
-export async function main(n) {
-  if ($asyncCallTooDeep()) return $asyncYield().then(() => main(n));
+export function main(n) {
+  if ($asyncCallTooDeep()) return $asyncYield().then(() => main$async(n));
+  return $asyncReturn(main$async(n));
+}
+
+async function main$async(n) {
   if (n === 0) {
     return $PromiseLayer.wrap(n);
   } else {

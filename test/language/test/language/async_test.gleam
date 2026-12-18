@@ -160,6 +160,234 @@ pub async fn deep_recursion_with_a_parameter_named_like_its_function_test() {
   assert shadowed(100_000).await == 100_000
 }
 
+async fn wide(
+  n: Int,
+  a1: Int,
+  a2: Int,
+  a3: Int,
+  a4: Int,
+  a5: Int,
+  a6: Int,
+  a7: Int,
+  a8: Int,
+  a9: Int,
+  a10: Int,
+  a11: Int,
+  a12: Int,
+  a13: Int,
+  a14: Int,
+  a15: Int,
+  a16: Int,
+  a17: Int,
+  a18: Int,
+  a19: Int,
+  a20: Int,
+  a21: Int,
+  a22: Int,
+  a23: Int,
+  a24: Int,
+  a25: Int,
+  a26: Int,
+  a27: Int,
+  a28: Int,
+  a29: Int,
+  a30: Int,
+  a31: Int,
+  a32: Int,
+  a33: Int,
+  a34: Int,
+  a35: Int,
+  a36: Int,
+  a37: Int,
+  a38: Int,
+  a39: Int,
+  a40: Int,
+  a41: Int,
+  a42: Int,
+  a43: Int,
+  a44: Int,
+  a45: Int,
+  a46: Int,
+  a47: Int,
+  a48: Int,
+  a49: Int,
+  a50: Int,
+  a51: Int,
+  a52: Int,
+  a53: Int,
+  a54: Int,
+  a55: Int,
+  a56: Int,
+  a57: Int,
+  a58: Int,
+  a59: Int,
+  a60: Int,
+) -> Int {
+  case n {
+    0 -> 0
+    _ ->
+      n
+      + wide(
+        n - 1,
+        a1,
+        a2,
+        a3,
+        a4,
+        a5,
+        a6,
+        a7,
+        a8,
+        a9,
+        a10,
+        a11,
+        a12,
+        a13,
+        a14,
+        a15,
+        a16,
+        a17,
+        a18,
+        a19,
+        a20,
+        a21,
+        a22,
+        a23,
+        a24,
+        a25,
+        a26,
+        a27,
+        a28,
+        a29,
+        a30,
+        a31,
+        a32,
+        a33,
+        a34,
+        a35,
+        a36,
+        a37,
+        a38,
+        a39,
+        a40,
+        a41,
+        a42,
+        a43,
+        a44,
+        a45,
+        a46,
+        a47,
+        a48,
+        a49,
+        a50,
+        a51,
+        a52,
+        a53,
+        a54,
+        a55,
+        a56,
+        a57,
+        a58,
+        a59,
+        a60,
+      ).await
+  }
+}
+
+// A stack frame grows with the number of parameters, and a call that isn't
+// yet suspended holds two frames, so the stack fills at a much lower depth
+// than it does for a function with a few parameters.
+pub async fn deep_recursion_with_many_parameters_test() {
+  assert wide(
+      2000,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+    ).await
+    == 2_001_000
+}
+
+async fn record_then_wait(i: Int) -> Nil {
+  case i {
+    2000 -> record("last started")
+    _ -> Nil
+  }
+  sleep(1).await
+}
+
+fn start_all(i: Int, last: Promise(Nil)) -> Promise(Nil) {
+  case i > 2000 {
+    True -> last
+    False -> start_all(i + 1, record_then_wait(i))
+  }
+}
+
+// The depth check counts calls that are nested, not calls made one after
+// another, so each of these runs up to its first `await` before the next
+// one is made, however many there are.
+pub async fn many_calls_in_a_row_each_start_when_called_test() {
+  let last = start_all(1, identity(Nil))
+  record("all called")
+  last.await
+  assert take_log() == "last started,all called"
+}
+
 async fn crash() -> Int {
   sleep(1).await
   panic as "crash"

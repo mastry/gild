@@ -1504,30 +1504,51 @@ export class PromiseLayer {
   }
 
   static unwrap(value) {
-    // Values are read from a promise after an `await` resumes or in a
-    // `then` callback, and both run on a fresh stack.
-    asyncDepth = 0;
     return value instanceof PromiseLayer ? value.promise : value;
   }
 }
 
 // An async function runs synchronously until its first `await`, so
 // recursive async calls nest on one stack until something suspends, and
-// deep recursion overflows it. Every async module function counts its entry
-// with `asyncCallTooDeep`. Past the limit it returns a promise that calls it
-// again after `asyncYield`, on a fresh stack. The count resets whenever code
-// resumes from an `await`, since the stack is fresh then. It never decreases
-// otherwise, so it can only overestimate the depth, which costs an extra
-// yield and nothing else.
-const ASYNC_DEPTH_LIMIT = 500;
+// deep recursion overflows it. `asyncDepth` is how many async module
+// functions are in that synchronous part right now. Each one is entered
+// through a plain function that counts the entry with `asyncCallTooDeep` and
+// counts the exit with `asyncReturn` once the body has returned its promise,
+// at its first `await` or its end. Past the limit the plain function doesn't
+// run the body. It returns a promise that runs the body after `asyncYield`,
+// on a fresh stack.
+//
+// A body that suspended resumes on a fresh stack with nothing counted, as
+// every entry before it was matched by an exit, so calls that are made one
+// after another never add up to the limit.
+//
+// Each counted call holds two frames, the plain function and the body, and
+// a frame grows with the number of parameters, so the limit is far below
+// the depth a stack holds for an ordinary function. V8 overflows at a depth
+// of about 480 for a function with 61 parameters and about 120 for one with
+// 255. Yielding costs little: a lower limit doesn't make deep recursion
+// measurably slower.
+const ASYNC_DEPTH_LIMIT = 100;
 let asyncDepth = 0;
 
+// Counts the entry and returns `false`, or returns `true` when the body has
+// to run on a fresh stack. That entry isn't counted, as there is no exit.
 export function asyncCallTooDeep() {
-  return ++asyncDepth > ASYNC_DEPTH_LIMIT;
+  if (asyncDepth >= ASYNC_DEPTH_LIMIT) return true;
+  asyncDepth++;
+  return false;
+}
+
+export function asyncReturn(promise) {
+  asyncDepth--;
+  return promise;
 }
 
 export function asyncYield() {
   return Promise.resolve().then(() => {
+    // The stack is empty here. An exit is missed if calling a body throws
+    // instead of returning a promise, which only a stack overflow does, so
+    // start the count again.
     asyncDepth = 0;
   });
 }
