@@ -75,7 +75,9 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
   `gild/http/fetch.FetchError`'s variants are `@from` variants.
 
-  Generated documentation shows `@from` on the variants of a type.
+  Generated documentation shows `@from` on the variants of a type, and each
+  constructor in the package interface JSON (`gild export package-interface`)
+  has a `from` field.
 
 - The `native` endianness option is now supported in bit arrays. JavaScript
   engines are little-endian, so it is the same as `little`.

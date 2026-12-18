@@ -1,0 +1,51 @@
+---
+source: compiler-core/src/package_interface/tests.rs
+expression: "\npub type AppError {\n  @from\n  Missing(Nil)\n  Other\n}\n"
+---
+{
+  "name": "my_package",
+  "version": "11.10.9-1.wibble+build",
+  "gleam-version-constraint": "1.0.0",
+  "modules": {
+    "my/module": {
+      "documentation": [],
+      "type-aliases": {},
+      "types": {
+        "AppError": {
+          "documentation": null,
+          "deprecation": null,
+          "parameters": 0,
+          "constructors": [
+            {
+              "documentation": null,
+              "name": "Missing",
+              "parameters": [
+                {
+                  "label": null,
+                  "type": {
+                    "kind": "named",
+                    "name": "Nil",
+                    "package": "",
+                    "module": "gleam",
+                    "parameters": []
+                  }
+                }
+              ],
+              "deprecation": null,
+              "from": true
+            },
+            {
+              "documentation": null,
+              "name": "Other",
+              "parameters": [],
+              "deprecation": null,
+              "from": false
+            }
+          ]
+        }
+      },
+      "constants": {},
+      "functions": {}
+    }
+  }
+}

@@ -109,6 +109,11 @@ pub struct TypeConstructorInterface {
     /// If the constructor has a deprecation annotation `@deprecated("...")`
     /// this field will hold the reason of the deprecation.
     pub deprecation: Option<DeprecationInterface>,
+    /// Whether the constructor has the `@from` attribute: in a function
+    /// whose error type is the constructor's type, `?` wraps an error of the
+    /// constructor's only parameter's type in it.
+    #[serde(default)]
+    pub from: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -401,6 +406,7 @@ impl ModuleInterface {
                                 deprecation: DeprecationInterface::from_deprecation(
                                     &constructor.deprecation,
                                 ),
+                                from: constructor.from,
                                 parameters: constructor
                                     .parameters
                                     .iter()

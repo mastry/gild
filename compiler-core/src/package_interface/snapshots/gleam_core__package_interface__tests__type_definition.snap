@@ -20,13 +20,15 @@ expression: "\n/// Wibble's documentation\npub type Wibble(a, b) {\n  Wibble\n  
               "documentation": null,
               "name": "Wibble",
               "parameters": [],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             },
             {
               "documentation": null,
               "name": "Wobble",
               "parameters": [],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             }
           ]
         }

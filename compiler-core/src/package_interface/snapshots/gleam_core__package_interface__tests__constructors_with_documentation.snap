@@ -31,7 +31,8 @@ expression: "\npub type Wibble {\n  /// This is the Wibble variant. It contains 
                   }
                 }
               ],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             },
             {
               "documentation": " This is the Wobble variant. It is a recursive type.\n",
@@ -48,7 +49,8 @@ expression: "\npub type Wibble {\n  /// This is the Wibble variant. It contains 
                   }
                 }
               ],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             }
           ]
         }

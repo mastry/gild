@@ -38,7 +38,8 @@ expression: "\npub type Box(a, b) {\n  Box(b, Int)\n  OtherBox(message: String, 
                   }
                 }
               ],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             },
             {
               "documentation": null,
@@ -62,7 +63,8 @@ expression: "\npub type Box(a, b) {\n  Box(b, Int)\n  OtherBox(message: String, 
                   }
                 }
               ],
-              "deprecation": null
+              "deprecation": null,
+              "from": false
             }
           ]
         }

@@ -352,6 +352,19 @@ pub fn type_alias_with_two_parameters_in_reverse() {
 }
 
 #[test]
+pub fn from_constructor() {
+    assert_package_interface!(
+        "
+pub type AppError {
+  @from
+  Missing(Nil)
+  Other
+}
+"
+    );
+}
+
+#[test]
 pub fn deprecated_constructor() {
     assert_package_interface!(
         r#"
