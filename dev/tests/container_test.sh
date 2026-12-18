@@ -92,6 +92,9 @@ check "login needs the key" refused ssh -F /dev/null -o BatchMode=yes -o Identit
 # shellcheck disable=SC2016
 agent=$(ssh-agent ssh -F "$tmp/ssh_config" -o BatchMode=yes -A gild-dev-test 'echo "socket:$SSH_AUTH_SOCK"')
 check "the agent isn't forwarded" [ "$agent" = socket: ]
+# Can't cover VS Code, which can pass in a GitHub login. See the README.
+check "Git has no saved login or helper" remote gild-dev-test \
+  '! git config --get-all credential.helper && ! test -e ~/.git-credentials && ! test -e ~/.netrc'
 check "there is no sudo" refused remote gild-dev-test 'command -v sudo'
 # A Linux user called dev would have the same home path as the container.
 if [ "$HOME" != /home/dev ]; then

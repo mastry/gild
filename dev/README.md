@@ -62,6 +62,19 @@ passphrase and opens nothing else.
 
 ## Editors
 
+**Before you connect VS Code,** add these to its User settings on your computer:
+
+```json
+"github.gitAuthentication": false,
+"git.terminalAuthentication": false
+```
+
+Otherwise VS Code answers Git's login prompts in the container with your own
+GitHub login, which can usually reach all your repositories. The settings stop
+that happening automatically. Code that takes over VS Code's server in the
+container might still be able to ask for the login, so it is safer to stay signed
+out of GitHub in the VS Code you use here.
+
 - **VS Code:** install the Remote - SSH extension, run "Remote-SSH: Connect to
   Host", choose `gild-dev` and open `/home/dev/gild`. Install extensions such as
   rust-analyzer on the `gild-dev` side when VS Code offers the choice.
@@ -79,7 +92,16 @@ container and give the token as the password on the next push:
 git config --global credential.helper store
 ```
 
-This saves the token as plain text in the volume.
+This saves the token as plain text in the volume. Git must ask you for a password
+on the first push. If it doesn't, something else supplied a login, and the helper
+has saved it. Check which kind of token was saved:
+
+```sh
+grep -oE 'gh[a-z]_|github_pat_' ~/.git-credentials
+```
+
+It should print `github_pat_`. If it prints anything else, delete
+`~/.git-credentials` and revoke that token on GitHub.
 
 **Push often.** The volume holds the only copy of anything you haven't pushed.
 While the container is stopped, `container volume prune` and
