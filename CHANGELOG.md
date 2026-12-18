@@ -58,6 +58,10 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   }
   ```
 
+- A type mismatch where a `Promise` was given and the value it resolves to
+  was expected, such as `one() + 1` for an async `one`, now has the hint "Did
+  you mean to add `.await`?".
+
 - `?` now converts errors. A variant of an error type can be marked `@from`,
   and in a function that returns that error type, `?` wraps an error of the
   variant's field type in the variant:

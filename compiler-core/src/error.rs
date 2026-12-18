@@ -3050,7 +3050,8 @@ But this argument has this type:
             Diagnostic {
                 title: "Type mismatch".into(),
                 text,
-                hint: hint_alternative_operator(op, given),
+                hint: hint_alternative_operator(op, given)
+                    .or_else(|| hint_await_promise(expected, given)),
                 level: Level::Error,
                 location: Some(Location {
                     label: Label {
@@ -3081,6 +3082,11 @@ But this argument has this type:
                 .and_then(|(arguments, _)| arguments.first().cloned())
                 .unwrap_or_else(|| given.clone());
 
+            let hint = expected.as_ref().and_then(|expected| {
+                hint_await_promise(expected, &given)
+                    .map(|_| "Did you mean to add `.await` to the piped value?".into())
+            });
+
             let mut printer = Printer::new(names);
             let text = format!(
                 "The argument is:
@@ -3099,7 +3105,7 @@ But function expects:
             Diagnostic {
                 title: "Type mismatch".into(),
                 text,
-                hint: None,
+                hint,
                 level: Level::Error,
                 location: Some(Location {
                     label: Label {
@@ -3145,7 +3151,12 @@ But function expects:
                 }
                 // In all other cases we just highlight the offending expression, optionally
                 // adding the wrapping hint if it makes sense.
-                Some(_) | None => (location, hint_wrap_value_in_result(expected, given), vec![]),
+                Some(_) | None => (
+                    location,
+                    hint_wrap_value_in_result(expected, given)
+                        .or_else(|| hint_await_promise(expected, given)),
+                    vec![],
+                ),
             };
 
             Diagnostic {
@@ -5609,6 +5620,20 @@ fn hint_wrap_value_in_result(expected: &Arc<Type>, given: &Arc<Type>) -> Option<
         Some("Did you mean to wrap this in an `Ok`?".into())
     } else if !expected_error_type.is_unbound() && given.same_as(expected_error_type.as_ref()) {
         Some("Did you mean to wrap this in an `Error`?".into())
+    } else {
+        None
+    }
+}
+
+/// A hint for a `Promise` given where the value it resolves to was expected,
+/// which is what forgetting `.await` looks like.
+fn hint_await_promise(expected: &Arc<Type>, given: &Arc<Type>) -> Option<String> {
+    let value_type = given.promise_value_type()?;
+
+    // An unbound type variable matches any type. See
+    // `hint_wrap_value_in_result`.
+    if !expected.is_unbound() && value_type.same_as(expected.as_ref()) {
+        Some("Did you mean to add `.await`?".into())
     } else {
         None
     }

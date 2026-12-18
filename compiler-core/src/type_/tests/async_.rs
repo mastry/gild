@@ -626,3 +626,70 @@ pub fn main() {
 "
     );
 }
+
+// A promise where its value was expected: the `.await` was forgotten.
+
+#[test]
+fn forgotten_await_in_operator() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub async fn main() { one() + 1 }
+"
+    );
+}
+
+#[test]
+fn forgotten_await_in_argument() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn double(x: Int) { x * 2 }
+
+pub async fn main() { double(one()) }
+"
+    );
+}
+
+#[test]
+fn forgotten_await_in_pipeline() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+fn double(x: Int) { x * 2 }
+
+pub async fn main() { one() |> double }
+"
+    );
+}
+
+#[test]
+fn forgotten_await_in_annotated_assignment() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let x: Int = one()
+  x
+}
+"
+    );
+}
+
+#[test]
+fn no_await_hint_when_the_promise_has_another_value_type() {
+    assert_js_module_error!(
+        "
+async fn one() { 1 }
+
+pub async fn main() {
+  let x: String = one()
+  x
+}
+"
+    );
+}

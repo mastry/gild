@@ -1,0 +1,27 @@
+---
+source: compiler-core/src/type_/tests/async_.rs
+expression: "\nasync fn one() { 1 }\n\npub async fn main() { one() + 1 }\n"
+---
+----- SOURCE CODE
+
+async fn one() { 1 }
+
+pub async fn main() { one() + 1 }
+
+
+----- ERROR
+error: Type mismatch
+  ┌─ /src/one/two.gleam:4:23
+  │
+4 │ pub async fn main() { one() + 1 }
+  │                       ^^^^^
+
+The + operator expects arguments of this type:
+
+    Int
+
+But this argument has this type:
+
+    Promise(Int)
+
+Hint: Did you mean to add `.await`?
