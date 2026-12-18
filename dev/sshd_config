@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The Gild contributors
+
+HostKey /home/dev/.sshd/ssh_host_ed25519_key
+AuthorizedKeysFile /etc/ssh/gild_authorized_keys
+
+AllowUsers dev
+PermitRootLogin no
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+AllowAgentForwarding no
+X11Forwarding no
+# VS Code reaches its server in the container through a forwarded port.
+AllowTcpForwarding yes
+
+Subsystem sftp internal-sftp
+
+# SSH sessions don't see the image's ENV values. Keep these in step with
+# Dockerfile and profile.sh.
+SetEnv RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/home/dev/.cargo PATH=/home/dev/.local/bin:/home/dev/.cargo/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
