@@ -513,27 +513,42 @@ impl<'a, IO> Completer<'a, IO> {
         // Check if cursor is inside a function definition, no suggestions should
         // be provided in that case.
         // Attributes are only suggested outside brace-delimited blocks.
+        // The exception is the body of a custom type, where a variant can
+        // have an attribute.
         let before_cursor = self.src.get(..cursor_offset as usize)?;
         let mut brace_depth = 0u32;
+        let mut after_type_keyword = false;
+        let mut in_type_body = false;
 
         for (_, token, _) in make_tokenizer(before_cursor).flatten() {
             match token {
-                Token::LeftBrace => brace_depth += 1,
+                Token::LeftBrace => {
+                    if brace_depth == 0 {
+                        in_type_body = after_type_keyword;
+                    }
+                    brace_depth += 1;
+                }
                 Token::RightBrace => brace_depth = brace_depth.saturating_sub(1),
+                Token::Type if brace_depth == 0 => after_type_keyword = true,
+                Token::Fn | Token::Const | Token::Import if brace_depth == 0 => {
+                    after_type_keyword = false
+                }
                 _ => {}
             }
         }
 
-        if brace_depth > 0 {
-            return Some(Ok(Some(vec![])));
-        }
+        let names: &[&str] = match brace_depth {
+            0 => &["deprecated", "external", "internal"],
+            1 if in_type_body => &["deprecated", "from"],
+            _ => return Some(Ok(Some(vec![]))),
+        };
 
         let surroundings =
             self.get_phrase_surrounding_for_completion(&|c| c.is_ascii_alphanumeric() || c == '_');
 
         let mut suggestions = vec![];
 
-        for name in ["deprecated", "external", "internal"] {
+        for &name in names {
             if name.starts_with(prefix) {
                 let item = self.keyword_completion(name, &surroundings);
 

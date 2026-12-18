@@ -274,6 +274,12 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
   variant the error is wrapped in, and go to definition on that `?` goes to the
   variant.
 
+- A quick fix on a `?` whose error type doesn't match the function's marks a
+  variant of the function's error type with `@from`, when the type is defined
+  in the same module and has a variant that wraps the error. Completion
+  suggests `@from` and `@deprecated` after an `@` in the body of a custom
+  type.
+
 - A quick fix rewrites a prefix `await value` to `value.await`, and completion
   after `.` on a `Promise` offers `await`.
 

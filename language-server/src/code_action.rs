@@ -14313,3 +14313,139 @@ pub fn code_action_prefix_await(
         .preferred(true)
         .push_to(actions);
 }
+
+/// Quick fix for a `?` whose error type isn't the function's error type, when
+/// the function's error type is defined in this module and has a variant that
+/// wraps the value's error type: marks that variant with `@from`, so `?`
+/// converts the error.
+///
+/// ```gleam
+/// pub type AppError {
+///   Missing(Nil)
+/// }
+///
+/// pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+///   Ok(r? + 1)
+/// }
+/// ```
+///
+/// Becomes:
+///
+/// ```gleam
+/// pub type AppError {
+///   @from
+///   Missing(Nil)
+/// }
+/// ```
+///
+/// Each variant that could wrap the error gets its own action. There is none
+/// if the type already has a `@from` variant for the value's error type.
+pub struct AddFromAttribute<'a> {
+    module: &'a Module,
+    line_numbers: &'a LineNumbers,
+    params: &'a CodeActionParams,
+    error: &'a Option<Error>,
+}
+
+impl<'a> AddFromAttribute<'a> {
+    pub fn new(
+        module: &'a Module,
+        line_numbers: &'a LineNumbers,
+        params: &'a CodeActionParams,
+        error: &'a Option<Error>,
+    ) -> Self {
+        Self {
+            module,
+            line_numbers,
+            params,
+            error,
+        }
+    }
+
+    pub fn code_actions(self) -> Vec<CodeAction> {
+        let mut actions = Vec::new();
+        let Some(errors) = type_errors_for_module(self.error, self.module) else {
+            return actions;
+        };
+        let mismatch = errors.iter().find_map(|error| match error {
+            type_::Error::TryErrorTypeMismatch {
+                location,
+                expected,
+                given,
+            } if overlaps(
+                self.params.range,
+                src_span_to_lsp_range(*location, self.line_numbers),
+            ) =>
+            {
+                Some((expected, given))
+            }
+            _ => None,
+        });
+        let Some((expected, given)) = mismatch else {
+            return actions;
+        };
+        let Some((type_module, type_name)) = expected.named_type_name() else {
+            return actions;
+        };
+        let Some(given) = given.named_type_name() else {
+            return actions;
+        };
+        if type_module != self.module.name {
+            return actions;
+        }
+        let Some(custom_type) = self
+            .module
+            .ast
+            .definitions
+            .custom_types
+            .iter()
+            .find(|custom_type| custom_type.name == type_name)
+        else {
+            return actions;
+        };
+
+        let wraps_given = |constructor: &&TypedRecordConstructor| {
+            matches!(
+                constructor.arguments.as_slice(),
+                [field] if field.type_.named_type_name().as_ref() == Some(&given)
+            )
+        };
+        let candidates = custom_type
+            .constructors
+            .iter()
+            .filter(wraps_given)
+            .collect_vec();
+        // A second `@from` variant for the same type is an error.
+        if candidates
+            .iter()
+            .any(|constructor| constructor.from_attribute.is_some())
+        {
+            return actions;
+        }
+
+        let only_one = candidates.len() == 1;
+        for constructor in candidates {
+            let start = constructor.location.start;
+            let line_start = self.module.code[..start as usize]
+                .rfind('\n')
+                .map_or(0, |index| index + 1);
+            let indentation = &self.module.code[line_start..start as usize];
+            // The attribute goes on its own line above the variant, unless
+            // the variant shares its line with something else.
+            let attribute = if indentation.chars().all(char::is_whitespace) {
+                format!("@from\n{indentation}")
+            } else {
+                "@from ".to_string()
+            };
+
+            let mut edits = TextEdits::new(self.line_numbers);
+            edits.insert(start, attribute);
+            CodeActionBuilder::new(&format!("Mark `{}` with `@from`", constructor.name))
+                .kind(CodeActionKind::QuickFix)
+                .changes(self.params.text_document.uri.clone(), edits.edits)
+                .preferred(only_one)
+                .push_to(&mut actions);
+        }
+        actions
+    }
+}

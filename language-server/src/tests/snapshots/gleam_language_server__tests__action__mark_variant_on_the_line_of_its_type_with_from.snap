@@ -1,0 +1,21 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\npub type AppError { Missing(reason: Nil) }\n\npub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {\n  Ok(r? + 1)\n}\n"
+---
+----- BEFORE ACTION
+
+pub type AppError { Missing(reason: Nil) }
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+     ↑      
+}
+
+
+----- AFTER ACTION
+
+pub type AppError { @from Missing(reason: Nil) }
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}

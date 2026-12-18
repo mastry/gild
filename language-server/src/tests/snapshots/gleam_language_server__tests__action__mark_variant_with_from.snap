@@ -1,0 +1,30 @@
+---
+source: language-server/src/tests/action.rs
+expression: "\npub type AppError {\n  /// Nothing was found.\n  Missing(Nil)\n  Other(String)\n}\n\npub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {\n  Ok(r? + 1)\n}\n"
+---
+----- BEFORE ACTION
+
+pub type AppError {
+  /// Nothing was found.
+  Missing(Nil)
+  Other(String)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+     ↑      
+}
+
+
+----- AFTER ACTION
+
+pub type AppError {
+  /// Nothing was found.
+  @from
+  Missing(Nil)
+  Other(String)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}

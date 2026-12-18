@@ -56,7 +56,7 @@ use crate::{
 use super::{
     DownloadDependencies, MakeLocker,
     code_action::{
-        AddAnnotations, AddAsync, AddMissingTypeParameter, AddOmittedLabels,
+        AddAnnotations, AddAsync, AddFromAttribute, AddMissingTypeParameter, AddOmittedLabels,
         AnnotateTopLevelDefinitions, CodeActionBuilder, CollapseNestedCase,
         ConvertBetweenDocAndRegularComment, ConvertFromUse, ConvertToFunctionCall, ConvertToPipe,
         ConvertToUse, CreateUnknownModule, ExpandFunctionCapture, ExtractConstant, ExtractFunction,
@@ -570,6 +570,8 @@ where
             actions.extend(RemoveBlock::new(module, &lines, &params).code_actions());
             actions.extend(ExtractFunction::new(module, &lines, &params).code_actions());
             actions.extend(AddAsync::new(module, &lines, &params, &this.error).code_actions());
+            actions
+                .extend(AddFromAttribute::new(module, &lines, &params, &this.error).code_actions());
             GenerateDynamicDecoder::new(module, &lines, &params, &mut actions, &this.compiler)
                 .code_actions();
             actions.extend(WrapInAnonymousFunction::new(module, &lines, &params).code_actions());

@@ -2947,3 +2947,37 @@ pub fn main(p: Int) {
         .collect();
     assert!(!labels.contains(&"await".to_string()), "{labels:?}");
 }
+
+#[test]
+fn completions_for_attribute_names_on_a_variant() {
+    let code = "pub type AppError {\n  @\n  Missing(Nil)\n}";
+    let position = Position::new(1, 3);
+
+    let mut items = attribute_completion_items(code, position);
+    items.sort_by(|a, b| a.label.cmp(&b.label));
+
+    let output = format!(
+        "{}\n\n----- Completion content -----\n{}",
+        show_complete(code, position),
+        format_completion_results(items)
+    );
+    insta::assert_snapshot!(insta::internals::AutoName, output, code);
+}
+
+#[test]
+fn completions_for_partial_from_attribute() {
+    let code = "pub fn main() { 1 }\n\npub type AppError {\n  @fr\n  Missing(Nil)\n}";
+    let position = Position::new(3, 5);
+
+    let items = attribute_completion_items(code, position);
+    let labels: Vec<_> = items.iter().map(|item| item.label.as_str()).collect();
+    assert_eq!(labels, vec!["from"]);
+}
+
+#[test]
+fn no_attribute_completions_in_a_function_body() {
+    let code = "pub type AppError { Missing(Nil) }\n\npub fn main() {\n  @\n}";
+    let position = Position::new(3, 3);
+
+    assert_eq!(attribute_completion_items(code, position), vec![]);
+}

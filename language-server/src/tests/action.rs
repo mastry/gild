@@ -17275,3 +17275,112 @@ pub async fn main() {
         find_position_of("Ok(x)").to_selection()
     );
 }
+
+const MARK_MISSING_WITH_FROM: &str = "Mark `Missing` with `@from`";
+const MARK_UNKNOWN_WITH_FROM: &str = "Mark `Unknown` with `@from`";
+
+#[test]
+fn mark_variant_with_from() {
+    assert_code_action!(
+        MARK_MISSING_WITH_FROM,
+        "
+pub type AppError {
+  /// Nothing was found.
+  Missing(Nil)
+  Other(String)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+",
+        find_position_of("r?").to_selection()
+    );
+}
+
+#[test]
+fn mark_variant_on_the_line_of_its_type_with_from() {
+    assert_code_action!(
+        MARK_MISSING_WITH_FROM,
+        "
+pub type AppError { Missing(reason: Nil) }
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+",
+        find_position_of("r?").to_selection()
+    );
+}
+
+#[test]
+fn mark_one_of_two_variants_with_from() {
+    assert_code_action!(
+        MARK_UNKNOWN_WITH_FROM,
+        "
+pub type AppError {
+  Missing(Nil)
+  Unknown(Nil)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+",
+        find_position_of("r?").to_selection()
+    );
+}
+
+#[test]
+fn no_from_action_without_a_variant_that_wraps_the_error() {
+    assert_no_code_actions!(
+        MARK_MISSING_WITH_FROM,
+        "
+pub type AppError {
+  Missing(String)
+}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+",
+        find_position_of("r?").to_selection()
+    );
+}
+
+#[test]
+fn no_from_action_when_another_variant_is_from_for_the_type() {
+    assert_no_code_actions!(
+        MARK_MISSING_WITH_FROM,
+        "
+pub type Inner(a) { Inner(a) }
+
+pub type AppError {
+  Missing(Inner(String))
+  @from
+  Other(Inner(Int))
+}
+
+pub fn main(r: Result(Int, Inner(String))) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+",
+        find_position_of("r?").to_selection()
+    );
+}
+
+#[test]
+fn no_from_action_for_an_error_type_of_another_module() {
+    let code = "
+import errors.{type AppError}
+
+pub fn main(r: Result(Int, Nil)) -> Result(Int, AppError) {
+  Ok(r? + 1)
+}
+";
+    assert_no_code_actions!(
+        MARK_MISSING_WITH_FROM,
+        TestProject::for_source(code).add_module("errors", "pub type AppError { Missing(Nil) }"),
+        find_position_of("r?").to_selection()
+    );
+}

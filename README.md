@@ -102,7 +102,9 @@ pub async fn load(url: String) -> Result(Int, AppError) {
 - An opaque type's `@from` variants only apply in the module that defines it.
 
 In an editor, hovering the `?` shows the variant it wraps the error in, and go
-to definition on the `?` goes to that variant.
+to definition on the `?` goes to that variant. When the error types don't
+match, a quick fix on the `?` adds `@from` to a variant in the same module that
+wraps the error.
 
 ## JavaScript interop
 
