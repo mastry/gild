@@ -1067,6 +1067,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "gild-wasm"
+version = "0.1.0"
+dependencies = [
+ "camino",
+ "console_error_panic_hook",
+ "getrandom 0.2.17",
+ "gleam-core",
+ "gleam-format",
+ "hexpm",
+ "imbl",
+ "itertools 0.13.0",
+ "serde",
+ "termcolor",
+ "tracing",
+ "tracing-wasm",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+]
+
+[[package]]
 name = "gimli"
 version = "0.34.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1232,26 +1252,6 @@ dependencies = [
  "toml",
  "tracing",
  "vec1",
-]
-
-[[package]]
-name = "gleam-wasm"
-version = "0.1.0"
-dependencies = [
- "camino",
- "console_error_panic_hook",
- "getrandom 0.2.17",
- "gleam-core",
- "gleam-format",
- "hexpm",
- "imbl",
- "itertools 0.13.0",
- "serde",
- "termcolor",
- "tracing",
- "tracing-wasm",
- "wasm-bindgen",
- "wasm-bindgen-test",
 ]
 
 [[package]]

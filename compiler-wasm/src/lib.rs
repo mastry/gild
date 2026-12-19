@@ -74,12 +74,12 @@ fn get_warnings(project_id: usize) -> VectorWarningEmitterIO {
     get_project(project_id).warnings
 }
 
-/// Write a Gleam module to the `/src` directory of the virtual file system.
+/// Write a Gild module to the `/src` directory of the virtual file system.
 ///
 #[wasm_bindgen]
 pub fn write_module(project_id: usize, module_name: &str, code: &str) {
     let fs = get_filesystem(project_id);
-    let path = format!("/src/{module_name}.gleam");
+    let path = format!("/src/{module_name}.gild");
     fs.write(&Utf8PathBuf::from(path), code)
         .expect("writing file")
 }
@@ -150,7 +150,7 @@ pub fn pop_warning(project_id: usize) -> Option<String> {
     get_warnings(project_id).pop().map(|w| w.to_pretty_string())
 }
 
-/// Format the given source code using the Gleam formatter.
+/// Format the given source code using the Gild formatter.
 ///
 #[wasm_bindgen]
 pub fn format_source(source: &str) -> Result<String, String> {

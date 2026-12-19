@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2021 The Gleam contributors
 
 [package]
-name = "gleam-wasm"
+name = "gild-wasm"
 version = "0.1.0"
 authors = ["Louis Pilfold <louis@lpil.uk>"]
 edition = "2024"

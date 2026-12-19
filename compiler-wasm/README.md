@@ -13,7 +13,7 @@ cargo install wasm-pack
 wasm-pack build --release --target web
 
 # Make a tarball to attach to a release
-tar -C pkg/ -czvf gleam-v1.1.0-browser.tar.gz .
+tar -C pkg/ -czvf gild-v0.1.0-browser.tar.gz .
 ```
 
 If the build fails on macOS you may have more success using Clang from Brew's
