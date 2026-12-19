@@ -6,6 +6,9 @@ import gleam/io
 import gleam/list
 import shapes.{Blank, Hidden}
 
+@external(javascript, "./shortcut_ffi.mjs", "isEqual")
+fn shortcut(a: a, b: a) -> Bool
+
 /// The comparisons for one type, as functions so that types can share a list.
 type Group {
   Group(check: fn() -> Nil, measure: fn() -> Nil)
@@ -83,6 +86,9 @@ fn group(
     // Does everything but compare, to show the cost of the loop.
     Case("no comparison", fn(pair: #(a, a)) { number(always(pair.0, pair.1)) }),
     Case("==", fn(pair: #(a, a)) { number(pair.0 == pair.1) }),
+    Case("== with shortcut", fn(pair: #(a, a)) {
+      number(shortcut(pair.0, pair.1))
+    }),
     Case("by hand", fn(pair: #(a, a)) { number(by_hand(pair.0, pair.1)) }),
   ]
   let comparisons = list.drop(cases, 1)
