@@ -7,12 +7,6 @@
 
 Thanks for contributing to Gild!
 
-Before continuing please read our [code of conduct][code-of-conduct] which all
-contributors are expected to adhere to.
-
-[code-of-conduct]: https://github.com/mastry/gild/blob/main/CODE_OF_CONDUCT.md
-
-
 ## Contributing bug reports
 
 If you have found a bug in Gild please check to see if there is an open
@@ -25,7 +19,6 @@ A bug may be a technical problem such as a compiler crash or an incorrect
 return value from a library function, or a user experience issue such as
 unclear or absent documentation. If you are unsure if your problem is a bug
 please open a ticket and we will work it out together.
-
 
 ## Contributing code changes
 
@@ -50,7 +43,6 @@ Code changes to Gild are welcomed via the process below.
 
 We do not accept contributions from AI agents.
 
-
 ## Communication with contributions
 
 Open source software development is a social exercise as much as a technical
@@ -61,7 +53,6 @@ do not want generated text or AI summaries.
 You may use software to help you with your English spelling and grammar. If
 your message is translated into English from another language please disclose
 that in your message, so that we understand.
-
 
 ## Local development
 
