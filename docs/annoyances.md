@@ -17,12 +17,19 @@ one. The others need JavaScript files written by hand.
 
 ## Cannot shift repeated work to compile or initialise time
 
-For example, regex compilation. Constants can't call functions, so
-`const pattern = compile("[0-9]+")` is a syntax error, and the work is repeated
-on each call unless the result is passed around.
+For example, building a lookup table. Constants can't call functions, so
+`const codes = dict.from_list([#("GB", 44)])` is a syntax error, and the work is
+repeated on each call unless the result is passed around. `Intl` formatters and
+regexes have the same problem.
+
+[Benchmarks](../benchmark/README.md#repeated-work) show that building once is at
+least 70 times faster for a dict with 100 entries, and at least 50 times faster
+for `Intl.NumberFormat`. For a plain JavaScript regex it is only 2 to 3 times
+faster. A `case` function is a good substitute for a small table.
 
 JavaScript modules can run code when they load, which Gild could use. A design
-has to consider side effects, import cycles and tree shaking.
+has to consider side effects, import cycles and tree shaking. Building a value on
+first use instead is about as fast to read.
 
 ## JavaScript custom type representation could be faster
 
@@ -31,5 +38,10 @@ that extend `CustomType`, and `==` on them calls the prelude's generic
 `isEqual`, which does a series of type checks and then loops over the object's
 keys.
 
-Generating an equality function for each type may be faster. This needs
-benchmarks, and so does any other change to the representation.
+Generating an equality function for each type could make comparing equal values
+10 or more times faster, according to
+[benchmarks](../benchmark/README.md#equality) of handwritten ones. A shortcut for
+custom types in `isEqual` is a smaller change, but the version tried was only 1.7
+to 5.2 times faster on Node and Deno, and no faster on Bun for some types. The
+effect on bundle size hasn't been measured. Any other change to the
+representation needs benchmarks too.

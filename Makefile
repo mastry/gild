@@ -54,6 +54,8 @@ typescript-declarations-test: ## Check that generated TypeScript declaration com
 .PHONY: benchmark
 benchmark: ## Run the benchmarks
 	cd benchmark/list && make
+	cd benchmark/repeated_work && make
+	cd benchmark/equality && make
 
 # Debug print vars with `make print-VAR_NAME`
 print-%: ; @echo $*=$($*)

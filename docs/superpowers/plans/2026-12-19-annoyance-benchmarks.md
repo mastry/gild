@@ -178,11 +178,16 @@ Check that the handwritten results aren't just the work being optimised away: th
 - Create: `benchmark/README.md`
 - Modify: `docs/annoyances.md`
 
-- [ ] **Step 1:** Make the `benchmark` goal run all three projects, one after the other.
-- [ ] **Step 2:** Run the two new projects three times. If the medians differ by more than 10% between runs, find out why before recording anything.
-- [ ] **Step 3:** In `benchmark/README.md`, record what each project measures, how to run it, and the results, with the date, CPU, runtime versions and `gleam_stdlib` version.
-- [ ] **Step 4:** In `docs/annoyances.md`, add a sentence with the main finding to each of the two entries, and link to the README. Add the cases that proved slow as examples beside regex compilation. If a case turns out not to be slow, say so.
-- [ ] **Step 5: Commit** with the message `Record the annoyance benchmark results`
+- [x] **Step 1:** Make the `benchmark` goal run all three projects, one after the other.
+- [x] **Step 2:** Run the two new projects three times. If the medians differ by more than 10% between runs, find out why before recording anything.
+- [x] **Step 3:** In `benchmark/README.md`, record what each project measures, how to run it, and the results, with the date, CPU, runtime versions and `gleam_stdlib` version.
+- [x] **Step 4:** In `docs/annoyances.md`, add a sentence with the main finding to each of the two entries, and link to the README. Add the cases that proved slow as examples beside regex compilation. If a case turns out not to be slow, say so.
+- [x] **Step 5: Commit** with the message `Record the annoyance benchmark results`
+
+**Changes made while doing this task:**
+
+- Before the runs, `equality` gained a third variant: a copy of `isEqual` with a shortcut for lists and custom types. It gave the same answers as the real one for 1.2 million generated pairs.
+- 27 of 285 medians differed by more than 10% between runs. Garbage collection explains the shortcut cases on Node and Deno. The README says how far to trust the results.
 
 ### Task 5: Final check
 
