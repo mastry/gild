@@ -191,7 +191,7 @@ Check that the handwritten results aren't just the work being optimised away: th
 
 ### Task 5: Final check
 
-- [ ] `make benchmark` finishes from a clean checkout.
-- [ ] `gild format --check` passes in both new projects.
-- [ ] `git status` shows no build output.
-- [ ] Ask before merging into `main`.
+- [x] `make benchmark` finishes from a clean checkout.
+- [x] `gild format --check` passes in both new projects.
+- [x] `git status` shows no build output.
+- [x] Ask before merging into `main`.
