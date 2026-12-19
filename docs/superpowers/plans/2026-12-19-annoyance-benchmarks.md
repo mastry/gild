@@ -87,15 +87,15 @@ It also found problems that the design has to handle:
 **Interfaces:**
 - `batch.batch(inputs: List(a), rounds: Int, fun: fn(a) -> Int) -> fn(Nil) -> Int` calls `fun` on each input in turn, `rounds` times, and returns the sum.
 
-- [ ] **Step 1: Set up the project**
+- [x] **Step 1: Set up the project**
 
 Use `target = "javascript"` and a current `gleam_stdlib` if `gleamy_bench` allows it. The prototype used 0.59.0, the version locked by `benchmark/list`. Record the version used, since the dict implementation affects the results.
 
-- [ ] **Step 2: Write `batch` and the baseline**
+- [x] **Step 2: Write `batch` and the baseline**
 
 The baseline calls a function that returns its input unchanged, with nothing allocated.
 
-- [ ] **Step 3: Write the lookup table cases**
+- [x] **Step 3: Write the lookup table cases**
 
 | Variant | 10 entries | 100 entries | 1,000 entries |
 |---|---|---|---|
@@ -107,7 +107,7 @@ The baseline calls a function that returns its input unchanged, with nothing all
 
 Look up the first, middle and last keys and one missing key in each batch.
 
-- [ ] **Step 4: Write the JavaScript object cases**
+- [x] **Step 4: Write the JavaScript object cases**
 
 Compare creating the object on each call, at load, and lazily:
 
@@ -116,15 +116,21 @@ Compare creating the object on each call, at load, and lazily:
 
 Use FFI for both. This avoids a dependency, and measures the engine rather than a wrapper.
 
-- [ ] **Step 5: Assert that the variants agree**
+- [x] **Step 5: Assert that the variants agree**
 
 At the start of `main`, assert that every variant gives the same answer for every input.
 
-- [ ] **Step 6: Run on all three runtimes**
+- [x] **Step 6: Run on all three runtimes**
 
 Report `Min`, `P(50)`, `P(99)` and `SDPercent`. Use a duration of 1,000 ms and a warmup of 100 ms, as in `benchmark/list`. Choose `rounds` so that each timed batch takes at least 0.05 ms, which is 100 times Deno's clock step.
 
-- [ ] **Step 7: Commit** with the message `Benchmark work repeated on each call`
+- [x] **Step 7: Commit** with the message `Benchmark work repeated on each call`
+
+**Changes made while doing this task:**
+
+- `batch.gild` also has `check`, which runs Step 5, and `measure`. `measure` doubles `rounds` until a batch takes at least 0.2 ms, then reports nanoseconds per call, because one number of rounds can't suit both a 15 ns `case` and an 80 µs rebuild.
+- `check` runs every case through `batch` before anything is timed. Otherwise the engine could inline only the first cases into the loop, which would favour them.
+- `string_ffi.mjs` makes lookup keys like strings read at runtime, and table keys like literals. With literal lookup keys, engines compare pointers: the 100-entry `case` took 14 ns on Node instead of 155 ns.
 
 ### Task 3: Custom type equality
 

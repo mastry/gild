@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import gleam/int
+import gleam/io
+import gleam/list
+import gleamy/bench
+
+/// One way of doing the work that a group of cases compares.
+pub type Case(a) {
+  Case(name: String, run: fn(a) -> Int)
+}
+
+/// Each timed batch takes at least this long, so that the resolution of the
+/// clock doesn't matter. Deno's clock moves in steps of 0.0005 ms.
+const minimum_batch_ms = 0.2
+
+@external(javascript, "./clock_ffi.mjs", "now")
+fn now() -> Float
+
+/// Returns a function that calls `fun` on each input in turn, `rounds` times,
+/// and returns the sum of the results. Using every result stops the engine
+/// from removing the work.
+pub fn batch(
+  inputs: List(a),
+  rounds: Int,
+  fun: fn(a) -> Int,
+) -> fn(Nil) -> Int {
+  fn(_) { repeat(inputs, rounds, fun, 0) }
+}
+
+fn repeat(inputs: List(a), rounds: Int, fun: fn(a) -> Int, total: Int) -> Int {
+  case rounds {
+    0 -> total
+    _ -> repeat(inputs, rounds - 1, fun, sum(inputs, fun, total))
+  }
+}
+
+fn sum(inputs: List(a), fun: fn(a) -> Int, total: Int) -> Int {
+  case inputs {
+    [] -> total
+    [input, ..rest] -> sum(rest, fun, total + fun(input))
+  }
+}
+
+/// Panics unless every case gives the same answer for every input.
+///
+/// Call this for all groups before measuring any of them. It also runs each
+/// case through `batch`. Otherwise the engine could inline the first cases it
+/// sees into the loop but not the later ones, which would favour the first.
+pub fn check(inputs: List(a), cases: List(Case(a))) -> Nil {
+  let assert [first, ..] = cases
+  let expected = list.map(inputs, first.run)
+  list.each(cases, fn(item) {
+    let answers = list.map(inputs, item.run)
+    assert answers == expected as item.name
+    batch(inputs, 100, item.run)(Nil)
+  })
+}
+
+/// Times each case and prints the nanoseconds taken by one call.
+pub fn measure(name: String, inputs: List(a), cases: List(Case(a))) -> Nil {
+  let options = [bench.Duration(1000), bench.Warmup(100), bench.Quiet]
+  let sets =
+    list.flat_map(cases, fn(item) {
+      let rounds = calibrate(inputs, item.run, 1)
+      let calls = int.to_float(rounds * list.length(inputs))
+      let results =
+        bench.run(
+          [bench.Input(name, Nil)],
+          [bench.Function(item.name, batch(inputs, rounds, item.run))],
+          options,
+        )
+      list.map(results.sets, fn(set) {
+        let reps = list.map(set.reps, fn(ms) { ms *. 1_000_000.0 /. calls })
+        bench.Set(..set, reps:)
+      })
+    })
+  let stats = [bench.Min, bench.P(50), bench.P(99), bench.SDPercent]
+  let options =
+    bench.Options(warmup: 100, duration: 1000, decimals: 1, quiet: True)
+  io.println(bench.table(bench.BenchResults(options:, sets:), stats))
+}
+
+/// Finds a number of rounds that takes at least `minimum_batch_ms`.
+fn calibrate(inputs: List(a), fun: fn(a) -> Int, rounds: Int) -> Int {
+  let run = batch(inputs, rounds, fun)
+  // The first call may include compilation, so only time the second.
+  run(Nil)
+  let start = now()
+  run(Nil)
+  case now() -. start >=. minimum_batch_ms {
+    True -> rounds
+    False -> calibrate(inputs, fun, rounds * 2)
+  }
+}

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The Gild contributors
+
+name = "repeated_work"
+version = "1.0.0"
+description = "Benchmarks for work that is repeated on each call"
+licenses = ["Apache-2.0"]
+target = "javascript"
+
+[dependencies]
+gleam_stdlib = ">= 0.59.0 and < 2.0.0"
+gleamy_bench = ">= 0.6.0 and < 1.0.0"

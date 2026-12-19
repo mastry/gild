@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import batch.{type Case, Case}
+import builders
+import gleam/dict.{type Dict}
+import gleam/io
+import gleam/list
+
+type Regex
+
+type Formatter
+
+@external(javascript, "./once_ffi.mjs", "compile")
+fn compile(pattern: String) -> Regex
+
+@external(javascript, "./once_ffi.mjs", "test")
+fn matches(regex: Regex, string: String) -> Int
+
+@external(javascript, "./once_ffi.mjs", "formatter")
+fn new_formatter() -> Formatter
+
+@external(javascript, "./once_ffi.mjs", "formatted_length")
+fn formatted_length(formatter: Formatter, number: Int) -> Int
+
+@external(javascript, "./once_ffi.mjs", "eager_table_10")
+fn eager_table_10() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "lazy_table_10")
+fn lazy_table_10() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "eager_table_100")
+fn eager_table_100() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "lazy_table_100")
+fn lazy_table_100() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "eager_table_1000")
+fn eager_table_1000() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "lazy_table_1000")
+fn lazy_table_1000() -> Dict(String, Int)
+
+@external(javascript, "./once_ffi.mjs", "eager_digits")
+fn eager_digits() -> Regex
+
+@external(javascript, "./once_ffi.mjs", "lazy_digits")
+fn lazy_digits() -> Regex
+
+@external(javascript, "./once_ffi.mjs", "eager_email")
+fn eager_email() -> Regex
+
+@external(javascript, "./once_ffi.mjs", "lazy_email")
+fn lazy_email() -> Regex
+
+@external(javascript, "./once_ffi.mjs", "eager_formatter")
+fn eager_formatter() -> Formatter
+
+@external(javascript, "./once_ffi.mjs", "lazy_formatter")
+fn lazy_formatter() -> Formatter
+
+@external(javascript, "./string_ffi.mjs", "from_input")
+fn from_input(string: String) -> String
+
+// These match the patterns in `once_ffi.mjs`.
+const digits = "[0-9]+"
+
+const email = "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+
+pub fn main() {
+  let baseline = [Case("return the input", fn(number: Int) { number })]
+  let numbers = [0, 12, 1234, 9_876_543]
+
+  let keys_10 = list.map(["key0", "key5", "key9", "missing"], from_input)
+  let keys_100 = list.map(["key0", "key50", "key99", "missing"], from_input)
+  let keys_1000 = list.map(["key0", "key500", "key999", "missing"], from_input)
+  let tables_10 = [
+    Case("case", builders.case_10),
+    ..table_cases(10, eager_table_10, lazy_table_10)
+  ]
+  let tables_100 = [
+    Case("case", builders.case_100),
+    ..table_cases(100, eager_table_100, lazy_table_100)
+  ]
+  let tables_1000 = table_cases(1000, eager_table_1000, lazy_table_1000)
+
+  let digit_strings = ["abc", "abc123", "42", "no digits here"]
+  let digit_cases = regex_cases(digits, eager_digits, lazy_digits)
+  let email_strings = [
+    "lucy@example.com", "not an email", "a.b+c@mail.example.org", "joe@",
+  ]
+  let email_cases = regex_cases(email, eager_email, lazy_email)
+
+  let formatters = [
+    Case("create each call", fn(n) { formatted_length(new_formatter(), n) }),
+    Case("built at load", fn(n) { formatted_length(eager_formatter(), n) }),
+    Case("built lazily", fn(n) { formatted_length(lazy_formatter(), n) }),
+  ]
+
+  batch.check(numbers, baseline)
+  batch.check(keys_10, tables_10)
+  batch.check(keys_100, tables_100)
+  batch.check(keys_1000, tables_1000)
+  batch.check(digit_strings, digit_cases)
+  batch.check(email_strings, email_cases)
+  batch.check(numbers, formatters)
+
+  io.println("Nanoseconds per call")
+  batch.measure("baseline", numbers, baseline)
+  batch.measure("10 entries", keys_10, tables_10)
+  batch.measure("100 entries", keys_100, tables_100)
+  batch.measure("1000 entries", keys_1000, tables_1000)
+  batch.measure("regex, digits", digit_strings, digit_cases)
+  batch.measure("regex, email", email_strings, email_cases)
+  batch.measure("number format", numbers, formatters)
+}
+
+fn table_cases(
+  size: Int,
+  eager: fn() -> Dict(String, Int),
+  lazy: fn() -> Dict(String, Int),
+) -> List(Case(String)) {
+  // A constant can hold this list, so building it isn't part of the timing.
+  let entries = builders.entries(size)
+  [
+    Case("rebuild each call", fn(key) {
+      number(dict.get(dict.from_list(entries), key))
+    }),
+    Case("scan a list", fn(key) { number(list.key_find(entries, key)) }),
+    Case("built at load", fn(key) { number(dict.get(eager(), key)) }),
+    Case("built lazily", fn(key) { number(dict.get(lazy(), key)) }),
+  ]
+}
+
+fn regex_cases(
+  pattern: String,
+  eager: fn() -> Regex,
+  lazy: fn() -> Regex,
+) -> List(Case(String)) {
+  [
+    Case("create each call", fn(string) { matches(compile(pattern), string) }),
+    Case("built at load", fn(string) { matches(eager(), string) }),
+    Case("built lazily", fn(string) { matches(lazy(), string) }),
+  ]
+}
+
+fn number(result: Result(Int, Nil)) -> Int {
+  case result {
+    Ok(number) -> number
+    Error(_) -> -1
+  }
+}
