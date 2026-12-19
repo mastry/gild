@@ -1,26 +1,21 @@
 .PHONY: build
-build: clean erlang nodejs deno bun
+build: clean nodejs deno bun
 
 .PHONY: clean
 clean:
 	rm -rf _gild
 
-.PHONY: erlang
-erlang:
-	@echo test/language on Erlang
-	cargo run --quiet -- test --target erlang
-
 .PHONY: nodejs
 nodejs:
-	@echo test/language on JavaScript with Node
+	@echo benchmark/list on JavaScript with Node
 	cargo run --quiet -- test --target javascript --runtime nodejs
 
 .PHONY: deno
 deno:
-	@echo test/language on JavaScript with Deno
+	@echo benchmark/list on JavaScript with Deno
 	cargo run --quiet -- test --target javascript --runtime deno
 
 .PHONY: bun
 bun:
-	@echo test/language on JavaScript with Bun
+	@echo benchmark/list on JavaScript with Bun
 	cargo run --quiet -- test --target javascript --runtime bun

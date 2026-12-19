@@ -72,10 +72,10 @@ It also found problems that the design has to handle:
 **Files:**
 - Modify: `benchmark/list/Makefile`
 
-- [ ] **Step 1:** Confirm that `make benchmark` fails at the `erlang` goal.
-- [ ] **Step 2:** Remove the `erlang` goal and its entry in `build`. Correct the messages, which say `test/language`.
-- [ ] **Step 3:** Run `make benchmark` and check that all three runtimes finish.
-- [ ] **Step 4: Commit** with the message `Remove the Erlang goal from the list benchmark`
+- [x] **Step 1:** Confirm that `make benchmark` fails at the `erlang` goal.
+- [x] **Step 2:** Remove the `erlang` goal and its entry in `build`. Correct the messages, which say `test/language`.
+- [x] **Step 3:** Run `make benchmark` and check that all three runtimes finish.
+- [x] **Step 4: Commit** with the message `Remove the Erlang goal from the list benchmark`
 
 ### Task 2: Repeated work
 
