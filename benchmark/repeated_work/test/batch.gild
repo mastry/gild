@@ -58,24 +58,35 @@ pub fn check(inputs: List(a), cases: List(Case(a))) -> Nil {
   })
 }
 
-/// Times each case and prints the nanoseconds taken by one call.
+/// Times each case and prints the results.
 pub fn measure(name: String, inputs: List(a), cases: List(Case(a))) -> Nil {
+  print(time(name, inputs, cases))
+}
+
+/// Times each case, giving the nanoseconds taken by one call.
+pub fn time(
+  name: String,
+  inputs: List(a),
+  cases: List(Case(a)),
+) -> List(bench.Set) {
   let options = [bench.Duration(1000), bench.Warmup(100), bench.Quiet]
-  let sets =
-    list.flat_map(cases, fn(item) {
-      let rounds = calibrate(inputs, item.run, 1)
-      let calls = int.to_float(rounds * list.length(inputs))
-      let results =
-        bench.run(
-          [bench.Input(name, Nil)],
-          [bench.Function(item.name, batch(inputs, rounds, item.run))],
-          options,
-        )
-      list.map(results.sets, fn(set) {
-        let reps = list.map(set.reps, fn(ms) { ms *. 1_000_000.0 /. calls })
-        bench.Set(..set, reps:)
-      })
+  list.flat_map(cases, fn(item) {
+    let rounds = calibrate(inputs, item.run, 1)
+    let calls = int.to_float(rounds * list.length(inputs))
+    let results =
+      bench.run(
+        [bench.Input(name, Nil)],
+        [bench.Function(item.name, batch(inputs, rounds, item.run))],
+        options,
+      )
+    list.map(results.sets, fn(set) {
+      let reps = list.map(set.reps, fn(ms) { ms *. 1_000_000.0 /. calls })
+      bench.Set(..set, reps:)
     })
+  })
+}
+
+pub fn print(sets: List(bench.Set)) -> Nil {
   let stats = [bench.Min, bench.P(50), bench.P(99), bench.SDPercent]
   let options =
     bench.Options(warmup: 100, duration: 1000, decimals: 1, quiet: True)

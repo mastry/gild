@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import batch.{type Case, Case}
+import gleam/io
+import gleam/list
+import shapes.{Blank, Hidden}
+
+/// The comparisons for one type, as functions so that types can share a list.
+type Group {
+  Group(check: fn() -> Nil, measure: fn() -> Nil)
+}
+
+/// Pairs of values that are all equal, or all different, in the same way.
+type Pairs(a) {
+  Pairs(name: String, equal: Bool, pairs: List(#(a, a)))
+}
+
+const seeds = [1, 2, 3, 4]
+
+pub fn main() {
+  let variants = fn(seed) { shapes.new_drawing(seed, 0, 0) }
+  let different_variants =
+    Pairs("other variant", False, [
+      #(variants(1), variants(2)),
+      #(variants(3), Blank),
+      #(Hidden, variants(4)),
+      #(Blank, Hidden),
+    ])
+  let no_fields =
+    Pairs("no fields", True, [
+      #(Blank, Blank),
+      #(Hidden, Hidden),
+      #(Blank, Blank),
+      #(Hidden, Hidden),
+    ])
+
+  let groups = [
+    group("Two fields", pairs(shapes.new_point), shapes.point_equal),
+    group("Twelve fields", pairs(shapes.new_user), shapes.user_equal),
+    group("Nested four deep", pairs(shapes.new_nested), shapes.nested_equal),
+    group(
+      "Several variants",
+      list.append(pairs(shapes.new_drawing), [different_variants, no_fields]),
+      shapes.drawing_equal,
+    ),
+    group("List of 100 records", pairs(shapes.new_path), shapes.path_equal),
+  ]
+
+  // Check every group first, for the reason given in `batch.check`.
+  list.each(groups, fn(group) { group.check() })
+
+  io.println("Nanoseconds per call")
+  list.each(groups, fn(group) { group.measure() })
+}
+
+fn pairs(new: fn(Int, Int, Int) -> a) -> List(Pairs(a)) {
+  let pairs = fn(first, last) {
+    list.map(seeds, fn(seed) { #(new(seed, 0, 0), new(seed, first, last)) })
+  }
+  let same =
+    list.map(seeds, fn(seed) {
+      let value = new(seed, 0, 0)
+      #(value, value)
+    })
+  let equal = pairs(0, 0)
+  // These have to be separate values, or they would test the same thing twice.
+  assert list.all(equal, fn(pair) { !shapes.same(pair.0, pair.1) })
+  [
+    Pairs("same reference", True, same),
+    Pairs("equal", True, equal),
+    Pairs("first differs", False, pairs(1, 0)),
+    Pairs("last differs", False, pairs(0, 1)),
+  ]
+}
+
+fn group(
+  name: String,
+  kinds: List(Pairs(a)),
+  by_hand: fn(a, a) -> Bool,
+) -> Group {
+  let cases: List(Case(#(a, a))) = [
+    // Does everything but compare, to show the cost of the loop.
+    Case("no comparison", fn(pair: #(a, a)) { number(always(pair.0, pair.1)) }),
+    Case("==", fn(pair: #(a, a)) { number(pair.0 == pair.1) }),
+    Case("by hand", fn(pair: #(a, a)) { number(by_hand(pair.0, pair.1)) }),
+  ]
+  let comparisons = list.drop(cases, 1)
+
+  Group(
+    check: fn() {
+      use kind <- list.each(kinds)
+      let expected = fn(_) { number(kind.equal) }
+      batch.check(kind.pairs, [Case("expected", expected), ..comparisons])
+    },
+    measure: fn() {
+      io.println("\n" <> name)
+      list.index_map(kinds, fn(kind, index) {
+        let cases = case index {
+          0 -> cases
+          _ -> comparisons
+        }
+        batch.time(kind.name, kind.pairs, cases)
+      })
+      |> list.flatten
+      |> batch.print
+    },
+  )
+}
+
+fn always(_a: a, _b: a) -> Bool {
+  True
+}
+
+fn number(bool: Bool) -> Int {
+  case bool {
+    True -> 1
+    False -> 0
+  }
+}

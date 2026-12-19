@@ -1,0 +1,188 @@
+//// Types of different shapes, each with an equality function like one that the
+//// compiler could generate.
+////
+//// Each `new_` function makes a value from a seed. `first` changes the first
+//// field and `last` changes the last one.
+
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 The Gild contributors
+
+import gleam/int
+import gleam/list
+
+@external(javascript, "./shapes_ffi.mjs", "same")
+pub fn same(a: a, b: a) -> Bool
+
+@external(javascript, "./shapes_ffi.mjs", "from_input")
+fn from_input(string: String) -> String
+
+fn text(prefix: String, number: Int) -> String {
+  from_input(prefix <> int.to_string(number))
+}
+
+pub type Point {
+  Point(x: Int, y: Int)
+}
+
+pub fn new_point(seed: Int, first: Int, last: Int) -> Point {
+  Point(x: seed + first, y: seed + last)
+}
+
+pub fn point_equal(a: Point, b: Point) -> Bool {
+  same(a, b) || { a.x == b.x && a.y == b.y }
+}
+
+pub type User {
+  User(
+    id: Int,
+    name: String,
+    email: String,
+    age: Int,
+    height: Float,
+    weight: Float,
+    active: Bool,
+    admin: Bool,
+    city: String,
+    country: String,
+    score: Float,
+    version: Int,
+  )
+}
+
+pub fn new_user(seed: Int, first: Int, last: Int) -> User {
+  User(
+    id: seed + first,
+    name: text("name", seed),
+    email: text("user@example.com", seed),
+    age: 20 + seed,
+    height: int.to_float(seed) +. 1.5,
+    weight: int.to_float(seed) +. 60.5,
+    active: seed % 2 == 0,
+    admin: seed % 2 == 1,
+    city: text("city", seed),
+    country: text("country", seed),
+    score: int.to_float(seed) *. 0.25,
+    version: seed + last,
+  )
+}
+
+pub fn user_equal(a: User, b: User) -> Bool {
+  same(a, b)
+  || {
+    a.id == b.id
+    && a.name == b.name
+    && a.email == b.email
+    && a.age == b.age
+    && a.height == b.height
+    && a.weight == b.weight
+    && a.active == b.active
+    && a.admin == b.admin
+    && a.city == b.city
+    && a.country == b.country
+    && a.score == b.score
+    && a.version == b.version
+  }
+}
+
+pub type Level1 {
+  Level1(value: Int, next: Level2)
+}
+
+pub type Level2 {
+  Level2(value: Int, next: Level3)
+}
+
+pub type Level3 {
+  Level3(value: Int, next: Level4)
+}
+
+pub type Level4 {
+  Level4(value: Int)
+}
+
+pub fn new_nested(seed: Int, first: Int, last: Int) -> Level1 {
+  Level1(seed + first, Level2(seed, Level3(seed, Level4(seed + last))))
+}
+
+pub fn nested_equal(a: Level1, b: Level1) -> Bool {
+  same(a, b) || { a.value == b.value && level2_equal(a.next, b.next) }
+}
+
+fn level2_equal(a: Level2, b: Level2) -> Bool {
+  same(a, b) || { a.value == b.value && level3_equal(a.next, b.next) }
+}
+
+fn level3_equal(a: Level3, b: Level3) -> Bool {
+  same(a, b) || { a.value == b.value && level4_equal(a.next, b.next) }
+}
+
+fn level4_equal(a: Level4, b: Level4) -> Bool {
+  same(a, b) || a.value == b.value
+}
+
+pub type Drawing {
+  Blank
+  Hidden
+  Circle(x: Int, radius: Int)
+  Rectangle(width: Int, height: Int)
+  Label(text: String, size: Int)
+  Triangle(a: Int, b: Int, c: Int)
+}
+
+pub fn new_drawing(seed: Int, first: Int, last: Int) -> Drawing {
+  case seed % 4 {
+    0 -> Circle(x: seed + first, radius: seed + last)
+    1 -> Rectangle(width: seed + first, height: seed + last)
+    2 -> Label(text: text("label", seed + first), size: seed + last)
+    _ -> Triangle(a: seed + first, b: seed, c: seed + last)
+  }
+}
+
+pub fn drawing_equal(a: Drawing, b: Drawing) -> Bool {
+  same(a, b)
+  || case a, b {
+    Circle(x1, radius1), Circle(x2, radius2) -> x1 == x2 && radius1 == radius2
+    Rectangle(width1, height1), Rectangle(width2, height2) ->
+      width1 == width2 && height1 == height2
+    Label(text1, size1), Label(text2, size2) -> text1 == text2 && size1 == size2
+    Triangle(a1, b1, c1), Triangle(a2, b2, c2) ->
+      a1 == a2 && b1 == b2 && c1 == c2
+    Blank, Blank -> True
+    Hidden, Hidden -> True
+    _, _ -> False
+  }
+}
+
+pub type Path {
+  Path(points: List(Point))
+}
+
+/// `first` changes the first of the 100 points and `last` changes the last one.
+pub fn new_path(seed: Int, first: Int, last: Int) -> Path {
+  let points =
+    list.repeat(Nil, 100)
+    |> list.index_map(fn(_, index) {
+      case index {
+        0 -> Point(seed + first, index)
+        99 -> Point(seed + last, index)
+        _ -> Point(seed, index)
+      }
+    })
+  Path(points:)
+}
+
+pub fn path_equal(a: Path, b: Path) -> Bool {
+  same(a, b) || points_equal(a.points, b.points)
+}
+
+fn points_equal(a: List(Point), b: List(Point)) -> Bool {
+  case a, b {
+    [], [] -> True
+    [first1, ..rest1], [first2, ..rest2] ->
+      case point_equal(first1, first2) {
+        True -> points_equal(rest1, rest2)
+        False -> False
+      }
+    _, _ -> False
+  }
+}

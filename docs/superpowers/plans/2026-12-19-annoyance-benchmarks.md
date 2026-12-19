@@ -139,7 +139,7 @@ Report `Min`, `P(50)`, `P(99)` and `SDPercent`. Use a duration of 1,000 ms and a
 - Create: `test/shapes.gild` (types and handwritten equality functions)
 - Create: `test/equality_test.gild`
 
-- [ ] **Step 1: Define the shapes**
+- [x] **Step 1: Define the shapes**
 
 | Shape | Why |
 |---|---|
@@ -149,21 +149,27 @@ Report `Min`, `P(50)`, `P(99)` and `SDPercent`. Use a duration of 1,000 ms and a
 | Type with several variants, some without fields | Tag checks and shared constants |
 | Record holding a list of 100 records | Lists inside custom types |
 
-- [ ] **Step 2: Write the equality functions by hand**
+- [x] **Step 2: Write the equality functions by hand**
 
 Write them as a compiler could generate them: check the variant, compare primitive fields directly, call the matching function for known custom types, and use `==` for anything else.
 
-- [ ] **Step 3: Choose the pairs**
+- [x] **Step 3: Choose the pairs**
 
 For each shape: the same reference, equal but separate values, values that differ in the first field, and values that differ in the last field. `isEqual` compares the last field first, because it takes values from the end of a stack, so the position of the difference matters.
 
-- [ ] **Step 4: Assert that both methods agree** for every pair, before timing.
+- [x] **Step 4: Assert that both methods agree** for every pair, before timing.
 
-- [ ] **Step 5: Run on all three runtimes**, with the same settings as Task 2.
+- [x] **Step 5: Run on all three runtimes**, with the same settings as Task 2.
 
 Check that the handwritten results aren't just the work being optimised away: they should rise with the number of fields, and stay above the baseline.
 
-- [ ] **Step 6: Commit** with the message `Benchmark custom type equality`
+- [x] **Step 6: Commit** with the message `Benchmark custom type equality`
+
+**Changes made while doing this task:**
+
+- The handwritten functions check for the same reference first, as `isEqual` does.
+- The type with several variants has two more kinds of pair: different variants, and variants without fields.
+- `batch.gild` now separates timing from printing, so that one table can hold several kinds of pair. Both projects have the same copy.
 
 ### Task 4: Run everything and record the results
 
