@@ -22,7 +22,7 @@ RUN curl -fsSL -o /etc/apt/keyrings/githubcli.gpg \
     > /etc/apt/sources.list.d/githubcli.list \
   && apt-get update \
   && apt-get install -y --no-install-recommends \
-    gh git less make openssh-server procps \
+    clang gh git jq less make openssh-server procps \
   && rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*
 
 # The base image lets every user write to Cargo's folder, which is on root's PATH.

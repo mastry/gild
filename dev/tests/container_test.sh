@@ -77,9 +77,11 @@ wait_for_ssh
 
 check "logs in as dev" [ "$(remote gild-dev-test id -un)" = dev ]
 
-tools='cargo --version && rust-analyzer --version && node --version && npm --version && deno --version && bun --version && gh --version'
+tools='cargo --version && rust-analyzer --version && node --version && npm --version && deno --version && bun --version && gh --version && clang --version && jq --version'
 check "tools work in a non-interactive session" remote gild-dev-test "$tools"
 check "tools work in a login shell" remote gild-dev-test "bash -lc '$tools'"
+# ring, which compiler-wasm depends on, has C code that has to be built for wasm.
+check "clang compiles C for wasm" remote gild-dev-test 'echo "int x;" | clang --target=wasm32-unknown-unknown -x c -c -o /dev/null -'
 # shellcheck disable=SC2016 # Expanded in the container.
 check "the Rust source is installed" remote gild-dev-test 'test -d "$(rustc --print sysroot)/lib/rustlib/src/rust/library"'
 # shellcheck disable=SC2016 # Expanded in the container.
