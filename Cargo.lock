@@ -1067,14 +1067,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "gild-format"
+version = "0.1.0"
+dependencies = [
+ "camino",
+ "ecow",
+ "gleam-core",
+ "itertools 0.13.0",
+ "pretty-arena",
+ "pretty_assertions",
+ "src-span",
+ "vec1",
+]
+
+[[package]]
 name = "gild-wasm"
 version = "0.1.0"
 dependencies = [
  "camino",
  "console_error_panic_hook",
  "getrandom 0.2.17",
+ "gild-format",
  "gleam-core",
- "gleam-format",
  "hexpm",
  "imbl",
  "itertools 0.13.0",
@@ -1125,8 +1139,8 @@ dependencies = [
  "fslock",
  "futures",
  "gen-lsp-types",
+ "gild-format",
  "gleam-core",
- "gleam-format",
  "gleam-language-server",
  "hexpm",
  "http",
@@ -1216,20 +1230,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "gleam-format"
-version = "0.1.0"
-dependencies = [
- "camino",
- "ecow",
- "gleam-core",
- "itertools 0.13.0",
- "pretty-arena",
- "pretty_assertions",
- "src-span",
- "vec1",
-]
-
-[[package]]
 name = "gleam-language-server"
 version = "0.1.0"
 dependencies = [
@@ -1237,8 +1237,8 @@ dependencies = [
  "debug-ignore",
  "ecow",
  "gen-lsp-types",
+ "gild-format",
  "gleam-core",
- "gleam-format",
  "hexpm",
  "imbl",
  "insta",

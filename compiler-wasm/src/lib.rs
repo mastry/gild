@@ -155,7 +155,7 @@ pub fn pop_warning(project_id: usize) -> Option<String> {
 #[wasm_bindgen]
 pub fn format_source(source: &str) -> Result<String, String> {
     let mut output = String::new();
-    gleam_format::pretty(&mut output, &source.into(), Utf8Path::new("<stdin>"))
+    gild_format::pretty(&mut output, &source.into(), Utf8Path::new("<stdin>"))
         .map_err(|e| e.pretty_string())?;
     Ok(output)
 }

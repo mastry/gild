@@ -12,7 +12,7 @@ license = "Apache-2.0"
 # The pure compiler
 gleam-core = { path = "../compiler-core" }
 # The gleam formatter
-gleam-format = { path = "../format" }
+gild-format = { path = "../format" }
 # The language server
 gleam-language-server = { path = "../language-server" }
 # OS SIGINT and SIGTERM signal handling

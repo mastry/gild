@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2020 The Gleam contributors
 
 [package]
-name = "gleam-format"
+name = "gild-format"
 version = "0.1.0"
 authors = ["Louis Pilfold <louis@lpil.uk>"]
 edition = "2024"

@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 gleam-core = { path = "../compiler-core" }
-gleam-format = { path = "../format" }
+gild-format = { path = "../format" }
 wasm-bindgen = { version = "0.2", features = ["serde-serialize"] }
 camino.workspace = true
 hexpm = { path = "../hexpm" }

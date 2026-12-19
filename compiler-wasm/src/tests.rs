@@ -9,7 +9,7 @@ use wasm_bindgen_test::wasm_bindgen_test;
 fn test_format_source() {
     let source = "// Keep this comment\npub fn main(){1}";
     let mut expected = String::new();
-    gleam_format::pretty(
+    gild_format::pretty(
         &mut expected,
         &source.into(),
         camino::Utf8Path::new("<stdin>"),
