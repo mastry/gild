@@ -27,27 +27,27 @@ struct CargoDenyIgnoreConfig {
 }
 
 #[test]
-fn licence_files_exist_in_repo() {
-    // deny.toml specified which licences dependencies are permitted to have.
-    let dependency_licences = load_cargo_deny_config().licenses.allow;
+fn license_files_exist_in_repo() {
+    // deny.toml specified which licenses dependencies are permitted to have.
+    let dependency_licenses = load_cargo_deny_config().licenses.allow;
 
-    // Each licence must exist in the licences directory.
-    let licences_directory = PathBuf::from("../licences");
-    let licences_missing_licence_file = dependency_licences
+    // Each license must exist in the licenses directory.
+    let licenses_directory = PathBuf::from("../licenses");
+    let licenses_missing_license_file = dependency_licenses
         .iter()
-        .filter(|licence| {
-            let path = licences_directory.join(format!("{licence}.txt"));
+        .filter(|license| {
+            let path = licenses_directory.join(format!("{license}.txt"));
             !std::fs::exists(path).unwrap()
         })
         .collect_vec();
 
     assert!(
-        licences_missing_licence_file.is_empty(),
+        licenses_missing_license_file.is_empty(),
         "
-All dependency licences must exist in the licences directory.
-These licences are missing their file:
+All dependency licenses must exist in the licenses directory.
+These licenses are missing their file:
 
-- {licences_missing_licence_file:?}"
+- {licenses_missing_license_file:?}"
     );
 }
 
@@ -115,8 +115,8 @@ fn all_files_have_copyright_notice() {
             let file_name = path.file_name().and_then(|s| s.to_str())?;
             let extension = path.extension()?;
 
-            // Editor extensions are separate packages with their own licence
-            // file, and are mostly JSON, which can't carry a licence comment.
+            // Editor extensions are separate packages with their own license
+            // file, and are mostly JSON, which can't carry a license comment.
             if path.starts_with("../editors/") {
                 return None;
             }
@@ -127,7 +127,7 @@ fn all_files_have_copyright_notice() {
                 "snap" => return None,
                 "txt"
                     if path.starts_with("../test/")
-                        || path.starts_with("../licences/")
+                        || path.starts_with("../licenses/")
                         || path.ends_with("secrets.txt") =>
                 {
                     return None;
@@ -190,7 +190,7 @@ fn all_files_have_copyright_notice() {
             if text.contains("SPDX-License-Identifier: Apache-2.0")
                 && text.contains("SPDX-FileCopyrightText: 20")
             {
-                // Licence information is present
+                // License information is present
                 return None;
             }
 
@@ -200,7 +200,7 @@ fn all_files_have_copyright_notice() {
 
     if !paths.is_empty() {
         panic!(
-            "Source files missing SPDX licence information!
+            "Source files missing SPDX license information!
 
 Add a comment like this:
 

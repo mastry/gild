@@ -15,7 +15,7 @@ version = "1.0.0"
     "name": "my_project",
     "version": "1.0.0",
     "gleam": null,
-    "licences": [],
+    "licenses": [],
     "description": "",
     "documentation": {
       "pages": []

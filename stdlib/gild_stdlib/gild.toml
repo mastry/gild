@@ -4,7 +4,7 @@
 name = "gild_stdlib"
 version = "0.8.0"
 description = "Standard library additions for Gild"
-licences = ["Apache-2.0"]
+licenses = ["Apache-2.0"]
 target = "javascript"
 
 [dependencies]

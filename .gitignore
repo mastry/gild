@@ -7,5 +7,5 @@
 erl_crash.dump
 node_modules/
 compiler-cli/_gild/
-gleam-licences.html
+gild-licenses.html
 .DS_Store

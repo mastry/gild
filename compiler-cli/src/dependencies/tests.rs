@@ -1765,7 +1765,7 @@ fn package_config(
         version: Version::parse("1.0.0").unwrap(),
         gleam_version: None,
         gild_version: None,
-        licences: vec![],
+        licenses: vec![],
         description: "".into(),
         documentation: Docs { pages: vec![] },
         dependencies,

@@ -27,15 +27,15 @@ or rejects with, and `try` for catching throws), `gild/uint8_array`
 requests with `fetch`, using `gleam_http`'s types) and `gild/http/body`
 (reading the body of a JavaScript `Request` or `Response`).
 
-`gleam_javascript` is Apache-2.0 licensed. It has no licence file upstream, so
+`gleam_javascript` is Apache-2.0 licensed. It has no license file upstream, so
 a copy of the Apache-2.0 text was added. Changes from upstream:
 
 - `gleam/javascript/promise.Promise` is an alias for the built-in `Promise`,
   so `await` accepts promises from packages built on `gleam_javascript`. The
   FFI uses the prelude's `PromiseLayer` instead of its own copy.
 - `gleam.toml`: `gleam` version constraint, repository and links removed;
-  `target = "javascript"` added.
-- SPDX licence headers added, dated with the upstream repository's first year.
+  `licences` spelled `licenses`; `target = "javascript"` added.
+- SPDX license headers added, dated with the upstream repository's first year.
 - `test/gleam/javascript/async_test.gleam` added.
 
 `gild_stdlib` uses `gild.toml` as its config file. Its source files keep the
@@ -43,15 +43,16 @@ a copy of the Apache-2.0 text was added. Changes from upstream:
 the bundled gleeunit finds `.gild` tests. The compiler reads `gild.toml` or
 `gleam.toml` in a bundled package.
 
-`gleeunit` is Apache-2.0 licensed and keeps its upstream `LICENCE`. It is the
-1.11.0 Hex tarball with these changes:
+`gleeunit` is Apache-2.0 licensed. It is the 1.11.0 Hex tarball with these
+changes:
 
+- `LICENCE` is renamed to `LICENSE`. Its text is unchanged.
 - The Erlang-only files are removed: `src/*.erl`, `src/gleeunit.app.src` and
   `include/`. The Gleam sources are unchanged, so their Erlang `@external`
   annotations remain (the compiler still parses them).
 - `gleam.toml`: `repository`, `links` and the `gleam` version constraint
-  removed; `target = "javascript"` added; `gild.toml` added to the Deno
-  `allow_read` list; the `testhelper` dev dependency removed.
+  removed; `licences` spelled `licenses`; `target = "javascript"` added;
+  `gild.toml` added to the Deno `allow_read` list; the `testhelper` dev dependency removed.
 - `src/gleeunit_ffi.mjs`, so tests in `.gild` files are found and either config
   file is read:
   - `gleamFiles` yields paths ending in `.gild` or `.gleam`
@@ -65,6 +66,6 @@ the bundled gleeunit finds `.gild` tests. The compiler reads `gild.toml` or
     read permission is already granted (`Deno.permissions.querySync`), so a
     `gleam.toml` project with upstream's `allow_read` list is not prompted for
     `gild.toml`; if neither is granted it uses the order above.
-- SPDX licence headers added, dated with the upstream repository's first year (2021). `README.md` is otherwise unchanged and still describes `gleam.toml`.
+- SPDX license headers added, dated with the upstream repository's first year (2021). `README.md` is otherwise unchanged and still describes `gleam.toml`.
 
 Run each package's tests with `gild test` in its directory.

@@ -31,9 +31,9 @@ fn main() {
             .expect("package directory name");
 
         let mut files = vec![config_file(package).expect("package has a config file")];
-        let licence = package.join("LICENCE");
-        if licence.is_file() {
-            files.push(licence);
+        let license = package.join("LICENSE");
+        if license.is_file() {
+            files.push(license);
         }
         collect_files(&package.join("src"), &mut files);
         files.sort();

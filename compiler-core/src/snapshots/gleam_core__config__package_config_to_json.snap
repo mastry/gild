@@ -6,7 +6,7 @@ expression: output
 
 name = "my_project"
 version = "1.0.0"
-licences = ["Apache-2.0", "MIT"]
+licenses = ["Apache-2.0", "MIT"]
 description = "Pretty complex config"
 target = "erlang"
 repository = { type = "github", user = "example", repo = "my_dep" }
@@ -47,7 +47,7 @@ allow_read = ["./database.sqlite"]
   "name": "my_project",
   "version": "1.0.0",
   "gleam": ">= 0.30.0",
-  "licences": [
+  "licenses": [
     "Apache-2.0",
     "MIT"
   ],

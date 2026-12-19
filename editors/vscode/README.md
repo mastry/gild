@@ -61,7 +61,7 @@ To debug, open `editors/vscode` in VS Code and press F5.
 After a grammar change, run `npm run test:update` and review the snapshot
 diff.
 
-## Licence
+## License
 
 Apache-2.0. Derived from
 [gleam-lang/vscode-gleam](https://github.com/gleam-lang/vscode-gleam)

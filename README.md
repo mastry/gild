@@ -204,4 +204,4 @@ The compiler binary is at `target/debug/gild`.
 
 Gild started as a fork of the [Gleam](https://github.com/gleam-lang/gleam)
 compiler, created by Louis Pilfold and the Gleam contributors, and is licensed
-under the Apache License 2.0. See [LICENCE](LICENCE).
+under the Apache License 2.0. See [LICENSE](LICENSE).

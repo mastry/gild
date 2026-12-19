@@ -7,7 +7,7 @@ expression: contents
     "name": "hello_joe",
     "version": "1.0.0",
     "gleam": null,
-    "licences": [],
+    "licenses": [],
     "description": "",
     "documentation": {
       "pages": []

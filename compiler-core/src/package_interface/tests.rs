@@ -163,7 +163,7 @@ fn package_from_module(module: Module) -> Package {
             },
             gleam_version: Some(GleamVersion::new("1.0.0".to_string()).unwrap()),
             gild_version: None,
-            licences: vec![],
+            licenses: vec![],
             description: "description".into(),
             documentation: Docs { pages: vec![] },
             dependencies: std::collections::HashMap::new(),

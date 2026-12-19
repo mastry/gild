@@ -12,6 +12,11 @@ Gild forked from Gleam at v1.19.2. For changes before the fork, see the
 
 ### Compiler
 
+- The config field for a package's licenses is now spelled `licenses`, in
+  `gild new` projects, error messages and the JSON from
+  `gild export package-information`. Gleam's spelling, `licences`, still works
+  in `gild.toml` and `gleam.toml`.
+
 - The language is now called Gild. It is a JavaScript-only fork of Gleam with
   `async`/`await` and the `?` operator. The binary is `gild`, source files are
   `.gild` and the project file is `gild.toml`. `.gleam` files and `gleam.toml`

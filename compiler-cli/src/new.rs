@@ -101,7 +101,7 @@ version = "1.0.0"
 # Fill out these fields if you intend to generate HTML documentation.
 #
 # description = ""
-# licences = ["Apache-2.0"]
+# licenses = ["Apache-2.0"]
 # repository = {{ type = "github", user = "", repo = "" }}
 # links = [{{ title = "Website", href = "" }}]
 #

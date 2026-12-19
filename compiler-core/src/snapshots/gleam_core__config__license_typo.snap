@@ -4,11 +4,11 @@ expression: output
 ---
 TOML parse error at line 4, column 13
   |
-4 | licences = ["MIIT"]
+4 | licenses = ["MIIT"]
   |             ^^^^^^
-This is not a valid SPDX licence identifier or custom licence reference.
+This is not a valid SPDX license identifier or custom license reference.
 
-Custom licence references must start with `LicenseRef-` and contain only
+Custom license references must start with `LicenseRef-` and contain only
 alphabetical characters, numbers, dashes, and dots.
 
 Hint: Did you mean `MIT`?

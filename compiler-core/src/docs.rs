@@ -719,7 +719,7 @@ fn package_config_to_json() {
     let input = r#"
 name = "my_project"
 version = "1.0.0"
-licences = ["Apache-2.0", "MIT"]
+licenses = ["Apache-2.0", "MIT"]
 description = "Pretty complex config"
 target = "erlang"
 repository = { type = "github", user = "example", repo = "my_dep" }

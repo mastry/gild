@@ -14,11 +14,11 @@ import simplifile
 import tom
 
 pub fn main() -> Nil {
-  let gleam_crates = determine_gleam_crates()
-  let active_licences = determine_licences()
+  let gild_crates = determine_gild_crates()
+  let active_licenses = determine_licenses()
 
   // This command makes cargo print all the dependencies with their name,
-  // version, and licence SPDX expression. Unfortunately it is a tree and not a
+  // version, and license SPDX expression. Unfortunately it is a tree and not a
   // list, so it requires some further parsing to use.
   //
   // The output is too verbose to show an example here, so run this command if
@@ -47,45 +47,45 @@ pub fn main() -> Nil {
     |> string.split("\n")
     |> list.filter(fn(line) { line != "" })
     |> list.map(trim_line_prefix)
-    |> list.filter_map(dependency_information(_, gleam_crates, active_licences))
+    |> list.filter_map(dependency_information(_, gild_crates, active_licenses))
     |> list.unique
     |> list.sort(fn(a, b) {
       string.compare(
-        a.name <> a.licence_identifier,
-        b.name <> b.licence_identifier,
+        a.name <> a.license_identifier,
+        b.name <> b.license_identifier,
       )
     })
 
-  let assert Ok(licences) =
-    active_licences
+  let assert Ok(licenses) =
+    active_licenses
     |> set.to_list
     |> list.sort(string.compare)
     |> list.try_map(fn(identifier) {
-      simplifile.read("../licences/" <> identifier <> ".txt")
-      |> result.map(Licence(identifier:, text: _))
+      simplifile.read("../licenses/" <> identifier <> ".txt")
+      |> result.map(License(identifier:, text: _))
     })
 
   let h = htmb.h
   let t = htmb.text
 
-  let licence_slug = fn(identifier) { string.replace(identifier, " ", "-") }
-  let licence_link = fn(licence_identifier) {
-    let slug = licence_slug(licence_identifier)
-    h("a", [#("href", "#" <> slug)], [t(licence_identifier)])
+  let license_slug = fn(identifier) { string.replace(identifier, " ", "-") }
+  let license_link = fn(license_identifier) {
+    let slug = license_slug(license_identifier)
+    h("a", [#("href", "#" <> slug)], [t(license_identifier)])
   }
 
   let html =
     h("html", [#("lang", "en")], [
       h("head", [], []),
       h("body", [], [
-        h("h1", [], [t("Gleam dependency licences")]),
+        h("h1", [], [t("Gild dependency licenses")]),
         h("section", [], [
           h("h2", [], [t("Rust dependency packages")]),
           h_ul(rust_dependencies, fn(package) {
-            let licences = package.used_licences
-            assert licences != [] as { package.name <> " missing licences" }
-            let licences =
-              list.map(licences, licence_link)
+            let licenses = package.used_licenses
+            assert licenses != [] as { package.name <> " missing licenses" }
+            let licenses =
+              list.map(licenses, license_link)
               |> list.intersperse(t(", "))
             let url =
               "https://crates.io/crates/"
@@ -97,17 +97,17 @@ pub fn main() -> Nil {
                 t(package.name <> "@" <> package.version),
               ]),
               t(" using "),
-              ..licences
+              ..licenses
             ]
           }),
         ]),
         h("section", [], [
-          h("h2", [], [t("Licences")]),
-          h_ul(licences, fn(licence) {
-            let id = licence.identifier
+          h("h2", [], [t("Licenses")]),
+          h_ul(licenses, fn(license) {
+            let id = license.identifier
             [
-              h("h3", [#("id", licence_slug(id))], [t(id)]),
-              h("pre", [], [t(licence.text)]),
+              h("h3", [#("id", license_slug(id))], [t(id)]),
+              h("pre", [], [t(license.text)]),
             ]
           }),
         ]),
@@ -116,8 +116,8 @@ pub fn main() -> Nil {
     |> htmb.render_page
     |> string_tree.to_string
 
-  let assert Ok(_) = simplifile.write("../gleam-licences.html", html)
-  io.println("Written ../gleam-licences.html")
+  let assert Ok(_) = simplifile.write("../gild-licenses.html", html)
+  io.println("Written ../gild-licenses.html")
 
   Nil
 }
@@ -126,14 +126,14 @@ fn h_ul(items: List(a), mapper: fn(a) -> List(htmb.Html)) -> htmb.Html {
   htmb.h("ul", [], list.map(items, fn(item) { htmb.h("li", [], mapper(item)) }))
 }
 
-fn determine_licences() -> Set(String) {
-  let assert Ok(files) = simplifile.read_directory("../licences")
+fn determine_licenses() -> Set(String) {
+  let assert Ok(files) = simplifile.read_directory("../licenses")
   files
   |> list.map(string.remove_suffix(_, ".txt"))
   |> set.from_list
 }
 
-fn determine_gleam_crates() -> Set(String) {
+fn determine_gild_crates() -> Set(String) {
   let assert Ok(toml) = simplifile.read("../Cargo.toml")
   let assert Ok(config) = tom.parse(toml)
   let assert Ok(crates) = tom.get_array(config, ["workspace", "members"])
@@ -152,40 +152,40 @@ type Crate {
   Crate(
     name: String,
     version: String,
-    /// The SPDX expression that says what licences can be used for this crate.
-    licence_identifier: String,
-    /// The licences from that SPDX expression that we are using. The expression
-    /// can contain OR, so not all the licences referenced may be in use by us.
-    used_licences: List(String),
+    /// The SPDX expression that says what licenses can be used for this crate.
+    license_identifier: String,
+    /// The licenses from that SPDX expression that we are using. The expression
+    /// can contain OR, so not all the licenses referenced may be in use by us.
+    used_licenses: List(String),
   )
 }
 
-type Licence {
-  Licence(identifier: String, text: String)
+type License {
+  License(identifier: String, text: String)
 }
 
 fn dependency_information(
   line: String,
-  gleam_crates: Set(String),
-  active_licences: Set(String),
+  gild_crates: Set(String),
+  active_licenses: Set(String),
 ) -> Result(Crate, Nil) {
   let line = string.remove_suffix(line, " (*)")
-  let assert [name, version, ..licence_parts] = string.split(line, " ")
-  use <- bool.guard(set.contains(gleam_crates, name), return: Error(Nil))
+  let assert [name, version, ..license_parts] = string.split(line, " ")
+  use <- bool.guard(set.contains(gild_crates, name), return: Error(Nil))
   let version = string.remove_prefix(version, "v")
-  let licence_identifier = string.join(licence_parts, " ")
-  let used_licences =
-    licence_identifier
+  let license_identifier = string.join(license_parts, " ")
+  let used_licenses =
+    license_identifier
     |> string.split(" OR ")
     |> list.flat_map(string.split(_, " AND "))
     |> list.flat_map(string.split(_, "/"))
     |> list.map(string.remove_prefix(_, "("))
     |> list.map(string.remove_suffix(_, ")"))
     |> list.map(string.remove_suffix(_, "+"))
-    |> list.filter(set.contains(active_licences, _))
-  assert used_licences != []
-    as { string.inspect(line) <> " parsed to no used licences" }
-  Ok(Crate(name:, version:, licence_identifier:, used_licences:))
+    |> list.filter(set.contains(active_licenses, _))
+  assert used_licenses != []
+    as { string.inspect(line) <> " parsed to no used licenses" }
+  Ok(Crate(name:, version:, license_identifier:, used_licenses:))
 }
 
 /// Convert lines like these:

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: 2024 The Gleam contributors
 
-name = "licence_bundler"
+name = "license_bundler"
 version = "1.0.0"
 
 [dependencies]

@@ -41,7 +41,7 @@ fn default_javascript_runtime() -> Runtime {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpdxLicense {
-    pub licence: String,
+    pub license: String,
 }
 
 impl<'de> Deserialize<'de> for SpdxLicense {
@@ -70,28 +70,28 @@ impl<'de> serde::de::Visitor<'de> for SpdxLicenseVisitor {
             None => {
                 if is_valid_license_ref(value) {
                     Ok(SpdxLicense {
-                        licence: value.to_string(),
+                        license: value.to_string(),
                     })
                 } else {
                     let suggestion = {
-                        let licence_names: Vec<EcoString> = spdx::identifiers::LICENSES
+                        let license_names: Vec<EcoString> = spdx::identifiers::LICENSES
                             .iter()
-                            .map(|licence| EcoString::from(licence.name))
+                            .map(|license| EcoString::from(license.name))
                             .collect();
-                        did_you_mean(value, &licence_names)
+                        did_you_mean(value, &license_names)
                             .map_or_default(|suggestion| format!("\n\nHint: {suggestion}"))
                     };
 
                     Err(serde::de::Error::custom(error::wrap_format!(
-                        "This is not a valid SPDX licence identifier or custom licence reference.
+                        "This is not a valid SPDX license identifier or custom license reference.
 
-Custom licence references must start with `LicenseRef-` and contain only \
+Custom license references must start with `LicenseRef-` and contain only \
 alphabetical characters, numbers, dashes, and dots.{suggestion}"
                     )))
                 }
             }
             Some(_) => Ok(SpdxLicense {
-                licence: value.to_string(),
+                license: value.to_string(),
             }),
         }
     }
@@ -102,13 +102,13 @@ impl Serialize for SpdxLicense {
     where
         S: serde::Serializer,
     {
-        serializer.serialize_str(&self.licence)
+        serializer.serialize_str(&self.license)
     }
 }
 
 impl AsRef<str> for SpdxLicense {
     fn as_ref(&self) -> &str {
-        self.licence.as_str()
+        self.license.as_str()
     }
 }
 
@@ -187,8 +187,9 @@ pub struct PackageConfig {
         skip_serializing_if = "Option::is_none"
     )]
     pub gild_version: Option<GildVersion>,
-    #[serde(default, alias = "licenses")]
-    pub licences: Vec<SpdxLicense>,
+    // Gleam packages use the spelling `licences`.
+    #[serde(default, alias = "licences")]
+    pub licenses: Vec<SpdxLicense>,
     #[serde(default)]
     pub description: EcoString,
     #[serde(default, alias = "docs")]
@@ -792,7 +793,7 @@ impl Default for PackageConfig {
             javascript: JavaScriptConfig::default(),
             repository: None,
             dev_dependencies: HashMap::new(),
-            licences: vec![],
+            licenses: vec![],
             links: vec![],
             internal_modules: None,
             target: TargetName::JavaScript,
@@ -1289,10 +1290,10 @@ static LICENSE_REF_PATTERN: OnceLock<Regex> = OnceLock::new();
 
 // Check that a license string is a valid SPDX LicenseRef, according to:
 // https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/
-fn is_valid_license_ref(licence: &str) -> bool {
+fn is_valid_license_ref(license: &str) -> bool {
     LICENSE_REF_PATTERN
         .get_or_init(|| Regex::new(r"^LicenseRef-[A-Za-z0-9\.-]+$").expect("LicenseRef regex"))
-        .is_match(licence)
+        .is_match(license)
 }
 
 #[test]
@@ -1487,7 +1488,7 @@ fn package_config_to_json() {
     let input = r#"
 name = "my_project"
 version = "1.0.0"
-licences = ["Apache-2.0", "MIT"]
+licenses = ["Apache-2.0", "MIT"]
 description = "Pretty complex config"
 target = "erlang"
 repository = { type = "github", user = "example", repo = "my_dep" }
@@ -1566,28 +1567,42 @@ wibble = ">= 1.0.0 and < 2.0.0"
 }
 
 #[test]
-fn valid_licence_ref() {
+fn valid_license_ref() {
     let input = r#"
 name = "my_project"
 version = "1.0.0"
-licences = ["LicenseRef-my.valid-licence4"]
+licenses = ["LicenseRef-my.valid-license4"]
 "#;
 
     let config = toml::from_str::<PackageConfig>(input).unwrap();
     assert_eq!(
-        config.licences,
+        config.licenses,
         vec![SpdxLicense {
-            licence: "LicenseRef-my.valid-licence4".to_string()
+            license: "LicenseRef-my.valid-license4".to_string()
         }]
     );
 }
 
 #[test]
-fn invalid_licence_ref() {
+fn gleam_licences_spelling() {
+    assert_eq!(
+        parse_config("licences = [\"MIT\"]"),
+        parse_config("licenses = [\"MIT\"]"),
+    );
+    assert_eq!(
+        parse_config("licences = [\"MIT\"]").licenses,
+        vec![SpdxLicense {
+            license: "MIT".to_string()
+        }]
+    );
+}
+
+#[test]
+fn invalid_license_ref() {
     let input = r#"
 name = "my_project"
 version = "1.0.0"
-licences = ["LicenseRef-my_invalid_licence"]
+licenses = ["LicenseRef-my_invalid_license"]
 "#;
     let output = toml::from_str::<PackageConfig>(input)
         .unwrap_err()
@@ -1596,11 +1611,11 @@ licences = ["LicenseRef-my_invalid_licence"]
 }
 
 #[test]
-fn licence_typo() {
+fn license_typo() {
     let input = r#"
 name = "my_project"
 version = "1.0.0"
-licences = ["MIIT"]
+licenses = ["MIIT"]
 "#;
     let output = toml::from_str::<PackageConfig>(input)
         .unwrap_err()

@@ -3,7 +3,7 @@
 
 name = "gleeunit"
 version = "1.11.0"
-licences = ["Apache-2.0"]
+licenses = ["Apache-2.0"]
 description = "A simple test runner for Gleam, using EUnit on Erlang"
 target = "javascript"
 
